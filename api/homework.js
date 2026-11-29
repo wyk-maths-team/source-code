@@ -33,6 +33,7 @@ function shapeForStudent(hw, username) {
     deposit: hw.deposit,
     status: hw.status,
     mustDo: hw.mustDo === true,
+    multiplier: Number(hw.multiplier) || 1,
     problems: hw.problemIds,
     mine: {
       status: t.status || 'pending',
@@ -120,6 +121,7 @@ async function handler(req, res) {
         dueAt: body.dueAt,
         note: body.note,
         mustDo: body.mustDo === true,
+        multiplier: body.multiplier,
         createdBy: user.username,
       });
       return res.status(200).json({ success: true, homework: hw });
@@ -137,6 +139,7 @@ async function handler(req, res) {
         note: body.note,
         dueAt: body.dueAt,
         mustDo: body.mustDo,
+        multiplier: body.multiplier,
         problemIds: body.problemIds,
         addUsernames: body.addUsernames,
         removeUsernames: body.removeUsernames,

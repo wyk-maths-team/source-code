@@ -44,6 +44,10 @@
     '      <label for="hwDeposit">Deposit per student</label>',
     '      <input type="number" id="hwDeposit" min="1" step="1000" value="100000">',
     '    </div>',
+    '    <div class="hw-field">',
+    '      <label for="hwMultiplier">AC reward ×</label>',
+    '      <input type="number" id="hwMultiplier" min="1" max="10" step="0.5" value="1">',
+    '    </div>',
     '    <div class="hw-field hw-field-wide">',
     '      <label for="hwProblems">Problems · one id per line</label>',
     '      <textarea id="hwProblems" rows="6" placeholder="MO22FG01&#10;MO22FG02"></textarea>',
@@ -90,6 +94,7 @@
   var problemsEl = document.getElementById('hwProblems');
   var noteEl = document.getElementById('hwNote');
   var mustDoEl = document.getElementById('hwMustDo');
+  var multiplierEl = document.getElementById('hwMultiplier');
   var searchEl = document.getElementById('hwSearch');
   var listEl = document.getElementById('hwStudentList');
   var pickedEl = document.getElementById('hwPicked');
@@ -194,6 +199,7 @@
           dueAt: dueEl.value,
           note: noteEl.value.trim(),
           mustDo: mustDoEl.checked,
+          multiplier: Number(multiplierEl.value) || 1,
         }),
       });
       var d = await r.json();
@@ -202,6 +208,7 @@
       problemsEl.value = '';
       titleEl.value = '';
       mustDoEl.checked = false;
+      multiplierEl.value = '1';
       await Promise.all([loadStudents(), loadPublished()]);
       recount();
     } catch (e) {
@@ -253,6 +260,7 @@
         + '  <span class="bad">' + waived + ' waived</span>'
         + '  <span>' + pending + ' pending</span>'
         + '  <span>pool ' + fmt(hw.pooled) + '</span>'
+        + ((Number(hw.multiplier) || 1) > 1 ? '  <span class="hw-mult-inline">AC ×' + hw.multiplier + '</span>' : '')
         + '  <span>due ' + new Date(hw.dueAt).toLocaleString() + '</span>'
         + '</div>'
         + '</div>';
@@ -282,6 +290,9 @@
       '    <div class="hw-field"><label>Due</label><input type="datetime-local" id="edDue" value="' + local.toISOString().slice(0, 16) + '"></div>',
       '    <div class="hw-field"><label>Problems</label><textarea id="edProblems" rows="5">' + esc((hw.problemIds || []).join('\n')) + '</textarea></div>',
       '    <div class="hw-field"><label>Note</label><input id="edNote" value="' + esc(hw.note || '') + '"></div>',
+      '    <div class="hw-field"><label>AC reward ×</label>',
+      '      <input type="number" id="edMultiplier" min="1" max="10" step="0.5" value="' + (Number(hw.multiplier) || 1) + '">',
+      '    </div>',
       '    <label class="hw-check"><input type="checkbox" id="edMustDo"' + (hw.mustDo ? ' checked' : '') + '>',
       '      <span><b>Must do</b> — only these problems can be submitted</span></label>',
       '    <p class="hw-modal-hint">Deposit and enrolled students cannot be changed here — ',
@@ -319,6 +330,7 @@
             problemIds: modal.querySelector('#edProblems').value.split(/\r?\n|,/).map(function (s) { return s.trim(); }).filter(Boolean),
             note: modal.querySelector('#edNote').value.trim(),
             mustDo: modal.querySelector('#edMustDo').checked,
+            multiplier: Number(modal.querySelector('#edMultiplier').value) || 1,
           }),
         });
         var d = await r.json();

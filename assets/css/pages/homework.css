@@ -189,3 +189,11 @@
 .hw-btn { border: none; background: var(--accent, #4a90d9); color: #fff; font-weight: 600; }
 .hw-btn:disabled { opacity: .5; cursor: default; }
 .hw-btn-ghost { border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); }
+
+/* AC 奖励倍数 */
+.hw-mult { color: #c8860d; font-weight: 600; }
+.hw-mult i { opacity: .8; }
+.hw-mult-inline {
+  padding: 1px 7px; border-radius: 4px;
+  background: rgba(200,134,13,.14); color: #c8860d; font-weight: 600;
+}
