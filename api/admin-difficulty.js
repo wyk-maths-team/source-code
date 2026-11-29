@@ -161,7 +161,12 @@ async function handler(req, res) {
       // askDeepSeekStream 直接抛 "Empty response"，前端看到的就是
       // "The estimator is busy right now"。实测 HA2519 吐了 2001 帧还没收尾。
       maxTokens: 8000,
-      onDelta: function (d) { send(d.type, { text: d.text }); },
+      // 只把最终答案的增量推给前端。reasoning 帧（思考链）一次评估能有
+      // 两千多帧、几百 KB，浏览器那边一个字符都看不懂 —— 白占流量和时间。
+      // 心跳仍然每 15 秒发一次，连接不会因为「没有数据」被网关掐掉。
+      onDelta: function (d) {
+        if (d.type === 'content') send('content', { text: d.text });
+      },
     });
   } catch (err) {
     clearInterval(beat);
