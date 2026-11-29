@@ -251,9 +251,17 @@
       const list = (sample && sample.problems) || [];
       if (!list.length) throw new Error('No problems matched');
 
-      // 并发跑：N 道题串行要 N×8 秒，20 题就超过两分钟。
-      // 用固定数量的 worker 从共享游标里取题，结果按原索引写回，顺序不会乱。
-      const results = new Array(list.length);
+      // 一开始就把 N 行全画出来：抽样回来那一刻用户就该看到「这批要跑哪 N 道」，
+      // 而不是等每题从队列里蹦出来。之后 worker 只改自己那几行的状态。
+      const results = list.map(function (p) {
+        return {
+          id: p.id, name: p.name, existing: p.difficulty,
+          ai: null, error: null, pending: true, retried: false, charged: 0,
+        };
+      });
+      paintRows(results);
+      $('diffProgress').textContent = '0/' + list.length + ' · 0 in flight';
+
       let cursor = 0;
       let done = 0;
       state.diffInFlight = 0;
@@ -264,14 +272,13 @@
           if (i >= list.length) return;
           const p = list[i];
 
-          // 先把这一行画出来再发请求 —— 50 并发时头几秒没有任何输出，
-          // 看起来像卡死了。pending 行同时也是「已经打出去了」的证据。
-          results[i] = {
-            id: p.id, name: p.name, existing: p.difficulty,
-            ai: null, error: null, pending: true, retried: false, charged: 0,
-          };
-          paintRows(results.filter(Boolean));
+          // 行已经画好了，这里只标成「正在跑」。
+          // 计数要在重绘之前加 —— 否则界面上的 in-flight 永远慢一拍。
+          results[i].running = true;
           state.diffInFlight++;
+          paintRows(results);
+          $('diffProgress').textContent = 'Scored ' + done + '/' + list.length
+            + ' · ' + state.diffInFlight + ' in flight';
 
           const callOnce = () => callDifficultySSE(p.id, null);
 
@@ -288,19 +295,20 @@
             try { r = await callOnce(); } catch (err2) { lastErr = err2; }
           }
 
+          // 就地改自己那一行，不重建对象 —— 行是开局就画好的，
+          // 换对象等于把 pending 状态和 DOM 的对应关系断开。
           if (!r) {
-            results[i] = {
-              id: p.id, name: p.name, existing: p.difficulty, ai: null,
+            results[i] = Object.assign(results[i], {
+              ai: null, pending: false, running: false,
               error: lastErr ? lastErr.message : 'failed', retried,
-            };
+            });
           } else {
-            results[i] = {
-              id: p.id, name: p.name, existing: p.difficulty,
+            results[i] = Object.assign(results[i], {
               ai: (r.difficulty === null) ? null : r.difficulty,
               band: r.band, rationale: r.rationale, charged: r.charged || 0,
               error: (r.difficulty === null) ? 'not-a-problem (R5)' : null,
-              pending: false, retried,
-            };
+              pending: false, running: false, retried,
+            });
           }
           done++;
           state.diffInFlight--;
@@ -357,11 +365,13 @@
     const shown = rows.slice(0, RENDER_ROWS);
     const body = shown.map((row) => {
       if (row.pending) {
-        return '<tr class="lab-row-pending">'
+        // 排队中和在跑是两回事：前者没发出请求，后者占着一个并发位
+        const label = row.running ? 'estimating…' : 'queued';
+        return '<tr class="lab-row-pending' + (row.running ? ' lab-row-running' : '') + '">'
           + '<td class="mono">' + esc(row.id) + '</td>'
           + '<td>' + esc(String(row.name || '').slice(0, 46)) + '</td>'
           + '<td>' + fmt(row.existing) + '</td>'
-          + '<td colspan="4"><span class="lab-pending">running…</span></td>'
+          + '<td colspan="4"><span class="lab-pending">' + label + '</span></td>'
           + '</tr>';
       }
       const delta = (row.ai === null) ? null : row.ai - row.existing;

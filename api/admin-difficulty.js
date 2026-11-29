@@ -156,8 +156,11 @@ async function handler(req, res) {
       // tutor、hint、批改那些地方一个字都不会变成 json。
       jsonMode: true,
       system: split.system,
-      // JSON 被截断就等于白跑一次评估，留足余量
-      maxTokens: 2000,
+      // max_tokens 是 reasoning + content 的总预算。
+      // 设 2000 时 effort=high 的思考链经常把它吃光，content 变成空字符串，
+      // askDeepSeekStream 直接抛 "Empty response"，前端看到的就是
+      // "The estimator is busy right now"。实测 HA2519 吐了 2001 帧还没收尾。
+      maxTokens: 8000,
       onDelta: function (d) { send(d.type, { text: d.text }); },
     });
   } catch (err) {
