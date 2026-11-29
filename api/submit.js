@@ -154,6 +154,9 @@ async function sendSuccess(db, username, res, result, context = {}) {
       result.unlockedAchievements = out.expand(out.unlocked);
       result.achievementReward = out.rewarded;
     }
+    // 这一题要是把某份功课凑满了，带上完成信息和押金数额，
+    // 前端弹一条「功课完成 · 押金 ¥X 已到账」
+    if (out.homeworkDone) result.homeworkDone = out.homeworkDone;
   } catch (e) {
     // 成就坏了不能把判分结果一起拖下水
     console.error('[submit] achievement check failed:', e);

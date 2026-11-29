@@ -386,6 +386,14 @@
       "destination": "/admin/lab.html"
     },
     {
+      "source": "/admin/homework",
+      "destination": "/admin/homework.html"
+    },
+    {
+      "source": "/homework",
+      "destination": "/homework.html"
+    },
+    {
       "source": "/admin/contests",
       "destination": "/admin/contest.html"
     },
