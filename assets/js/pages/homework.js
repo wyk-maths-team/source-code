@@ -63,6 +63,9 @@
     parts.push('    <span><i class="fas fa-user-shield"></i> ' + esc(hw.createdBy) + '</span>');
     parts.push('    <span><i class="fas fa-clock"></i> ' + daysLeft(hw.dueAt) + '</span>');
     parts.push('    <span><i class="fas fa-coins"></i> 押金 ' + fmt(hw.deposit) + '</span>');
+    if ((hw.multiplier || 1) > 1) {
+      parts.push('    <span class="hw-mult"><i class="fas fa-bolt"></i> AC 奖励 ×' + hw.multiplier + '</span>');
+    }
     parts.push('    <span><i class="fas fa-list-check"></i> ' + solved + ' / ' + total + '</span>');
     parts.push('  </div>');
 
