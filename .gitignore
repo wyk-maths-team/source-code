@@ -119,3 +119,6 @@ experiments/
 
 # 独立的 Vercel 项目（PyBot），自己有自己的 git
 wykpybot/
+/_*.py
+.dev-cache/
+.git-rewrite/
