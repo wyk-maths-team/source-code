@@ -127,6 +127,15 @@ async function handler(req, res) {
     }
 
     // ── 题解点赞结算：每个赞给作者 +1,000 token，每天一次 ──
+    // 功课到期结算：过了 dueAt 还挂着的，按「放弃」处理 ——
+    // 学生掏押金抵消（这笔钱湮灭），管理员押的那份退回。
+    // 付不起的标 overdue，不扣成负数。
+    if (action === 'settleHomework') {
+      const { settleExpired } = await import('../lib/homework.js');
+      const settled = await settleExpired(db);
+      return res.status(200).json({ success: true, assignments: settled.length, detail: settled });
+    }
+
     if (action === 'settleSolutionLikes') {
       const LIKE_REWARD = 1000;
       const col = db.collection('solutionLikes');

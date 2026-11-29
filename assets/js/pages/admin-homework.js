@@ -52,6 +52,12 @@
     '      <label for="hwNote">Note (optional)</label>',
     '      <input type="text" id="hwNote" maxlength="300">',
     '    </div>',
+    '    <div class="hw-field hw-field-wide hw-check-row">',
+    '      <label class="hw-check">',
+    '        <input type="checkbox" id="hwMustDo">',
+    '        <span><b>Must do</b> — while this is open they can only submit the problems above.</span>',
+    '      </label>',
+    '    </div>',
     '  </section>',
     '',
     '  <section class="hw-students">',
@@ -83,6 +89,7 @@
   var depositEl = document.getElementById('hwDeposit');
   var problemsEl = document.getElementById('hwProblems');
   var noteEl = document.getElementById('hwNote');
+  var mustDoEl = document.getElementById('hwMustDo');
   var searchEl = document.getElementById('hwSearch');
   var listEl = document.getElementById('hwStudentList');
   var pickedEl = document.getElementById('hwPicked');
@@ -186,6 +193,7 @@
           deposit: deposit,
           dueAt: dueEl.value,
           note: noteEl.value.trim(),
+          mustDo: mustDoEl.checked,
         }),
       });
       var d = await r.json();
@@ -193,6 +201,7 @@
       picked.clear();
       problemsEl.value = '';
       titleEl.value = '';
+      mustDoEl.checked = false;
       await Promise.all([loadStudents(), loadPublished()]);
       recount();
     } catch (e) {
@@ -231,8 +240,12 @@
       return '<div class="hw-pub">'
         + '<div class="hw-pub-head">'
         + '  <b>' + esc(hw.title) + '</b>'
+        + (hw.mustDo ? '  <span class="hw-must" title="Students can only submit these problems">MUST DO</span>' : '')
         + '  <span class="hw-pub-id">' + esc(hw.hwid) + '</span>'
         + '  <span class="hw-pub-state hw-' + esc(hw.status) + '">' + esc(hw.status) + '</span>'
+        + (hw.status === 'open'
+            ? '  <button type="button" class="hw-edit" data-hwid="' + esc(hw.hwid) + '">Edit</button>'
+            : '')
         + '</div>'
         + '<div class="hw-meta">'
         + '  <span>' + targets.length + ' students</span>'
@@ -244,6 +257,80 @@
         + '</div>'
         + '</div>';
     }).join('');
+
+    host.querySelectorAll('.hw-edit').forEach(function (btn) {
+      btn.addEventListener('click', function () { openEdit(btn.dataset.hwid); });
+    });
+  }
+
+  /**
+   * 热编辑对话框。只放能改的字段 —— deposit 和已有学生不能动，
+   * 那两样一旦改过，已经结算的押金就对不上账了。
+   */
+  function openEdit(hwid) {
+    var hw = items.find(function (x) { return x.hwid === hwid; });
+    if (!hw) return;
+
+    var local = new Date(hw.dueAt);
+    local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
+
+    var html = [
+      '<div class="hw-modal">',
+      '  <div class="hw-modal-box">',
+      '    <h3>Edit ' + esc(hw.hwid) + '</h3>',
+      '    <div class="hw-field"><label>Title</label><input id="edTitle" value="' + esc(hw.title) + '"></div>',
+      '    <div class="hw-field"><label>Due</label><input type="datetime-local" id="edDue" value="' + local.toISOString().slice(0, 16) + '"></div>',
+      '    <div class="hw-field"><label>Problems</label><textarea id="edProblems" rows="5">' + esc((hw.problemIds || []).join('\n')) + '</textarea></div>',
+      '    <div class="hw-field"><label>Note</label><input id="edNote" value="' + esc(hw.note || '') + '"></div>',
+      '    <label class="hw-check"><input type="checkbox" id="edMustDo"' + (hw.mustDo ? ' checked' : '') + '>',
+      '      <span><b>Must do</b> — only these problems can be submitted</span></label>',
+      '    <p class="hw-modal-hint">Deposit and enrolled students cannot be changed here — ',
+      '    past payouts are already settled against them.</p>',
+      '    <div class="hw-modal-actions">',
+      '      <button type="button" class="hw-btn-ghost" id="edCancel">Cancel</button>',
+      '      <button type="button" class="hw-btn" id="edSave">Save</button>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+    ].join('\n');
+
+    var host = document.createElement('div');
+    host.innerHTML = html;
+    var modal = host.firstChild;
+    document.body.appendChild(modal);
+
+    function close() { modal.remove(); }
+    modal.querySelector('#edCancel').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+    modal.querySelector('#edSave').addEventListener('click', async function () {
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        var r = await fetch('/api/homework', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
+          body: JSON.stringify({
+            action: 'update',
+            hwid: hwid,
+            title: modal.querySelector('#edTitle').value.trim(),
+            dueAt: modal.querySelector('#edDue').value,
+            problemIds: modal.querySelector('#edProblems').value.split(/\r?\n|,/).map(function (s) { return s.trim(); }).filter(Boolean),
+            note: modal.querySelector('#edNote').value.trim(),
+            mustDo: modal.querySelector('#edMustDo').checked,
+          }),
+        });
+        var d = await r.json();
+        if (!d || !d.success) throw new Error((d && d.message) || 'failed');
+        close();
+        await loadPublished();
+      } catch (e) {
+        alert('Save failed: ' + (e.message || e));
+        btn.disabled = false;
+        btn.textContent = 'Save';
+      }
+    });
   }
 
   loadStudents();
