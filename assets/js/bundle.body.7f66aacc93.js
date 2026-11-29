@@ -1424,6 +1424,11 @@ window.apiCall = apiCall;
       </a>
     </li>
     <li>
+      <a href="/admin/homework" class="sidebar-link require-login sidebar-link-admin" data-page="admin-homework">
+        <i class="fa-solid fa-clipboard-list fa-fw"></i> Homework
+      </a>
+    </li>
+    <li>
       <a href="/admin/bots" class="sidebar-link require-login sidebar-link-admin" data-page="admin-bots">
         <i class="fa-solid fa-robot fa-fw"></i> Bots
       </a>
@@ -1453,6 +1458,7 @@ window.apiCall = apiCall;
         <li><a href="/leaderboard" class="sidebar-link require-login" data-page="ranklist"><i class="fa-solid fa-ranking-star fa-fw"></i> Leaderboard</a></li>
         <li><a href="/skills" class="sidebar-link require-login" data-page="my-skills"><i class="fa-solid fa-sitemap fa-fw"></i> My Skills</a></li>
         <li><a href="/course" class="sidebar-link require-login fx-course" data-page="course"><i class="fa-solid fa-graduation-cap fa-fw"></i> Course</a></li>
+        <li><a href="/homework" class="sidebar-link require-login" data-page="homework"><i class="fa-solid fa-clipboard-list fa-fw"></i> Homework</a></li>
         <li><a href="/resources" class="sidebar-link require-login" data-page="resources"><i class="fa-solid fa-folder-open fa-fw"></i> Resources</a></li>
         <li><a href="/contest" class="sidebar-link require-login" data-page="contest"><i class="fa-solid fa-trophy fa-fw"></i> Contests</a></li>
         ${isAdmin ? `
@@ -1599,6 +1605,14 @@ window.apiCall = apiCall;
       return;
     }
     if (page === 'admin-bots' && path.startsWith('/admin/bots')) {
+      link.classList.add('active');
+      return;
+    }
+    if (page === 'admin-homework' && path.startsWith('/admin/homework')) {
+      link.classList.add('active');
+      return;
+    }
+    if (page === 'homework' && path === '/homework') {
       link.classList.add('active');
       return;
     }

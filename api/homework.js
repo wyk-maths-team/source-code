@@ -1,0 +1,151 @@
+// api/homework.js
+//
+// 功课的 HTTP 层。经济逻辑全在 lib/homework.js，这里只做鉴权和参数整形。
+//
+//   GET  /api/homework?action=list          我的（学生看自己的作业）
+//   GET  /api/homework?action=admin         我布置过的（管理员）
+//   GET  /api/homework?action=one&hwid=…    单份详情
+//   POST /api/homework  { action: 'create' | 'waive' | 'settle' }
+
+import { connectToDatabase } from './_db.js';
+import { verifyToken } from '../lib/auth.js';
+import { wrapHandler, sendError } from '../lib/errors.js';
+import { applyRateLimit } from '../lib/rateLimit.js';
+import {
+  createHomework, waive, settleExpired,
+  listForUser, listForAdmin, getHomework,
+} from '../lib/homework.js';
+
+function isAdmin(user) {
+  return user && ['admin', 'root'].includes(user.role);
+}
+
+/** 学生只需要知道「还剩几题、什么时候截止」，不要看到别人的进度 */
+function shapeForStudent(hw, username) {
+  const t = (hw.targets || []).find((x) => x.username === username) || {};
+  return {
+    hwid: hw.hwid,
+    title: hw.title,
+    note: hw.note || '',
+    createdBy: hw.createdBy,
+    createdAt: hw.createdAt,
+    dueAt: hw.dueAt,
+    deposit: hw.deposit,
+    status: hw.status,
+    problems: hw.problemIds,
+    mine: {
+      status: t.status || 'pending',
+      solved: t.solved || [],
+      remaining: hw.problemIds.filter((id) => !(t.solved || []).includes(id)),
+      completedAt: t.completedAt || null,
+      waivedAt: t.waivedAt || null,
+      penalty: t.penalty || 0,
+      paidOut: t.paidOut || 0,
+    },
+  };
+}
+
+async function handler(req, res) {
+  const user = await verifyToken(req);
+  if (!user) return sendError(req, res, 'UNAUTHORIZED', 'Unauthorized');
+
+  const db = await connectToDatabase();
+  const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
+  const action = (req.query && req.query.action) || body.action || 'list';
+
+  // ── 学生：我的作业 ──
+  if (action === 'list' && req.method === 'GET') {
+    const rows = await listForUser(db, user.username);
+    return res.status(200).json({
+      success: true,
+      items: rows.map((hw) => shapeForStudent(hw, user.username)),
+    });
+  }
+
+  // ── 单份详情 ──
+  if (action === 'one' && req.method === 'GET') {
+    const hw = await getHomework(db, req.query.hwid);
+    if (!hw) return sendError(req, res, 'NOT_FOUND', 'Assignment not found');
+    const isTarget = (hw.targets || []).some((t) => t.username === user.username);
+    if (!isTarget && !isAdmin(user)) return sendError(req, res, 'FORBIDDEN', 'Not yours');
+    if (isAdmin(user) && !isTarget) {
+      return res.status(200).json({ success: true, admin: true, homework: hw });
+    }
+    return res.status(200).json({ success: true, homework: shapeForStudent(hw, user.username) });
+  }
+
+  // ── 管理员：我布置过的 ──
+  if (action === 'admin' && req.method === 'GET') {
+    if (!isAdmin(user)) return sendError(req, res, 'FORBIDDEN', 'Administrators only');
+    const rows = await listForAdmin(db, user.username);
+    return res.status(200).json({ success: true, items: rows });
+  }
+
+  // ── 管理员：可指派的学生名单 ──
+  if (action === 'students' && req.method === 'GET') {
+    if (!isAdmin(user)) return sendError(req, res, 'FORBIDDEN', 'Administrators only');
+    const q = String(req.query.q || '').trim();
+    const filter = { banned: { $ne: true }, role: { $nin: ['root'] } };
+    if (q) {
+      filter.$or = [
+        { username: new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') },
+        { displayName: new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') },
+      ];
+    }
+    const users = await db.collection('users')
+      .find(filter, { projection: { _id: 0, username: 1, displayName: 1, 'token.global': 1, 'token.daily': 1 } })
+      .limit(300)
+      .toArray();
+    return res.status(200).json({
+      success: true,
+      students: users.map((u) => ({
+        username: u.username,
+        displayName: u.displayName || '',
+        tokens: (Number(u.token && u.token.global) || 0) + (Number(u.token && u.token.daily) || 0),
+      })),
+    });
+  }
+
+  // ── 布置 ──
+  if (action === 'create' && req.method === 'POST') {
+    if (!isAdmin(user)) return sendError(req, res, 'FORBIDDEN', 'Administrators only');
+    if (!(await applyRateLimit(req, res, { name: 'hw-create', key: 'u:' + user.username, max: 10, windowMs: 60_000, banMs: 60_000 }))) return;
+    try {
+      const hw = await createHomework(db, {
+        title: body.title,
+        problemIds: body.problemIds,
+        usernames: body.usernames,
+        deposit: body.deposit,
+        dueAt: body.dueAt,
+        note: body.note,
+        createdBy: user.username,
+      });
+      return res.status(200).json({ success: true, homework: hw });
+    } catch (e) {
+      return sendError(req, res, 'BAD_REQUEST', String((e && e.message) || e).slice(0, 200));
+    }
+  }
+
+  // ── 学生放弃 ──
+  if (action === 'waive' && req.method === 'POST') {
+    if (!(await applyRateLimit(req, res, { name: 'hw-waive', key: 'u:' + user.username, max: 20, windowMs: 60_000, banMs: 60_000 }))) return;
+    try {
+      const out = await waive(db, user.username, body.hwid);
+      return res.status(200).json({ success: true, ...out });
+    } catch (e) {
+      return sendError(req, res, 'BAD_REQUEST', String((e && e.message) || e).slice(0, 200));
+    }
+  }
+
+  // ── 管理员：手动结算过期 ──
+  if (action === 'settle' && req.method === 'POST') {
+    if (!isAdmin(user)) return sendError(req, res, 'FORBIDDEN', 'Administrators only');
+    const summary = await settleExpired(db);
+    return res.status(200).json({ success: true, settled: summary });
+  }
+
+  return sendError(req, res, 'BAD_REQUEST', 'Unknown action');
+}
+
+export const config = { maxDuration: 60 };
+export default wrapHandler(handler, { gate: false });
