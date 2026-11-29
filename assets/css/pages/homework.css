@@ -130,3 +130,62 @@
   .hw-student-list { grid-template-columns: 1fr; }
   .hw-wrap { padding: 20px 16px 48px; }
 }
+
+/* ── mustDo 标记与闸门横幅 ── */
+.hw-badge-must {
+  border-color: rgba(217,83,79,.6);
+  color: #d9534f;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.hw-gate {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 13px 16px; margin-bottom: 20px;
+  border: 1px solid rgba(217,83,79,.45);
+  border-radius: 10px;
+  background: rgba(217,83,79,.08);
+  font-size: .85rem; line-height: 1.6;
+}
+.hw-gate i { color: #d9534f; margin-top: 3px; }
+.hw-gate b { color: var(--text-primary); }
+
+/* ── MustDo 勾选行 ── */
+.hw-check-row { padding-top: 4px; }
+.hw-check { display: flex; align-items: flex-start; gap: 8px; font-size: .82rem; line-height: 1.5; cursor: pointer; }
+.hw-check input { margin-top: 2px; }
+.hw-check b { color: var(--text-primary); }
+
+/* ── 已发布行的编辑按钮 ── */
+.hw-must {
+  font-size: .66rem; font-weight: 700; letter-spacing: .04em;
+  padding: 1px 7px; border-radius: 4px;
+  background: rgba(217,83,79,.14); color: #d9534f;
+}
+.hw-edit {
+  padding: 4px 12px; border-radius: 7px; border: 1px solid var(--border-color);
+  background: transparent; color: var(--text-primary); font-family: inherit;
+  font-size: .76rem; cursor: pointer;
+}
+.hw-edit:hover { border-color: var(--accent); }
+
+/* ── 编辑弹窗 ── */
+.hw-modal {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.hw-modal-box {
+  width: min(560px, 100%); max-height: 88vh; overflow-y: auto;
+  background: var(--card-bg); border-radius: 14px; padding: 22px 24px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.hw-modal-box h3 { margin: 0; font-size: 1rem; }
+.hw-modal-hint { font-size: .76rem; color: var(--text-secondary); margin: 0; line-height: 1.5; }
+.hw-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.hw-btn, .hw-btn-ghost {
+  padding: 9px 20px; border-radius: 8px; font-family: inherit; font-size: .85rem; cursor: pointer;
+}
+.hw-btn { border: none; background: var(--accent, #4a90d9); color: #fff; font-weight: 600; }
+.hw-btn:disabled { opacity: .5; cursor: default; }
+.hw-btn-ghost { border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); }

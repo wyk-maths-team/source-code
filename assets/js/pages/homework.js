@@ -54,6 +54,9 @@
     parts.push('<div class="hw-card hw-' + st.cls + '">');
     parts.push('  <div class="hw-card-head">');
     parts.push('    <div class="hw-title">' + esc(hw.title) + '</div>');
+    if (hw.mustDo && st.cls === 'open') {
+      parts.push('    <span class="hw-badge hw-badge-must">MUST DO</span>');
+    }
     parts.push('    <span class="hw-badge hw-badge-' + st.cls + '">' + st.label + '</span>');
     parts.push('  </div>');
     parts.push('  <div class="hw-meta">');
@@ -97,10 +100,24 @@
         + '<div class="hw-empty">还没有人给你布置功课。</div></div>';
       return;
     }
+    var blocking = items.filter(function (h) {
+      return h.mustDo && h.mine.status === 'pending' && new Date(h.dueAt).getTime() > Date.now();
+    });
+
+    var banner = '';
+    if (blocking.length) {
+      banner = '<div class="hw-gate">'
+        + '<i class="fas fa-lock"></i>'
+        + '<div><b>你有一份强制作业还没交。</b>'
+        + '在它完成或放弃之前，提交别的题会直接被挡下来并弹回这里。</div>'
+        + '</div>';
+    }
+
     main.innerHTML = '<div class="hw-wrap">'
       + '<div class="page-header"><h1><i class="fas fa-clipboard-list"></i> Homework</h1>'
       + '<p class="hw-intro">做完列表里所有题就把押金拿走。不想做可以点 Waive，代价是押金本身 —— '
       + '那笔 token 会被销毁，不转给任何人。</p></div>'
+      + banner
       + items.map(card).join('')
       + '</div>';
 

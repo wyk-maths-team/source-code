@@ -337,7 +337,19 @@ async function apiCall(endpoint, method = 'GET', body = null) {
     const errData = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
     throw new Error(errData.message || `HTTP ${res.status}`);
   }
-  return res.json();
+
+  const out = await res.json();
+
+  // 和 core/api.js 同一条规则：被功課挡下来的提交，统一跳回作业页。
+  // 两个客户端各有一份 fetch 封装，这里不改会有一半入口漏掉。
+  if (out && out.code === 'MUST_DO') {
+    try {
+      const hw = out.homework || {};
+      setTimeout(() => { window.location.href = hw.redirect || '/homework'; }, 900);
+    } catch (e) { /* ignore */ }
+  }
+
+  return out;
 }
 
 // 监听 storage 事件（其他标签页修改 localStorage 时触发）
