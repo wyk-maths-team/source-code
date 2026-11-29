@@ -948,6 +948,19 @@
       // 非 JSON 响应（少见），返回原文本，交给调用方判断
       return text;
     }
+    // 功课闸门：手上有未完成的强制作业时，提交别的题会拿到这个码。
+    // 在这里统一拦，是因为提交通路有五六处调用点，逐个加会漏。
+    if (body && body.code === 'MUST_DO') {
+      try {
+        var hw = body.homework || {};
+        var go = hw.redirect || '/homework';
+        // 给用户看一眼再跳，否则会以为页面抽风了
+        if (typeof window.showToast === 'function') {
+          window.showToast(body.message || 'Finish your assignment first', 'warn');
+        }
+        setTimeout(function () { window.location.href = go; }, 900);
+      } catch (e) { /* 跳转失败就让调用方自己去处理 */ }
+    }
     return body;
   }
   window.API = {

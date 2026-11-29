@@ -758,6 +758,10 @@
     {
       "path": "/api/cron?action=syncGradingHistory",
       "schedule": "25 * * * *"
+    },
+    {
+      "path": "/api/cron?action=settleHomework",
+      "schedule": "5 19 * * *"
     }
   ]
 }

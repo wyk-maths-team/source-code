@@ -142,6 +142,42 @@ async function finishSubmit(db, username, result, context = {}) {
   return result;
 }
 
+/**
+ * mustDo 闸门。
+ *
+ * 学生手上有未完成的强制功课时，只能交功课列表里的题。这里必须在服务端拦，
+ * 前端跳转只是提示，绕过页面直接 POST 一样得挡住。
+ *
+ * 返回 null 表示放行，否则返回一个可以原样回给前端的拒绝载荷。
+ * 任何异常都放行 —— 闸门坏了不能把整个提交功能拖垮。
+ */
+async function mustDoBlock(db, username, problemId) {
+  try {
+    const { activeMustDo } = await import('../lib/homework.js');
+    const hw = await activeMustDo(db, username);
+    if (!hw) return null;
+    if (hw.problemIds.includes(String(problemId))) return null;
+
+    const t = hw.targets.find((x) => x.username === username) || {};
+    const remaining = hw.problemIds.filter((id) => !(t.solved || []).includes(id));
+    return {
+      success: false,
+      code: 'MUST_DO',
+      message: 'You have an unfinished assignment. Finish "' + hw.title + '" first.',
+      homework: {
+        hwid: hw.hwid,
+        title: hw.title,
+        dueAt: hw.dueAt,
+        remaining,
+        redirect: '/homework',
+      },
+    };
+  } catch (e) {
+    console.error('[submit] mustDo check failed:', e && e.message);
+    return null;
+  }
+}
+
 async function sendSuccess(db, username, res, result, context = {}) {
   // 这里必须真的跑一次成就检查。
   //
@@ -266,6 +302,13 @@ async function handler(req, res) {
     : undefined;
   if (v.error) return res.status(400).json({ success: false, message: v.error });
   const { problemId: pid, answer, type, image } = v;
+
+  // 功课闸门：手上有未完成的强制作业时，只能交那份列表里的题。
+  // 放在校验之后、判题之前 —— 前面那步只花 CPU，这一步会读库。
+  {
+    const blocked = await mustDoBlock(db, rawUsername, pid);
+    if (blocked) return res.status(200).json(blocked);
+  }
 
   // ═══════════════ Team context (special contest) ═══════════════
   const teamContext = await detectTeamContext(db, rawUsername, pid, now);

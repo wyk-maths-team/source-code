@@ -12,7 +12,7 @@ import { verifyToken } from '../lib/auth.js';
 import { wrapHandler, sendError } from '../lib/errors.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import {
-  createHomework, waive, settleExpired,
+  createHomework, waive, settleExpired, updateHomework, activeMustDo,
   listForUser, listForAdmin, getHomework,
 } from '../lib/homework.js';
 
@@ -32,6 +32,7 @@ function shapeForStudent(hw, username) {
     dueAt: hw.dueAt,
     deposit: hw.deposit,
     status: hw.status,
+    mustDo: hw.mustDo === true,
     problems: hw.problemIds,
     mine: {
       status: t.status || 'pending',
@@ -118,12 +119,48 @@ async function handler(req, res) {
         deposit: body.deposit,
         dueAt: body.dueAt,
         note: body.note,
+        mustDo: body.mustDo === true,
         createdBy: user.username,
       });
       return res.status(200).json({ success: true, homework: hw });
     } catch (e) {
       return sendError(req, res, 'BAD_REQUEST', String((e && e.message) || e).slice(0, 200));
     }
+  }
+
+  // ── 管理员：热编辑 ──
+  if (action === 'update' && req.method === 'POST') {
+    if (!isAdmin(user)) return sendError(req, res, 'FORBIDDEN', 'Administrators only');
+    try {
+      const hw = await updateHomework(db, body.hwid, {
+        title: body.title,
+        note: body.note,
+        dueAt: body.dueAt,
+        mustDo: body.mustDo,
+        problemIds: body.problemIds,
+        addUsernames: body.addUsernames,
+        removeUsernames: body.removeUsernames,
+      }, user.username);
+      return res.status(200).json({ success: true, homework: hw });
+    } catch (e) {
+      return sendError(req, res, 'BAD_REQUEST', String((e && e.message) || e).slice(0, 200));
+    }
+  }
+
+  // ── 学生：我有没有被 mustDo 卡住 ──
+  if (action === 'gate' && req.method === 'GET') {
+    const hw = await activeMustDo(db, user.username);
+    if (!hw) return res.status(200).json({ success: true, blocked: false });
+    const t = hw.targets.find((x) => x.username === user.username) || {};
+    return res.status(200).json({
+      success: true,
+      blocked: true,
+      hwid: hw.hwid,
+      title: hw.title,
+      dueAt: hw.dueAt,
+      problems: hw.problemIds,
+      remaining: hw.problemIds.filter((id) => !(t.solved || []).includes(id)),
+    });
   }
 
   // ── 学生放弃 ──

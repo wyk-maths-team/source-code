@@ -18,8 +18,8 @@
 // 会打乱依赖顺序。
 
 (function () {
-  var BUNDLE_HEAD = 'bundle.head.4749526681.js';   // 由构建脚本改写
-  var BUNDLE_BODY = 'bundle.body.7f66aacc93.js';   // 由构建脚本改写
+  var BUNDLE_HEAD = 'bundle.head.9c0914a2ae.js';   // 由构建脚本改写
+  var BUNDLE_BODY = 'bundle.body.4ed2ca35ca.js';   // 由构建脚本改写
 
   var self = document.currentScript;
   var part = (self && self.getAttribute('data-part')) || 'body';
