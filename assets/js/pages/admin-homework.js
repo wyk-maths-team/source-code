@@ -122,9 +122,25 @@
       && problemsEl.value.trim() && dueEl.value);
   }
 
+  // 全部学生一次性加载，搜索在本地过滤 —— 名单最多三百个，
+  // 每敲一个字发一次请求既慢又浪费。allStudents 是唯一数据源，
+  // picked 独立保存勾选状态，所以过滤来过滤去不会丢选择。
+  var allStudents = [];
+
+  function visibleStudents() {
+    var q = searchEl.value.trim().toLowerCase();
+    if (!q) return allStudents;
+    return allStudents.filter(function (s) {
+      return String(s.username || '').toLowerCase().indexOf(q) >= 0
+        || String(s.displayName || '').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
   function paintStudents(students) {
     if (!students.length) {
-      listEl.innerHTML = '<div class="hw-empty">No match.</div>';
+      listEl.innerHTML = '<div class="hw-empty">'
+        + (allStudents.length ? 'No match.' : 'No students loaded.')
+        + '</div>';
       return;
     }
     listEl.innerHTML = students.map(function (s) {
@@ -146,16 +162,15 @@
     });
   }
 
-  var searchTimer = null;
   async function loadStudents() {
     try {
-      var q = encodeURIComponent(searchEl.value.trim());
-      var r = await fetch('/api/homework?action=students&q=' + q, {
+      var r = await fetch('/api/homework?action=students', {
         headers: { Authorization: 'Bearer ' + getToken() },
       });
       var d = await r.json();
       if (!d || !d.success) throw new Error((d && d.message) || 'failed');
-      paintStudents(d.students || []);
+      allStudents = d.students || [];
+      paintStudents(visibleStudents());
     } catch (e) {
       listEl.innerHTML = '<div class="hw-empty">Failed: ' + esc(e.message) + '</div>';
     }
@@ -166,8 +181,7 @@
   });
 
   searchEl.addEventListener('input', function () {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(loadStudents, 350);
+    paintStudents(visibleStudents());
   });
 
   function problemList() {
@@ -209,7 +223,10 @@
       titleEl.value = '';
       mustDoEl.checked = false;
       multiplierEl.value = '1';
-      await Promise.all([loadStudents(), loadPublished()]);
+      searchEl.value = '';
+      // 学生名单没变，不用重拉；只要重画一遍把勾去掉
+      paintStudents(allStudents);
+      await loadPublished();
       recount();
     } catch (e) {
       alert('Failed: ' + (e.message || e));
