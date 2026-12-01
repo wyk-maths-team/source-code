@@ -1,0 +1,305 @@
+// api/gen-paper.js —— 管理員生成一份 HKDSE M2 模擬卷（JSON）
+//
+// 流程：參數 → 抽題計劃 → 分批叫 DeepSeek → 校驗/修補 → 回傳 { meta, questions }
+// 本檔不含扣費；扣費請在 verifyToken 之後按 usage 接上（usage 已一併回傳）。
+//
+// POST body:
+// {
+//   count: 13,                 // 題數（全選範圍時鎖死 13，最多 20）
+//   topics: ["binomial", ...], // 勾選範圍；空陣列或全選 → 全範圍
+//   difficulty: 0..4,
+//   divergence: 0..100,
+//   withExamples: true,        // 是否附難度樣例（附了發散性會降低）
+//   year: 2026, set: "Set 1", paperCode: "2026-DSE-MATH-EP(M2)"
+// }
+
+import crypto from 'node:crypto';
+import { connectToDatabase } from './_db.js';
+import { applyRateLimit } from '../lib/rateLimit.js';
+import { verifyToken } from '../lib/auth.js';
+import { wrapHandler } from '../lib/errors.js';
+import { askDeepSeekAPI } from '../lib/deepseek-api.js';
+import {
+  normalizeRequest,
+  planPaper,
+  buildBatchPrompt,
+  systemPrompt,
+  parseModelJson,
+  validatePaper,
+  validateQuestion,
+  MIN_QUESTIONS,
+  MAX_QUESTIONS,
+  LOCKED_COUNT,
+} from '../lib/paper-spec.js';
+
+export const config = { maxDuration: 300 };
+
+const CONCURRENCY = 3;          // 同時打幾批 DeepSeek
+const BATCH_A = 4;              // Section A 每批題數
+const BATCH_B = 2;              // Section B 每批題數（長題，token 多）
+const MAX_ATTEMPTS = 3;
+
+/** 依部別切批 */
+function chunkPlan(plan) {
+  const batches = [];
+  const push = (items) => { if (items.length) batches.push(items); };
+  const a = plan.filter((q) => q.section === 'A');
+  const b = plan.filter((q) => q.section === 'B');
+  for (let i = 0; i < a.length; i += BATCH_A) push(a.slice(i, i + BATCH_A));
+  for (let i = 0; i < b.length; i += BATCH_B) push(b.slice(i, i + BATCH_B));
+  return batches;
+}
+
+/** 叫一次 DeepSeek，回傳該批題目（可能少於要求） */
+async function runBatch(items, req, log) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const t0 = Date.now();
+    try {
+      const r = await askDeepSeekAPI(buildBatchPrompt(items, req), {
+        system: systemPrompt(),
+        maxTokens: items.length >= 3 ? 3500 : 2600,
+        timeoutMs: 150_000,
+        model: process.env.PAPER_MODEL || 'deepseek-flash',
+        effort: 'none',
+      });
+      const data = parseModelJson(r.content);
+      const qs = (data.questions || []).filter(Boolean);
+      if (!qs.length) throw new Error('empty questions');
+      // 用計劃裡的主題/難度覆寫模型自報值，避免它偷換題型
+      const fixed = qs.map((q, i) => {
+        const planItem = items[i] || items[items.length - 1];
+        return {
+          ...q,
+          no: planItem.no,
+          topic: planItem.topic,
+          level: planItem.level,
+          section: planItem.section,
+          extra: planItem.section === 'B' ? 1 : 0,
+        };
+      });
+      return { questions: fixed, usage: r.usage || null, ms: Date.now() - t0, attempt };
+    } catch (e) {
+      lastErr = e;
+      log.push(`batch ${items.map((x) => x.no).join(',')} attempt ${attempt}: ${String(e.message).slice(0, 140)}`);
+      if (attempt < MAX_ATTEMPTS) await new Promise((r) => setTimeout(r, 1200 * attempt));
+    }
+  }
+  throw lastErr || new Error('batch failed');
+}
+
+/** 有限併發 */
+async function runPool(tasks, limit) {
+  const results = new Array(tasks.length);
+  let cursor = 0;
+  async function worker() {
+    while (cursor < tasks.length) {
+      const i = cursor++;
+      results[i] = await tasks[i]();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+  return results;
+}
+
+/**
+ * 純生成邏輯（不涉 HTTP，方便測試與之後復用）
+ * @returns {{paper:object, usage:object, plan:Array, warnings:string[], log:string[]}}
+ */
+export async function generatePaper(body) {
+  const req = normalizeRequest(body || {});
+  const { meta, plan } = planPaper(req);
+  const log = [];
+  const warnings = [];
+
+  const batches = chunkPlan(plan);
+  const usage = { prompt: 0, completion: 0, total: 0, cached: 0, miss: 0 };
+
+  const results = await runPool(
+    batches.map((items) => () => runBatch(items, req, log)),
+    CONCURRENCY
+  );
+
+  let questions = [];
+  for (const r of results) {
+    questions.push(...r.questions);
+    if (r.usage) {
+      for (const k of Object.keys(usage)) usage[k] += Number(r.usage[k]) || 0;
+    }
+  }
+
+  // 依題號排序並補齊
+  questions.sort((x, y) => Number(x.no) - Number(y.no));
+
+  // 校驗；不合格的題目單獨重生成一次
+  const byNo = new Map(questions.map((q) => [String(q.no), q]));
+  const bad = [];
+  for (const item of plan) {
+    const q = byNo.get(item.no);
+    const problems = q ? validateQuestion(q) : ['missing'];
+    if (problems.length) bad.push({ item, problems });
+  }
+
+  if (bad.length) {
+    log.push(`repairing ${bad.length} item(s): ${bad.map((b) => b.item.no).join(',')}`);
+    const repairs = await runPool(
+      bad.map(({ item }) => () => runBatch([item], req, log).then((r) => r.questions[0]).catch(() => null)),
+      2
+    );
+    bad.forEach(({ item }, i) => {
+      const fixedQ = repairs[i];
+      if (fixedQ && validateQuestion(fixedQ).length === 0) {
+        byNo.set(item.no, fixedQ);
+      } else {
+        warnings.push(`Q${item.no} failed validation and could not be repaired`);
+      }
+    });
+  }
+
+  questions = plan
+    .map((item) => byNo.get(item.no))
+    .filter(Boolean);
+
+  const paper = {
+    meta: {
+      ...meta,
+      title: `HKDSE M2 — ${req.set || 'Mock Paper'}`,
+      year: req.year,
+      code: req.paperCode || `${req.year}-DSE-MATH-EP(M2)`,
+      set: req.set || '',
+      source: 'HONG KONG EXAMINATIONS AND ASSESSMENT AUTHORITY',
+      exam: 'HONG KONG DIPLOMA OF SECONDARY EDUCATION EXAMINATION',
+      generator: 'api/gen-paper',
+    },
+    questions,
+  };
+
+  const paperProblems = validatePaper(questions, plan);
+  if (paperProblems.length) warnings.push(...paperProblems);
+
+  return { paper, usage, plan, warnings, log, request: req };
+}
+
+// ─────────────── 缓存与持久化 ───────────────
+// 同一组参数再点一次生成，直接回上一次的结果，不再烧 token。
+// 缓存键只看影响题目内容的参数；管理员起的名字和时间戳不进键。
+function cacheKeyOf(req) {
+  const norm = {
+    count: req.count,
+    topics: [...(req.topics || [])].sort(),
+    difficulty: req.difficulty,
+    divergence: req.divergence,
+    withExamples: !!req.withExamples,
+    year: req.year,
+    set: req.set || '',
+    paperCode: req.paperCode || '',
+  };
+  return crypto.createHash('sha1').update(JSON.stringify(norm)).digest('hex');
+}
+
+async function savePaper(db, { name, cacheKey, paper, usage, request, createdBy }) {
+  const now = new Date();
+  const doc = {
+    name: name || paper.meta.title || 'Untitled paper',
+    cacheKey,
+    request,
+    paper,
+    usage: usage || null,
+    createdBy,
+    createdAt: now,
+    updatedAt: now,
+    public: true,
+    downloads: 0,
+  };
+  const r = await db.collection('genpapers').insertOne(doc);
+  return { ...doc, _id: r.insertedId };
+}
+
+async function handler(req, res) {
+  if (!(await applyRateLimit(req, res))) return;
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') {
+    return res.status(405).json({ success: false, message: 'Method not allowed' });
+  }
+
+  const decoded = await verifyToken(req);
+  if (!decoded) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  const isAdmin = decoded.role === 'admin' || decoded.role === 'root';
+  if (!isAdmin) return res.status(403).json({ success: false, message: 'Admin only' });
+  req.user = { username: decoded.username, role: decoded.role };
+
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+  // 基本參數檢查（細節在 normalizeRequest 內夾住）
+  const count = Number(body.count);
+  if (Number.isFinite(count) && (count < MIN_QUESTIONS || count > MAX_QUESTIONS)) {
+    return res.status(400).json({
+      success: false,
+      message: `count must be between ${MIN_QUESTIONS} and ${MAX_QUESTIONS}`,
+    });
+  }
+  const topics = Array.isArray(body.topics) ? body.topics : [];
+  if (topics.length && topics.length !== 13 && Number.isFinite(count) && count === LOCKED_COUNT) {
+    // 允許，但提醒：非全選時 13 題仍可
+  }
+
+  const db = await connectToDatabase();
+
+  // 先规范化一次，缓存键和生成用的是同一组参数
+  const normReq = normalizeRequest(body);
+  const key = cacheKeyOf(normReq);
+  const force = body.force === true;          // 管理员可强制重新生成
+
+  if (!force) {
+    const hit = await db.collection('genpapers').findOne({ cacheKey: key, deleted: { $ne: true } });
+    if (hit) {
+      return res.status(200).json({
+        success: true,
+        cached: true,
+        id: String(hit._id),
+        name: hit.name,
+        paper: hit.paper,
+        meta: hit.paper && hit.paper.meta,
+        usage: null,
+        warnings: [],
+        request: hit.request,
+      });
+    }
+  }
+
+  try {
+    const out = await generatePaper(body);
+    const saved = await savePaper(db, {
+      name: body.name,
+      cacheKey: key,
+      paper: out.paper,
+      usage: out.usage,
+      request: out.request || normReq,
+      createdBy: req.user.username,
+    });
+
+    // TODO(扣費)：用 out.usage 走 lib/token.js 的 consumeTokens，
+    //             與 api/paper.js 的 markCostFor 同一套公式（cached + 50×miss + 200×out）。
+    return res.status(200).json({
+      success: true,
+      cached: false,
+      id: String(saved._id),
+      name: saved.name,
+      paper: out.paper,
+      meta: out.paper.meta,
+      usage: out.usage,
+      warnings: out.warnings,
+      log: out.log,
+      request: out.request,
+    });
+  } catch (err) {
+    console.error('[gen-paper]', err);
+    return res.status(502).json({
+      success: false,
+      message: 'Generation failed',
+      detail: String(err && err.message ? err.message : err).slice(0, 300),
+    });
+  }
+}
+
+export default wrapHandler(handler);

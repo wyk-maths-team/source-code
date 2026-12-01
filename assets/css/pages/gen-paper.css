@@ -1,0 +1,78 @@
+/* assets/css/pages/gen-paper.css —— 生成器与卷子列表共用的样式 */
+
+.gp-wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 64px; }
+
+.gp-header h1 { margin: 0 0 8px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
+.gp-lead { margin: 0 0 6px; color: var(--text-secondary, #64748b); font-size: 14px; line-height: 1.6; }
+.gp-lead a { color: var(--accent, #4a90d9); text-decoration: none; }
+.gp-lead a:hover { text-decoration: underline; }
+
+.gp-card {
+  margin-top: 20px; padding: 22px; border-radius: 14px;
+  background: var(--card-bg, #fff); border: 1px solid var(--border-color, #e1e5eb);
+}
+
+.gp-row { margin-bottom: 18px; }
+.gp-row > label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; color: var(--text-primary, #2c3e50); }
+.gp-row input[type=text], .gp-row input[type=number] {
+  width: 100%; padding: 9px 12px; border-radius: 9px; font-size: 14px;
+  border: 1px solid var(--border-color, #e1e5eb); background: var(--bg, #fff);
+  color: var(--text-primary, #2c3e50);
+}
+.gp-row input[type=range] { width: 100%; }
+.gp-row input[type=text]:focus, .gp-row input[type=number]:focus {
+  outline: none; border-color: var(--accent, #4a90d9);
+}
+
+.gp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+@media (max-width: 680px) { .gp-grid { grid-template-columns: 1fr; } }
+
+.gp-hint { margin-top: 5px; font-size: 12px; color: var(--text-secondary, #94a3b8); }
+
+.gp-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; font-weight: 500; }
+.gp-check input { width: 15px; height: 15px; }
+
+.gp-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+@media (max-width: 680px) { .gp-topics { grid-template-columns: 1fr; } }
+.gp-topic { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; color: var(--text-primary, #2c3e50); }
+.gp-topic input { width: 14px; height: 14px; }
+
+.gp-actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+.gp-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px; border-radius: 10px; border: none; cursor: pointer;
+  font-size: 14px; font-weight: 600; color: #fff;
+  background: var(--accent, #4a90d9);
+  transition: filter .15s, transform .15s;
+}
+.gp-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.gp-btn:disabled { opacity: .55; cursor: not-allowed; }
+.gp-btn-ghost { background: transparent; color: var(--accent, #4a90d9); border: 1px solid var(--accent, #4a90d9); }
+.gp-btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 8px; text-decoration: none; }
+
+.gp-status { margin-top: 16px; font-size: 13.5px; padding: 11px 14px; border-radius: 9px; display: none; }
+.gp-status:not(:empty) { display: block; }
+.gp-status-ok { background: rgba(34,197,94,.12); color: #15803d; }
+.gp-status-err { background: rgba(239,68,68,.12); color: #b91c1c; }
+
+.gp-result { }
+.gp-result h3 { margin: 0 0 6px; font-size: 18px; }
+.gp-meta { font-size: 13px; color: var(--text-secondary, #64748b); }
+.gp-warn { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(251,191,36,.12); font-size: 12.5px; color: #92400e; line-height: 1.6; }
+.gp-links { margin-top: 14px; font-size: 13px; }
+.gp-links a { color: var(--accent, #4a90d9); text-decoration: none; }
+
+.gp-list { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.gp-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 16px 18px; border-radius: 12px;
+  background: var(--card-bg, #fff); border: 1px solid var(--border-color, #e1e5eb);
+}
+.gp-item-name { font-size: 15px; font-weight: 600; color: var(--text-primary, #2c3e50); }
+.gp-item-meta { margin-top: 4px; font-size: 12.5px; color: var(--text-secondary, #94a3b8); }
+.gp-item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.gp-empty { padding: 40px 20px; text-align: center; color: var(--text-secondary, #94a3b8); font-size: 14px; }
+
+[data-theme=dark] .gp-status-ok { background: rgba(34,197,94,.18); color: #86efac; }
+[data-theme=dark] .gp-status-err { background: rgba(239,68,68,.18); color: #fca5a5; }
+[data-theme=dark] .gp-warn { background: rgba(251,191,36,.14); color: #fcd34d; }
