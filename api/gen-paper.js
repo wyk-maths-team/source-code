@@ -274,16 +274,26 @@ async function handler(req, res) {
       }
     }
 
-    let chars = 0;
+    // 单次生成最多转发这么多 reasoning 字符。三批并发时 reasoning 加起来能到几十万，
+    // 全推过去浏览器就算有环形缓冲也要处理很久。超出部分丢弃。
+    const MAX_REASONING_CHARS = 60000;
+    const MAX_CONTENT_CHARS = 40000;
+    let rChars = 0;
+    let cChars = 0;
+    let trimmed = false;
     try {
       const out = await generatePaper(body, (d) => {
         if (d.type === 'reasoning') {
-          chars += d.text.length;
+          if (rChars >= MAX_REASONING_CHARS) { trimmed = true; return; }
+          rChars += d.text.length;
           send({ type: 'reasoning', text: d.text });
         } else if (d.type === 'content') {
+          if (cChars >= MAX_CONTENT_CHARS) { trimmed = true; return; }
+          cChars += d.text.length;
           send({ type: 'content', text: d.text });
         }
       });
+      if (trimmed) send({ type: 'trimmed', reasoningChars: rChars, contentChars: cChars });
       const saved = await savePaper(dbS, {
         name: body.name,
         cacheKey: keyS,
