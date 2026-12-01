@@ -27,6 +27,7 @@ import {
   parseModelJson,
   validatePaper,
   validateQuestion,
+  lintQuestion,
   MIN_QUESTIONS,
   MAX_QUESTIONS,
   LOCKED_COUNT,
@@ -58,8 +59,8 @@ async function runBatch(items, req, log, onDelta) {
     const t0 = Date.now();
     try {
       const opts = {
-        system: systemPrompt(),
-        maxTokens: items.length >= 3 ? 35000 : 26000,
+        system: systemPrompt(req.withExamples),
+        maxTokens: items.length >= 3 ? 3500 : 2600,
         timeoutMs: 150_000,
         model: process.env.PAPER_MODEL || 'deepseek-flash',
         effort: 'none',
@@ -181,6 +182,11 @@ export async function generatePaper(body, onDelta) {
 
   const paperProblems = validatePaper(questions, plan);
   if (paperProblems.length) warnings.push(...paperProblems);
+
+  // 版面層提醒：斜槓分數、非 $ 定界符、中文殘留
+  for (const q of questions) {
+    for (const m of lintQuestion(q)) warnings.push(`Q${q.no}: ${m}`);
+  }
 
   return { paper, usage, plan, warnings, log, request: req };
 }
