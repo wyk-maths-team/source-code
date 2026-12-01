@@ -1211,11 +1211,41 @@
       const wrap = document.getElementById('dtWrap');
       const peek = document.getElementById('dtPeek');
       const bodyEl = document.getElementById('dtBody');
-      let reasoningText = '';
+      // 一次评估的思考链能到八万多字符、上千帧。每帧都 textContent = 全文
+      // 会让主线程喘不过气，这里只留最后 300 行，并按帧合并刷新。
+      const MAX_LINES = 300;
+      const lines = [];
+      let pending = '';
+      let scheduled = false;
 
-      function scrollLatest(el) {
-        if (!el) return;
-        el.scrollTop = el.scrollHeight;
+      function flush() {
+        scheduled = false;
+        if (!pending) return;
+        const parts = pending.split('\n');
+        if (parts.length === 1) {
+          if (lines.length) lines[lines.length - 1] += parts[0];
+          else lines.push(parts[0]);
+        } else {
+          if (lines.length) lines[lines.length - 1] += parts[0];
+          for (let i = 1; i < parts.length; i++) lines.push(parts[i]);
+        }
+        pending = '';
+        if (lines.length > MAX_LINES) lines.splice(0, lines.length - MAX_LINES);
+        const txt = lines.join('\n');
+        if (bodyEl) {
+          const atBottom = bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight < 40;
+          bodyEl.textContent = txt;
+          if (atBottom) bodyEl.scrollTop = bodyEl.scrollHeight;
+        }
+        if (peek) {
+          peek.textContent = lines.length ? lines[lines.length - 1] : '';
+          peek.scrollTop = peek.scrollHeight;
+        }
+      }
+
+      function pushReasoning(text) {
+        pending += text;
+        if (!scheduled) { scheduled = true; requestAnimationFrame(flush); }
       }
 
       if (wrap) { wrap.hidden = false; wrap.classList.remove('open'); }
@@ -1263,9 +1293,7 @@
             try { payload = JSON.parse(dataLines.join('\n')); } catch (e) { continue; }
 
             if (evName === 'reasoning') {
-              reasoningText += payload.text || '';
-              if (bodyEl) { bodyEl.textContent = reasoningText; scrollLatest(bodyEl); }
-              if (peek) { peek.textContent = reasoningText; scrollLatest(peek); }
+              pushReasoning(payload.text || '');
             } else if (evName === 'done') {
               result = payload;
             } else if (evName === 'error') {
@@ -1290,7 +1318,8 @@
           note.textContent = band + (result.rationale || '') + dims
             + (result.charged ? '  ·  −' + result.charged + ' tokens' : '');
         }
-        if (!reasoningText && wrap) wrap.hidden = true;
+        flush();
+        if (!lines.length && wrap) wrap.hidden = true;
       } catch (err) {
         if (note) { note.style.color = 'var(--danger)'; note.textContent = err.message || 'Estimation failed'; }
       } finally {
