@@ -147,10 +147,19 @@ async function handler(req, res) {
     try { res.write(': ping\n\n'); } catch (e) { closed = true; }
   }, 15000);
 
+  // 一次评估的 reasoning 有几百 KB、两千多帧。逐帧转发等于给浏览器灌垃圾，
+  // 攒到 100 字符再发，帧数掉一个量级，前端那边还有环形缓冲接着。
+  const GROUP = 100;
+  let rBuf = '';
+  let cBuf = '';
+
   let out;
   try {
     out = await askDeepSeekStream(split.prompt, {
-      effort: 'high',
+      // high 的思考链能写到五万字符（HA0001 实测 50980 字符），把 max_tokens
+      // 从 8000 加到 16000 还是被吃穿。降到 low，同题只剩一万多字符，
+      // 预算再放到 32000，两头留够。判定质量靠的是 rubric 本身，不是想多久。
+      effort: 'low',
       timeoutMs: 280_000,
       // 只有这里开 JSON Output：整站共用的 askDeepSeek 默认仍是普通文本，
       // tutor、hint、批改那些地方一个字都不会变成 json。
@@ -160,12 +169,19 @@ async function handler(req, res) {
       // 设 2000 时 effort=high 的思考链经常把它吃光，content 变成空字符串，
       // askDeepSeekStream 直接抛 "Empty response"，前端看到的就是
       // "The estimator is busy right now"。实测 HA2519 吐了 2001 帧还没收尾。
-      maxTokens: 8000,
-      // 只把最终答案的增量推给前端。reasoning 帧（思考链）一次评估能有
-      // 两千多帧、几百 KB，浏览器那边一个字符都看不懂 —— 白占流量和时间。
-      // 心跳仍然每 15 秒发一次，连接不会因为「没有数据」被网关掐掉。
+      // 8000 也不够：HA0001 实测 reasoning 就有 25614 字符（约 6.5k tokens），
+      // 留给 content 写那段 JSON 的额度不够，照样抛 Empty response。16000 才稳。
+      maxTokens: 32000,
+      // 两条流都转发，但都攒够 GROUP 个字符才发一帧。
+      // 之前只推 content，前端那个思维链手风琴永远是空的——它等的是 reasoning 事件。
       onDelta: function (d) {
-        if (d.type === 'content') send('content', { text: d.text });
+        if (d.type === 'reasoning') {
+          rBuf += d.text;
+          if (rBuf.length >= GROUP || rBuf.indexOf('\n') >= 0) { send('reasoning', { text: rBuf }); rBuf = ''; }
+        } else if (d.type === 'content') {
+          cBuf += d.text;
+          if (cBuf.length >= GROUP || cBuf.indexOf('\n') >= 0) { send('content', { text: cBuf }); cBuf = ''; }
+        }
       },
     });
   } catch (err) {
@@ -175,6 +191,10 @@ async function handler(req, res) {
     try { res.end(); } catch (e) {}
     return;
   }
+
+  // 尾巴：不足 GROUP 的零头也要发，否则最后半句永远是断的
+  if (rBuf) { send('reasoning', { text: rBuf }); rBuf = ''; }
+  if (cBuf) { send('content', { text: cBuf }); cBuf = ''; }
 
   const parsed = parseReply(out.content);
 

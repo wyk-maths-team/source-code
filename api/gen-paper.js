@@ -301,7 +301,7 @@ async function handler(req, res) {
 
     // 模型一次可能吐一个字符，逐条转发等于给浏览器灌几十万个小 SSE 帧。
     // 攒够 GROUP 个字符（或遇到换行）再发，帧数掉一个量级。
-    const GROUP = 100;
+    const GROUP = 1000;
     let rBuf = '';
     let cBuf = '';
     const flushReasoning = () => {
