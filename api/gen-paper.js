@@ -18,7 +18,7 @@ import { connectToDatabase } from './_db.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
-import { askDeepSeekAPI } from '../lib/deepseek-api.js';
+import { askDeepSeekAPI, askDeepSeekStream } from '../lib/deepseek-api.js';
 import {
   normalizeRequest,
   planPaper,
@@ -38,6 +38,7 @@ const CONCURRENCY = 3;          // 同時打幾批 DeepSeek
 const BATCH_A = 4;              // Section A 每批題數
 const BATCH_B = 2;              // Section B 每批題數（長題，token 多）
 const MAX_ATTEMPTS = 3;
+const DEFAULT_PAPER_NAME = 'WYK Math Team-AI Generated';
 
 /** 依部別切批 */
 function chunkPlan(plan) {
@@ -51,18 +52,22 @@ function chunkPlan(plan) {
 }
 
 /** 叫一次 DeepSeek，回傳該批題目（可能少於要求） */
-async function runBatch(items, req, log) {
+async function runBatch(items, req, log, onDelta) {
   let lastErr = null;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const t0 = Date.now();
     try {
-      const r = await askDeepSeekAPI(buildBatchPrompt(items, req), {
+      const opts = {
         system: systemPrompt(),
         maxTokens: items.length >= 3 ? 3500 : 2600,
         timeoutMs: 150_000,
         model: process.env.PAPER_MODEL || 'deepseek-flash',
         effort: 'none',
-      });
+      };
+      if (onDelta) opts.onDelta = onDelta;
+      const r = onDelta
+        ? await askDeepSeekStream(buildBatchPrompt(items, req), opts)
+        : await askDeepSeekAPI(buildBatchPrompt(items, req), opts);
       const data = parseModelJson(r.content);
       const qs = (data.questions || []).filter(Boolean);
       if (!qs.length) throw new Error('empty questions');
@@ -106,7 +111,7 @@ async function runPool(tasks, limit) {
  * 純生成邏輯（不涉 HTTP，方便測試與之後復用）
  * @returns {{paper:object, usage:object, plan:Array, warnings:string[], log:string[]}}
  */
-export async function generatePaper(body) {
+export async function generatePaper(body, onDelta) {
   const req = normalizeRequest(body || {});
   const { meta, plan } = planPaper(req);
   const log = [];
@@ -116,7 +121,7 @@ export async function generatePaper(body) {
   const usage = { prompt: 0, completion: 0, total: 0, cached: 0, miss: 0 };
 
   const results = await runPool(
-    batches.map((items) => () => runBatch(items, req, log)),
+    batches.map((items) => () => runBatch(items, req, log, onDelta)),
     CONCURRENCY
   );
 
@@ -143,7 +148,7 @@ export async function generatePaper(body) {
   if (bad.length) {
     log.push(`repairing ${bad.length} item(s): ${bad.map((b) => b.item.no).join(',')}`);
     const repairs = await runPool(
-      bad.map(({ item }) => () => runBatch([item], req, log).then((r) => r.questions[0]).catch(() => null)),
+      bad.map(({ item }) => () => runBatch([item], req, log, onDelta).then((r) => r.questions[0]).catch(() => null)),
       2
     );
     bad.forEach(({ item }, i) => {
@@ -163,7 +168,7 @@ export async function generatePaper(body) {
   const paper = {
     meta: {
       ...meta,
-      title: `HKDSE M2 — ${req.set || 'Mock Paper'}`,
+      title: 'WYK Math Team-AI Generated',
       year: req.year,
       code: req.paperCode || `${req.year}-DSE-MATH-EP(M2)`,
       set: req.set || '',
@@ -200,7 +205,7 @@ function cacheKeyOf(req) {
 async function savePaper(db, { name, cacheKey, paper, usage, request, createdBy }) {
   const now = new Date();
   const doc = {
-    name: name || paper.meta.title || 'Untitled paper',
+    name: name || DEFAULT_PAPER_NAME,
     cacheKey,
     request,
     paper,
@@ -241,6 +246,63 @@ async function handler(req, res) {
   const topics = Array.isArray(body.topics) ? body.topics : [];
   if (topics.length && topics.length !== 13 && Number.isFinite(count) && count === LOCKED_COUNT) {
     // 允許，但提醒：非全選時 13 題仍可
+  }
+
+  const wantsStream = body.stream === true || (req.query && req.query.stream === '1');
+
+  // ── 流式：先把 AI 的思考过程推过去，最后再补一条 result ──
+  if (wantsStream) {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    const send = (obj) => { try { res.write('data: ' + JSON.stringify(obj) + '\n\n'); } catch (e) {} };
+    const done = () => { try { res.write('event: end\ndata: {}\n\n'); res.end(); } catch (e) {} };
+
+    const dbS = await connectToDatabase();
+    const normS = normalizeRequest(body);
+    const keyS = cacheKeyOf(normS);
+
+    if (body.force !== true) {
+      const hit = await dbS.collection('genpapers').findOne({ cacheKey: keyS, deleted: { $ne: true } });
+      if (hit) {
+        send({ type: 'cached', id: String(hit._id), name: hit.name });
+        send({ type: 'result', success: true, cached: true, id: String(hit._id), name: hit.name, paper: hit.paper, meta: hit.paper && hit.paper.meta });
+        return done();
+      }
+    }
+
+    let chars = 0;
+    try {
+      const out = await generatePaper(body, (d) => {
+        if (d.type === 'reasoning') {
+          chars += d.text.length;
+          send({ type: 'reasoning', text: d.text });
+        } else if (d.type === 'content') {
+          send({ type: 'content', text: d.text });
+        }
+      });
+      const saved = await savePaper(dbS, {
+        name: body.name,
+        cacheKey: keyS,
+        paper: out.paper,
+        usage: out.usage,
+        request: out.request || normS,
+        createdBy: req.user.username,
+      });
+      send({
+        type: 'result', success: true, cached: false,
+        id: String(saved._id), name: saved.name,
+        paper: out.paper, meta: out.paper.meta,
+        warnings: out.warnings || [], usage: out.usage, reasoningChars: chars,
+      });
+    } catch (err) {
+      console.error('[gen-paper:stream]', err);
+      send({ type: 'error', message: String(err && err.message || err).slice(0, 300) });
+    }
+    return done();
   }
 
   const db = await connectToDatabase();

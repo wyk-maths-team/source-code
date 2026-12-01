@@ -78,6 +78,10 @@
     '      <button id="gpGoCached" class="gp-btn gp-btn-ghost"><i class="fas fa-database"></i> Try cache first</button>',
     '    </div>',
     '    <div id="gpStatus" class="gp-status"></div>',
+    '    <div class="gp-think-wrap" style="display:none">',
+    '      <div class="gp-think-head"><i class="fas fa-brain"></i> Reasoning stream</div>',
+    '      <pre id="gpThink" class="gp-think"></pre>',
+    '    </div>',
     '  </section>',
     '',
     '  <section class="gp-card gp-result" id="gpResult" style="display:none"></section>',
@@ -130,17 +134,62 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
 
+  async function streamGenerate(body, onEvent) {
+    var res = await fetch('/api/gen-paper?stream=1', {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok || !res.body) {
+      var j = await res.json().catch(function () { return {}; });
+      throw new Error(j.message || ('generation failed (' + res.status + ')'));
+    }
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    var buf = '';
+    var result = null;
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      buf += dec.decode(step.value, { stream: true });
+      var idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        var line = raw.split('\n').find(function (l) { return l.indexOf('data:') === 0; });
+        if (!line) continue;
+        var payload = line.slice(5).trim();
+        if (!payload) continue;
+        var evt; try { evt = JSON.parse(payload); } catch (e) { continue; }
+        if (evt.type === 'result') result = evt;
+        else onEvent(evt);
+      }
+    }
+    return result;
+  }
+
   async function run(force) {
     if (busy) return;
     busy = true;
     document.getElementById('gpGo').disabled = true;
     document.getElementById('gpGoCached').disabled = true;
     resultEl.style.display = 'none';
-    setStatus('<i class="fas fa-spinner fa-spin"></i> Generating — this can take a couple of minutes.');
+    var thinkEl = document.getElementById('gpThink');
+    if (thinkEl) { thinkEl.textContent = ''; thinkEl.parentNode.style.display = ''; }
+    setStatus('<i class="fas fa-spinner fa-spin"></i> Generating — watch the reasoning stream below.');
     try {
       var body = collect(force);
-      var r = await apiCall('/api/gen-paper', 'POST', body);
-      if (!r || !r.success) throw new Error((r && r.message) || 'generation failed');
+      body.stream = true;
+      var r = await streamGenerate(body, function (evt) {
+        if (evt.type === 'reasoning') {
+          if (thinkEl) { thinkEl.textContent += evt.text; thinkEl.scrollTop = thinkEl.scrollHeight; }
+        } else if (evt.type === 'cached') {
+          setStatus('<i class="fas fa-database"></i> Cache hit — nothing was spent.');
+        } else if (evt.type === 'error') {
+          throw new Error(evt.message || 'generation failed');
+        }
+      });
+      if (!r) throw new Error('stream ended without a result');
+      if (thinkEl) thinkEl.parentNode.style.display = 'none';
       var qn = (r.paper && r.paper.questions && r.paper.questions.length) || 0;
       setStatus(
         (r.cached
