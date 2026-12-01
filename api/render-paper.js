@@ -21,9 +21,17 @@ export const config = {
 
 const RENDER_TIMEOUT_MS = 120_000;
 
-/** Vercel 用 @sparticuz/chromium，本機/容器用 playwright 自帶的 Chromium */
+/**
+ * Vercel 用 @sparticuz/chromium 带的二进制，本机用 playwright 自带的 Chromium。
+ *
+ * 之前这里 catch 掉所有错误再往下走，线上就会报
+ *   "Executable doesn't exist at ~/.cache/ms-playwright/..."
+ * 看不出真正的原因。现在把第一次失败的信息带上。
+ */
 async function launchBrowser() {
-  // 1) Serverless（Vercel）：chromium 二進位由 @sparticuz/chromium 提供
+  const onServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+  let sparticuzErr = null;
   try {
     const sparticuz = await import('@sparticuz/chromium');
     const pw = await import('playwright-core');
@@ -33,9 +41,18 @@ async function launchBrowser() {
       executablePath: await chromium.executablePath(),
       headless: true,
     });
-  } catch { /* 沒裝就往下走 */ }
+  } catch (e) {
+    sparticuzErr = e;
+  }
 
-  // 2) 本機 / 長駐容器：playwright 自帶 Chromium
+  // 无服务器环境没有本地 Chromium，别让 playwright 去 ~/.cache 找
+  if (onServerless) {
+    throw new Error(
+      'serverless Chromium unavailable: ' +
+      String(sparticuzErr && sparticuzErr.message || sparticuzErr).slice(0, 300)
+    );
+  }
+
   const { chromium } = await import('playwright');
   return chromium.launch({ args: ['--font-render-hinting=none'] });
 }
