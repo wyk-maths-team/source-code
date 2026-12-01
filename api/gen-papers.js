@@ -12,6 +12,7 @@ import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
 import { consumeTokens, getTokenBalance } from '../lib/token.js';
 import { renderPaperPdf } from './render-paper.js';
+import { pdfCacheEnabled, pdfPublicId, uploadPdf, attachmentUrl } from '../lib/pdf-cache.js';
 
 export const config = { maxDuration: 300, memory: 1024, includeFiles: ['node_modules/katex/dist/**'] };
 
@@ -121,7 +122,26 @@ async function handler(req, res) {
       await consumeTokens(db, username, DOWNLOAD_COST);
     }
 
+    // 已经有渲染好的 PDF 就直接跳过去，函数里只剩一次计数
+    if (row.pdfUrl && row.pdfPublicId) {
+      await col.updateOne({ _id: id }, { $inc: { downloads: 1 } });
+      res.setHeader('Cache-Control', 'no-store');
+      return res.redirect(302, attachmentUrl(row.pdfUrl, row.name));
+    }
+
     const { pdf } = await renderPaperPdf(row.paper, {});
+
+    // 渲染完顺手存一份，下次不用再起 Chromium
+    if (pdfCacheEnabled()) {
+      try {
+        const pid = pdfPublicId(String(row._id), row.paper);
+        const url = await uploadPdf(pdf, pid);
+        await col.updateOne({ _id: id }, { $set: { pdfUrl: url, pdfPublicId: pid, pdfCachedAt: new Date() } });
+      } catch (e) {
+        console.error('[gen-papers] pdf cache failed', e && e.message);
+      }
+    }
+
     await col.updateOne({ _id: id }, { $inc: { downloads: 1 } });
     const safe = String(row.name || 'paper').replace(/[^\w\-\u4e00-\u9fa5 ]+/g, '').trim() || 'paper';
     res.setHeader('Content-Type', 'application/pdf');

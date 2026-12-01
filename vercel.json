@@ -394,6 +394,14 @@
       "destination": "/homework.html"
     },
     {
+      "source": "/admin/gen-paper",
+      "destination": "/admin/gen-paper.html"
+    },
+    {
+      "source": "/genpapers",
+      "destination": "/genpapers.html"
+    },
+    {
       "source": "/admin/contests",
       "destination": "/admin/contest.html"
     },
