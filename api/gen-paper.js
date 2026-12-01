@@ -60,10 +60,10 @@ async function runBatch(items, req, log, onDelta) {
     try {
       const opts = {
         system: systemPrompt(req.withExamples),
-        maxTokens: items.length >= 3 ? 3500 : 2600,
-        timeoutMs: 150_000,
+        maxTokens: items.length >= 3 ? 120000 : 80000,
+        timeoutMs: 300_000,
         model: process.env.PAPER_MODEL || 'deepseek-flash',
-        effort: 'none',
+        effort: 'high',
       };
       if (onDelta) opts.onDelta = onDelta;
       const r = onDelta
