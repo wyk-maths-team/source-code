@@ -12,11 +12,25 @@ import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
 import { consumeTokens, getTokenBalance } from '../lib/token.js';
 import { renderPaperPdf } from './render-paper.js';
-import { pdfCacheEnabled, pdfPublicId, uploadPdf, attachmentUrl } from '../lib/pdf-cache.js';
+import { pdfCacheEnabled, pdfPublicId, uploadPdf, signedDownloadUrl } from '../lib/pdf-cache.js';
 
 export const config = { maxDuration: 300, memory: 1024 };
 
 const DOWNLOAD_COST = 100_000;
+
+/** 探一下 URL 能不能取。HEAD 被拒就退回一字节的 GET。 */
+async function probeUrl(url) {
+  try {
+    const h = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(6000) });
+    if (h.ok) return true;
+  } catch (e) { /* 往下试 GET */ }
+  try {
+    const g = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(6000) });
+    return g.ok || g.status === 206;
+  } catch (e) {
+    return false;
+  }
+}
 
 function toId(v) {
   try { return new ObjectId(String(v)); } catch { return null; }
@@ -122,23 +136,32 @@ async function handler(req, res) {
       await consumeTokens(db, username, DOWNLOAD_COST);
     }
 
-    // 已经有渲染好的 PDF 就直接跳过去，函数里只剩一次计数
-    if (row.pdfUrl && row.pdfPublicId) {
-      await col.updateOne({ _id: id }, { $inc: { downloads: 1 } });
-      res.setHeader('Cache-Control', 'no-store');
-      return res.redirect(302, attachmentUrl(row.pdfUrl, row.name));
+    // 第一优先：Cloudinary 上已经渲染好的那份。先探一次，拿不到才动手渲染——
+    // 这个账号现在拒绝交付 PDF，所以探测这一步不能省，否则学生拿到的是 CDN 的 401。
+    if (row.pdfPublicId) {
+      const signed = signedDownloadUrl(row.pdfPublicId, row.name);
+      if (signed && await probeUrl(signed)) {
+        await col.updateOne({ _id: id }, { $inc: { downloads: 1 } });
+        res.setHeader('Cache-Control', 'no-store');
+        return res.redirect(302, signed);
+      }
     }
 
+    // Cloudinary 没有或者已经不可用：现场渲染。渲染完再试着传一次，
+    // 传不上去也不影响本次下载，反正绝不往 Mongo 里塞二进制。
     const { pdf } = await renderPaperPdf(row.paper, {});
 
-    // 渲染完顺手存一份，下次不用再起 Chromium
     if (pdfCacheEnabled()) {
       try {
         const pid = pdfPublicId(String(row._id), row.paper);
         const url = await uploadPdf(pdf, pid);
-        await col.updateOne({ _id: id }, { $set: { pdfUrl: url, pdfPublicId: pid, pdfCachedAt: new Date() } });
+        await col.updateOne({ _id: id }, {
+          $set: { pdfUrl: url, pdfPublicId: pid, pdfCachedAt: new Date() },
+          $unset: { pdfBlob: '', pdfBytes: '' },
+        });
       } catch (e) {
-        console.error('[gen-papers] pdf cache failed', e && e.message);
+        console.error('[gen-papers] cloudinary upload failed', e && e.message);
+        await col.updateOne({ _id: id }, { $unset: { pdfUrl: '', pdfPublicId: '' } }).catch(() => {});
       }
     }
 
