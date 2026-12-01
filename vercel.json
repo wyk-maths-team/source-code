@@ -3,15 +3,15 @@
     "api/**/*.js": {
       "memory": 512
     },
-    "api/render-paper.js": {
+    "api/render-paper*": {
       "memory": 1536,
       "maxDuration": 300,
-      "includeFiles": "node_modules/@sparticuz/chromium/**"
+      "includeFiles": "node_modules/@sparticuz/chromium/**,node_modules/katex/dist/**"
     },
-    "api/gen-papers.js": {
+    "api/gen-papers*": {
       "memory": 1536,
       "maxDuration": 300,
-      "includeFiles": "node_modules/@sparticuz/chromium/**,node_modules/@sparticuz/chromium/bin/**,node_modules/katex/dist/**"
+      "includeFiles": "node_modules/@sparticuz/chromium/**,node_modules/katex/dist/**"
     }
   },
   "headers": [
