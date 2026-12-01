@@ -173,7 +173,7 @@ export async function generatePaper(body, onDelta) {
       year: req.year,
       code: req.paperCode || `${req.year}-DSE-MATH-EP(M2)`,
       set: req.set || '',
-      source: 'HONG KONG EXAMINATIONS AND ASSESSMENT AUTHORITY',
+      source: 'WYK Maths Team-AI Generated',
       exam: 'HONG KONG DIPLOMA OF SECONDARY EDUCATION EXAMINATION',
       generator: 'api/gen-paper',
     },
