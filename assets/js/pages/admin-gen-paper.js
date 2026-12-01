@@ -65,6 +65,10 @@
     '      <label class="gp-check"><input type="checkbox" id="gpExamples" checked> Attach difficulty samples (lowers divergence)</label>',
     '    </div>',
     '    <div class="gp-row">',
+    '      <label class="gp-check"><input type="checkbox" id="gpStream" checked> Stream the reasoning (SSE)</label>',
+    '      <div class="gp-hint">Off: wait for the whole paper, no live output.</div>',
+    '    </div>',
+    '    <div class="gp-row">',
     '      <label class="gp-check"><input type="checkbox" id="gpForce"> Force regenerate, ignore cache</label>',
     '    </div>',
     '',
@@ -153,6 +157,7 @@
       set: document.getElementById('gpSet').value.trim(),
       topics: picked,
       force: !!force,
+      stream: document.getElementById('gpStream').checked,
     };
   }
 
@@ -212,13 +217,29 @@
     document.getElementById('gpGo').disabled = true;
     document.getElementById('gpGoCached').disabled = true;
     resultEl.style.display = 'none';
+    var useStream = document.getElementById('gpStream').checked;
     var thinkBox = document.getElementById('gpThink');
     attachThink(thinkBox);
-    if (thinkBox) thinkBox.parentNode.style.display = '';
-    setStatus('<i class="fas fa-spinner fa-spin"></i> Generating — watch the reasoning stream below.');
+    if (thinkBox) thinkBox.parentNode.style.display = useStream ? '' : 'none';
+    setStatus(useStream
+      ? '<i class="fas fa-spinner fa-spin"></i> Generating — watch the reasoning stream below.'
+      : '<i class="fas fa-spinner fa-spin"></i> Generating — this takes a couple of minutes.');
     try {
       var body = collect(force);
-      body.stream = true;
+      if (body.stream !== true) {
+        var plain = await apiCall('/api/gen-paper', 'POST', body);
+        if (!plain || !plain.success) throw new Error((plain && plain.message) || 'generation failed');
+        var qnPlain = (plain.paper && plain.paper.questions && plain.paper.questions.length) || 0;
+        resultEl.style.display = '';
+        resultEl.innerHTML = [
+          '<h3>' + esc(plain.name || (plain.meta && plain.meta.title) || 'Untitled') + '</h3>',
+          '<div class="gp-meta">' + qnPlain + ' questions &middot; ' + esc((plain.meta && plain.meta.code) || '') + '</div>',
+          '<div class="gp-links"><a href="/genpapers.html">Open the library &rarr;</a></div>',
+        ].join('');
+        await download(plain.id, plain.name || (plain.meta && plain.meta.title) || 'paper');
+        setStatus('<i class="fas fa-check"></i> Done — the PDF should be in your downloads.', 'ok');
+        return;
+      }
       var r = await streamGenerate(body, function (evt) {
         if (evt.type === 'reasoning') {
           thinkPush(evt.text);
