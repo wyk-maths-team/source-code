@@ -24,3 +24,7 @@ temp/
 .backup/
 downloaded_pdfs/
 crops/
+
+# chromium binaries must reach the function bundle
+!node_modules/@sparticuz/chromium/**
+!node_modules/katex/dist/**
