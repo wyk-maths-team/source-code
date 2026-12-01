@@ -59,7 +59,7 @@ async function runBatch(items, req, log, onDelta) {
     try {
       const opts = {
         system: systemPrompt(),
-        maxTokens: items.length >= 3 ? 3500 : 2600,
+        maxTokens: items.length >= 3 ? 35000 : 26000,
         timeoutMs: 150_000,
         model: process.env.PAPER_MODEL || 'deepseek-flash',
         effort: 'none',
@@ -281,18 +281,39 @@ async function handler(req, res) {
     let rChars = 0;
     let cChars = 0;
     let trimmed = false;
+
+    // 模型一次可能吐一个字符，逐条转发等于给浏览器灌几十万个小 SSE 帧。
+    // 攒够 GROUP 个字符（或遇到换行）再发，帧数掉一个量级。
+    const GROUP = 10;
+    let rBuf = '';
+    let cBuf = '';
+    const flushReasoning = () => {
+      if (!rBuf) return;
+      send({ type: 'reasoning', text: rBuf });
+      rBuf = '';
+    };
+    const flushContent = () => {
+      if (!cBuf) return;
+      send({ type: 'content', text: cBuf });
+      cBuf = '';
+    };
+
     try {
       const out = await generatePaper(body, (d) => {
         if (d.type === 'reasoning') {
           if (rChars >= MAX_REASONING_CHARS) { trimmed = true; return; }
           rChars += d.text.length;
-          send({ type: 'reasoning', text: d.text });
+          rBuf += d.text;
+          if (rBuf.length >= GROUP || rBuf.includes('\n')) flushReasoning();
         } else if (d.type === 'content') {
           if (cChars >= MAX_CONTENT_CHARS) { trimmed = true; return; }
           cChars += d.text.length;
-          send({ type: 'content', text: d.text });
+          cBuf += d.text;
+          if (cBuf.length >= GROUP || cBuf.includes('\n')) flushContent();
         }
       });
+      flushReasoning();
+      flushContent();
       if (trimmed) send({ type: 'trimmed', reasoningChars: rChars, contentChars: cChars });
       const saved = await savePaper(dbS, {
         name: body.name,
