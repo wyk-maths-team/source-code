@@ -67,12 +67,18 @@
         <i class="fa-solid fa-robot fa-fw"></i> Bots
       </a>
     </li>
+    <li>
+      <a href="/admin/gen-paper" class="sidebar-link require-login sidebar-link-admin" data-page="admin-gen-paper">
+        <i class="fa-solid fa-wand-magic-sparkles fa-fw"></i> Paper generator
+      </a>
+    </li>
   `;
 
   // ═══════════════ 扩展导航 ═══════════════
   // 新增页面时只改这里（或用 npm run new:page 自动追加），不要再手写 li。
   // 字段：href / page / icon / label / adminOnly / guestOk / match
   const EXTRA_NAV = [
+    { href: '/genpapers', page: 'genpapers', icon: 'fa-file-pdf', label: 'Mock papers' },
     { href: '/feedback', page: 'reports', icon: 'fa-flag', label: 'Reports' },
   ];
 
@@ -260,6 +266,14 @@
       return;
     }
     if (page === 'homework' && path === '/homework') {
+      link.classList.add('active');
+      return;
+    }
+    if (page === 'admin-gen-paper' && path.startsWith('/admin/gen-paper')) {
+      link.classList.add('active');
+      return;
+    }
+    if (page === 'genpapers' && path === '/genpapers') {
       link.classList.add('active');
       return;
     }
