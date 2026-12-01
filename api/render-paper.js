@@ -12,11 +12,12 @@ import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
 import { renderPaperHTML } from '../lib/paper-html.js';
 
-// Chromium 需要較大記憶體；includeFiles 讓 KaTeX 的 CSS/字體進到函數包裡
+// Chromium 需要較大記憶體。includeFiles 只在 vercel.json 的 functions 裡設定——
+// 寫在這個 config 物件裡時 Vercel 認不出「這是個函數」，整支檔案會被跳過，
+// 於是 functions 的 glob 就報 unused_function。
 export const config = {
   maxDuration: 300,
   memory: 1024,
-  includeFiles: ['node_modules/katex/dist/**'],
 };
 
 const RENDER_TIMEOUT_MS = 120_000;

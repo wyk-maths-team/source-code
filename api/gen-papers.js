@@ -14,7 +14,7 @@ import { consumeTokens, getTokenBalance } from '../lib/token.js';
 import { renderPaperPdf } from './render-paper.js';
 import { pdfCacheEnabled, pdfPublicId, uploadPdf, attachmentUrl } from '../lib/pdf-cache.js';
 
-export const config = { maxDuration: 300, memory: 1024, includeFiles: ['node_modules/katex/dist/**'] };
+export const config = { maxDuration: 300, memory: 1024 };
 
 const DOWNLOAD_COST = 100_000;
 
