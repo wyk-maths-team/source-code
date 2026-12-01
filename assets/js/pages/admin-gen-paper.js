@@ -97,6 +97,45 @@
   var resultEl = document.getElementById('gpResult');
   var busy = false;
 
+  // ── 思维链：环形缓冲 + 帧节流 ──
+  // 模型一路流下来会有几万条 delta，直接 textContent += 会让 DOM 无限增长。
+  // 这里只留最后 MAX_LINES 行，每帧最多刷一次，滚动位置跟着走。
+  var MAX_LINES = 240;
+  var thinkLines = [];
+  var thinkPending = '';
+  var thinkScheduled = false;
+  var thinkEl = null;
+
+  function attachThink(el) { thinkEl = el; thinkLines = []; thinkPending = ''; if (el) el.textContent = ''; }
+
+  function thinkFlush() {
+    thinkScheduled = false;
+    if (!thinkEl) return;
+    if (thinkPending) {
+      var parts = thinkPending.split('\n');
+      if (parts.length === 1) {
+        // 没有换行就续在最后一行上
+        if (thinkLines.length) thinkLines[thinkLines.length - 1] += parts[0];
+        else thinkLines.push(parts[0]);
+      } else {
+        if (thinkLines.length) thinkLines[thinkLines.length - 1] += parts[0];
+        for (var k = 1; k < parts.length; k++) thinkLines.push(parts[k]);
+      }
+      thinkPending = '';
+      if (thinkLines.length > MAX_LINES) thinkLines.splice(0, thinkLines.length - MAX_LINES);
+      var atBottom = thinkEl.scrollHeight - thinkEl.scrollTop - thinkEl.clientHeight < 40;
+      thinkEl.textContent = thinkLines.join('\n');
+      if (atBottom) thinkEl.scrollTop = thinkEl.scrollHeight;
+    }
+  }
+
+  function thinkPush(text) {
+    thinkPending += text;
+    if (!thinkScheduled) {
+      thinkScheduled = true;
+      requestAnimationFrame(thinkFlush);
+    }
+  }
   function setStatus(html, kind) {
     statusEl.className = 'gp-status' + (kind ? ' gp-status-' + kind : '');
     statusEl.innerHTML = html;
@@ -173,15 +212,16 @@
     document.getElementById('gpGo').disabled = true;
     document.getElementById('gpGoCached').disabled = true;
     resultEl.style.display = 'none';
-    var thinkEl = document.getElementById('gpThink');
-    if (thinkEl) { thinkEl.textContent = ''; thinkEl.parentNode.style.display = ''; }
+    var thinkBox = document.getElementById('gpThink');
+    attachThink(thinkBox);
+    if (thinkBox) thinkBox.parentNode.style.display = '';
     setStatus('<i class="fas fa-spinner fa-spin"></i> Generating — watch the reasoning stream below.');
     try {
       var body = collect(force);
       body.stream = true;
       var r = await streamGenerate(body, function (evt) {
         if (evt.type === 'reasoning') {
-          if (thinkEl) { thinkEl.textContent += evt.text; thinkEl.scrollTop = thinkEl.scrollHeight; }
+          thinkPush(evt.text);
         } else if (evt.type === 'cached') {
           setStatus('<i class="fas fa-database"></i> Cache hit — nothing was spent.');
         } else if (evt.type === 'error') {
@@ -189,7 +229,8 @@
         }
       });
       if (!r) throw new Error('stream ended without a result');
-      if (thinkEl) thinkEl.parentNode.style.display = 'none';
+      thinkFlush();
+      if (thinkBox) thinkBox.parentNode.style.display = 'none';
       var qn = (r.paper && r.paper.questions && r.paper.questions.length) || 0;
       setStatus(
         (r.cached
