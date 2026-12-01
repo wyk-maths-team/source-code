@@ -258,7 +258,18 @@ async function handler(req, res) {
       Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
     });
-    const send = (obj) => { try { res.write('data: ' + JSON.stringify(obj) + '\n\n'); } catch (e) {} };
+    // JSON.stringify 抛错时也要给前端一条能读的消息，否则只剩 "chars is not defined" 这种
+    // 内部错误名，看不出是发消息这一步挂的还是生成挂的。
+    const send = (obj) => {
+      let line;
+      try {
+        line = JSON.stringify(obj);
+      } catch (e) {
+        try { res.write('data: ' + JSON.stringify({ type: 'error', message: 'serialize failed: ' + String(e && e.message) }) + '\n\n'); } catch (_) {}
+        return;
+      }
+      try { res.write('data: ' + line + '\n\n'); } catch (e) {}
+    };
     const done = () => { try { res.write('event: end\ndata: {}\n\n'); res.end(); } catch (e) {} };
 
     const dbS = await connectToDatabase();
@@ -284,7 +295,7 @@ async function handler(req, res) {
 
     // 模型一次可能吐一个字符，逐条转发等于给浏览器灌几十万个小 SSE 帧。
     // 攒够 GROUP 个字符（或遇到换行）再发，帧数掉一个量级。
-    const GROUP = 10;
+    const GROUP = 100;
     let rBuf = '';
     let cBuf = '';
     const flushReasoning = () => {
@@ -327,7 +338,7 @@ async function handler(req, res) {
         type: 'result', success: true, cached: false,
         id: String(saved._id), name: saved.name,
         paper: out.paper, meta: out.paper.meta,
-        warnings: out.warnings || [], usage: out.usage, reasoningChars: chars,
+        warnings: out.warnings || [], usage: out.usage, reasoningChars: rChars,
       });
     } catch (err) {
       console.error('[gen-paper:stream]', err);
