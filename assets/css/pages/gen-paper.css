@@ -76,3 +76,11 @@
 [data-theme=dark] .gp-status-ok { background: rgba(34,197,94,.18); color: #86efac; }
 [data-theme=dark] .gp-status-err { background: rgba(239,68,68,.18); color: #fca5a5; }
 [data-theme=dark] .gp-warn { background: rgba(251,191,36,.14); color: #fcd34d; }
+/* 思维链面板 */
+.gp-think-wrap { margin-top: 14px; border-radius: 9px; border: 1px solid var(--border-color, #e1e5eb); overflow: hidden; }
+.gp-think-head { padding: 8px 12px; font-size: 12.5px; font-weight: 600; background: rgba(74,144,217,.08); color: var(--accent, #4a90d9); }
+.gp-think { margin: 0; padding: 12px; max-height: 280px; overflow-y: auto; font-size: 11.5px; line-height: 1.55;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word;
+  color: var(--text-secondary, #64748b); background: var(--bg, #fafbfc); }
+.gp-btn-danger { background: #dc2626; }
+.gp-btn-danger:hover:not(:disabled) { filter: brightness(1.1); }

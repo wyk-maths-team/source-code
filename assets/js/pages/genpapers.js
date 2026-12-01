@@ -48,7 +48,7 @@
       '  <div class="gp-item-actions">',
       '    <button class="gp-btn gp-btn-sm" data-id="' + esc(p.id) + '" data-name="' + esc(p.name || 'paper') + '">',
       '      <i class="fas fa-download"></i> ' + fmt(COST) + '</button>',
-      (isAdmin ? '    <a class="gp-btn gp-btn-sm gp-btn-ghost" href="/admin/gen-paper.html?id=' + esc(p.id) + '"><i class="fas fa-pen"></i></a>' : ''),
+      (isAdmin ? '    <button class="gp-btn gp-btn-sm gp-btn-danger" data-del="' + esc(p.id) + '" data-name="' + esc(p.name || 'paper') + '" title="Delete"><i class="fas fa-trash"></i></button>' : ''),
       '  </div>',
       '</div>',
     ].join('');
@@ -65,6 +65,9 @@
       listEl.innerHTML = r.papers.map(rowHtml).join('');
       listEl.querySelectorAll('button[data-id]').forEach(function (b) {
         b.addEventListener('click', function () { download(b.dataset.id, b.dataset.name, b); });
+      });
+      listEl.querySelectorAll('button[data-del]').forEach(function (b) {
+        b.addEventListener('click', function () { remove(b.dataset.del, b.dataset.name, b); });
       });
     } catch (e) {
       listEl.innerHTML = '<div class="gp-empty">' + esc(e.message || e) + '</div>';
@@ -96,6 +99,19 @@
     } finally {
       btn.disabled = false;
       btn.innerHTML = old;
+    }
+  }
+
+  async function remove(id, name, btn) {
+    if (!confirm('Delete "' + name + '"? Students will stop seeing it.')) return;
+    btn.disabled = true;
+    try {
+      var r = await apiCall('/api/gen-papers?action=delete', 'POST', { id: id });
+      if (!r || !r.success) throw new Error((r && r.message) || 'delete failed');
+      load();
+    } catch (e) {
+      alert(e.message || e);
+      btn.disabled = false;
     }
   }
 
