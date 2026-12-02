@@ -753,3 +753,107 @@ body.st-body {
   .st-game .st-dock { padding-bottom: 8px; }
   .st-game .st-map-scroll { max-height: calc(100dvh - 96px); }
 }
+
+
+/* ══════════ 石盘圆盘 ══════════ */
+.st-game .st-disc {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 10px clamp(12px, 3vw, 32px) 20px;
+  animation: st-map-in .4s ease both;
+}
+.st-game .st-disc[hidden] { display: none; }
+.st-game .st-disc-head { display: flex; align-items: center; gap: 16px; padding: 6px 0 12px; }
+.st-game .st-disc-name { font-size: 15px; font-weight: 700; letter-spacing: .06em; }
+.st-game .st-disc-sub { display: block; font-size: 11px; color: var(--sg-dim2); letter-spacing: .12em; }
+.st-game .st-disc-body { display: grid; place-items: center; }
+.st-game .st-disc-svg { width: min(78vh, 620px); height: auto; overflow: visible; }
+
+.st-game .st-star-river {
+  fill: none;
+  stroke: url(#riverGrad);
+  stroke-width: 2.5;
+  opacity: .8;
+  transform-origin: 0 0;
+  animation: st-spin 18s linear infinite;
+}
+.st-game .st-disc-ring2 {
+  fill: none; stroke: rgba(120, 150, 220, .18); stroke-width: 1; stroke-dasharray: 3 9;
+  transform-origin: 0 0; animation: st-spin-rev 40s linear infinite;
+}
+.st-game .st-problem {
+  cursor: pointer;
+  transition: transform .18s ease, filter .18s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.st-game .st-problem:hover { filter: drop-shadow(0 0 12px rgba(120, 210, 255, .9)); transform: scale(1.08); }
+.st-game .st-problem text { font-family: var(--sg-mono); font-size: 13px; text-anchor: middle; dominant-baseline: middle; }
+.st-game .st-problem-solved { filter: drop-shadow(0 0 10px rgba(251, 191, 36, .7)); }
+.st-game .st-problem-crack { animation: st-crack .55s ease forwards; }
+@keyframes st-crack {
+  0% { opacity: 1; }
+  40% { opacity: .55; transform: scale(1.25) rotate(6deg); }
+  100% { opacity: 0; transform: translateY(80px) rotate(24deg) scale(.7); }
+}
+
+/* ══════════ 答题弹窗 ══════════ */
+.st-game .st-modal {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  background: rgba(4, 6, 12, .72);
+  backdrop-filter: blur(6px);
+}
+.st-game .st-modal[hidden] { display: none; }
+.st-game .st-modal-card {
+  width: min(680px, 92vw);
+  max-height: 86vh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  border: 1px solid var(--sg-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(18, 24, 40, .98), rgba(8, 11, 20, .98));
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .9);
+  overflow: hidden;
+}
+.st-game .st-modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--sg-line);
+  font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--sg-dim);
+}
+.st-game .st-modal-x {
+  border: none; background: transparent; color: var(--sg-dim); cursor: pointer; font-size: 15px;
+}
+.st-game .st-modal-body {
+  padding: 18px; overflow: auto; font-size: 15px; line-height: 1.65;
+}
+.st-game .st-modal-body img { max-width: 100%; height: auto; border-radius: 8px; }
+.st-game .st-modal-foot {
+  display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--sg-line);
+}
+.st-game .st-modal-input {
+  flex: 1; min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--sg-line); border-radius: 10px;
+  background: rgba(6, 9, 16, .9); color: var(--sg-ink); font: inherit;
+}
+.st-game .st-modal-input:focus { outline: none; border-color: var(--sg-ha); }
+.st-game .st-modal-submit { min-width: 130px; padding: 12px 20px; }
+.st-game .st-modal-submit .st-start-label { font-size: 14px; letter-spacing: .3em; }
+.st-game .st-modal-msg {
+  margin: 0; padding: 0 18px 14px; min-height: 18px;
+  font-size: 12.5px; color: var(--sg-dim);
+}
+.st-game .st-modal-msg.is-bad { color: #ff9b9b; }
+.st-game .st-modal-msg.is-good { color: #7cf6c0; }
+
+.st-game .st-map-bar { position: relative; overflow: visible; }
+.st-game .st-chest-mark {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  width: 14px; height: 14px; border-radius: 3px;
+  background: #6b5330; border: 1px solid #d8b562;
+  box-shadow: 0 0 8px rgba(216,181,98,.5);
+  cursor: default;
+}
+.st-game .st-chest-mark.is-open { background: #d8b562; box-shadow: 0 0 14px rgba(251,191,36,.9); }

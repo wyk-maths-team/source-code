@@ -62,6 +62,14 @@
   window.STProfile = null;
 
   if (me) {
+    // 立刻用 token 自带的字段渲染，网络失败也不至于显示 Guest
+    var claims = {
+      username: me,
+      displayName: claim.displayName || me,
+      pfp: claim.pfp || '',
+    };
+    renderProfile({ username: claims.username, displayName: claims.displayName, pfp: claims.pfp });
+
     fetch('/api/users?action=profile&username=' + encodeURIComponent(me), {
       headers: { Authorization: 'Bearer ' + token },
       credentials: 'include',
@@ -73,12 +81,24 @@
         renderProfile(p);
         if (window.STMap && window.STMap.onProfile) window.STMap.onProfile(p);
       })
-      .catch(function () { setAvatar('', me); });
+      .catch(function () { /* claims 已经渲染过了，这里不用再兜 */ });
   } else {
     if (nameEl) nameEl.textContent = 'Guest';
     setAvatar('', 'G');
   }
 
+
+  // ── global token ────────────────────────────────────
+  if (me) {
+    fetch('/api/token', { headers: { Authorization: 'Bearer ' + token }, credentials: 'include' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        var v = d.balance !== undefined ? d.balance : (d.tokens !== undefined ? d.tokens : (d.total !== undefined ? d.total : null));
+        if (v !== null) setChip('stToken', Math.round(v));
+      })
+      .catch(function () {});
+  }
 
   // ── selection / navigation ──────────────────────────
   function selectable() {

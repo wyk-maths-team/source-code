@@ -28,7 +28,7 @@
         st.map = { track: d.track, chapters: d.chapters || [] };
         if (!st.map.chapters.length) st.map.chapters.push({ id: 'ch1', title: 'Chapter 1', nodes: [], edges: [] });
         st.ci = 0; st.sel = null; st.connectFrom = null;
-        renderChapters(); render();
+        renderChapters(); renderChestPanel(); render();
         setStatus('loaded');
       })
       .catch(function (e) { setStatus('load failed: ' + e.message); });
@@ -64,11 +64,18 @@
       var t = document.createElement('span');
       t.textContent = ch.title || ('Chapter ' + (i + 1));
       row.appendChild(t);
-      row.addEventListener('click', function () { st.ci = i; st.sel = null; renderChapters(); render(); });
+      row.addEventListener('click', function () { st.ci = i; st.sel = null; renderChapters(); renderChestPanel(); render(); });
       row.addEventListener('dblclick', function () {
         var v = prompt('Chapter title', ch.title || '');
         if (v !== null) { ch.title = v; renderChapters(); render(); st.dirty = true; }
       });
+      if (ch.chest) {
+        var badge = document.createElement('em');
+        badge.textContent = '🎁';
+        badge.title = ch.chest.atStars + '★ → ' + ch.chest.tokens + ' token';
+        badge.style.cssText = 'font-style:normal;font-size:11px;opacity:.8';
+        row.appendChild(badge);
+      }
       box.appendChild(row);
     });
   }
@@ -197,6 +204,18 @@
       return i;
     })());
     mk('check text', text('text', n.text));
+    if (n.type === 'chest') {
+      mk('chest tokens (node)', (function () {
+        var i = document.createElement('input');
+        i.type = 'number';
+        i.value = n.chest ? n.chest.tokens : 0;
+        i.addEventListener('input', function () {
+          n.chest = { tokens: Number(i.value) || 0, opened: !!(n.chest && n.chest.opened) };
+          st.dirty = true;
+        });
+        return i;
+      })());
+    }
     mk('rating gate', (function () {
       var i = document.createElement('input');
       i.type = 'number';
@@ -242,6 +261,31 @@
     ch.edges = (ch.edges || []).filter(function (e) { return e[0] !== id && e[1] !== id; });
     st.sel = null; st.dirty = true;
     renderInspector(); render();
+  }
+
+  function renderChestPanel() {
+    var box = $('gmChest');
+    if (!box) return;
+    var ch = chapter();
+    if (!ch) { box.innerHTML = ''; return; }
+    ch.chest = ch.chest || { atStars: 0, tokens: 0 };
+    box.innerHTML = '<p class="gm-title">Chapter chest</p>';
+    var mkIn = function (label, key) {
+      var f = document.createElement('div');
+      f.className = 'gm-field';
+      var l = document.createElement('label');
+      l.textContent = label;
+      var i = document.createElement('input');
+      i.type = 'number'; i.min = '0';
+      i.value = ch.chest[key];
+      i.addEventListener('input', function () {
+        ch.chest[key] = Number(i.value) || 0;
+        st.dirty = true;
+      });
+      f.appendChild(l); f.appendChild(i); box.appendChild(f);
+    };
+    mkIn('stars required', 'atStars');
+    mkIn('tokens reward', 'tokens');
   }
 
   function addChapter() {
