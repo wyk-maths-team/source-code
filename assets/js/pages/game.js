@@ -127,12 +127,14 @@
     el.classList.add('is-charging');
     charging = true;
 
-    if (reduce || !href) {
-      window.location.href = href || '/';
-      return;
-    }
+    var track = el.getAttribute('data-portal');
+    var go = function () {
+      if ((track === 'HA' || track === 'MO') && window.STMap) { window.STMap.open(track, el); return; }
+      if (href) window.location.href = href;
+    };
+    if (reduce) { go(); return; }
     // 与 CSS 里 .is-charging 的快放时长对齐
-    window.setTimeout(function () { window.location.href = href; }, 420);
+    window.setTimeout(go, 420);
   }
 
   portals.forEach(function (el, i) {
@@ -170,4 +172,11 @@
   });
 
   paint();
+
+  // 深链接：/game#HA 直接进图
+  var hash = (location.hash || '').replace('#', '').toUpperCase();
+  if (hash === 'HA' || hash === 'MO') {
+    var target = portals.filter(function (el) { return el.getAttribute('data-portal') === hash; })[0];
+    if (target && window.STMap) window.STMap.open(hash, target);
+  }
 })();

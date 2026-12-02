@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.__BUILD_V='ab5c83eb';</script>
+<meta charset="UTF-8" />
+<script>(function(){try{var t=localStorage.getItem('theme')||'light';if(t==='dark'||t==='scifi')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="requires-auth" content="true" />
+<title>Game Map Editor - WYK Maths Team</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ab5c83eb" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+<script src="/assets/js/core/ui.js?v=ab5c83eb"></script>
+<script src="/assets/js/core/net.js?v=ab5c83eb"></script>
+<script src="/assets/js/core/api.js?v=ab5c83eb"></script>
+<script src="/assets/js/core/page.js?v=ab5c83eb"></script>
+<style>
+  .gm-wrap { display: grid; grid-template-columns: 210px 1fr 300px; gap: 14px; height: calc(100vh - 130px); }
+  .gm-side, .gm-panel { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 12px; overflow: auto; }
+  .gm-canvas { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: auto; position: relative; }
+  .gm-title { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 8px; }
+  .gm-ch { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .gm-ch:hover { background: var(--sidebar-hover-bg); }
+  .gm-ch.is-on { background: var(--sidebar-active-bg); color: var(--sidebar-active-text); }
+  .gm-ch span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gm-btn { border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+  .gm-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .gm-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .gm-field { margin-bottom: 9px; }
+  .gm-field label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; }
+  .gm-field input, .gm-field select, .gm-field textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--content-bg); color: var(--text-primary); font: inherit; font-size: 12px; box-sizing: border-box; }
+  .gm-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .gm-hint { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+  #gmSvg { display: block; }
+  .gm-node-sel { outline: 2px solid var(--accent); }
+</style>
+</head>
+<body class="index-body">
+<div id="appContainer">
+  <header class="topbar" id="topbarContainer"></header>
+  <aside class="sidebar" id="sidebarContainer"></aside>
+
+  <main class="main-content" id="mainContent">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <h1 style="margin:0;font-size:18px"><i class="fa-solid fa-diagram-project"></i> Game Map</h1>
+      <select id="gmTrack" class="gm-btn"><option value="HA">HA</option><option value="MO">MO</option></select>
+      <span class="spacer" style="flex:1"></span>
+      <button class="gm-btn" id="gmReload">Reload</button>
+      <button class="gm-btn primary" id="gmSave">Save</button>
+    </div>
+
+    <div class="gm-wrap">
+      <aside class="gm-side">
+        <p class="gm-title">Chapters</p>
+        <div id="gmChapters"></div>
+        <div class="gm-row"><button class="gm-btn" id="gmAddChapter"><i class="fa-solid fa-plus"></i> Chapter</button></div>
+      </aside>
+
+      <div class="gm-canvas" id="gmCanvas">
+        <svg id="gmSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <aside class="gm-panel">
+        <p class="gm-title">Node</p>
+        <div id="gmInspector"><p class="gm-hint">Select a node.</p></div>
+        <div class="gm-row">
+          <button class="gm-btn" id="gmAddNode"><i class="fa-solid fa-plus"></i> Node</button>
+          <button class="gm-btn" id="gmConnect">Connect</button>
+          <button class="gm-btn" id="gmDelete">Delete</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border-color);margin:12px 0">
+        <p class="gm-hint">Drag a node to move it. Connect: click source, then target. Edges are saved with the map.</p>
+        <p class="gm-hint" id="gmStatus"></p>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="/assets/js/auth.js?v=ab5c83eb"></script>
+<script src="/assets/js/app.js?v=ab5c83eb"></script>
+<script src="/assets/js/topbar.js?v=ab5c83eb"></script>
+<script src="/assets/js/sidebar.js?v=ab5c83eb"></script>
+<script src="/assets/js/pages/admin-game.js?v=ab5c83eb"></script>
+</body>
+</html>
