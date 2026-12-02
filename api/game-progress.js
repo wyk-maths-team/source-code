@@ -8,7 +8,9 @@
 
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
-import { wrapHandler, sendError } from '../lib/errors.js';
+import { wrapHandler } from '../lib/errors.js';
+
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
 import { addTokens } from '../lib/wallet.js';
 import { TRACKS } from '../lib/game-map.js';
 
@@ -51,15 +53,14 @@ function chestList(chapter, stars) {
 }
 
 export default wrapHandler(async (req, res) => {
-  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
-  const decoded = await verifyToken(token);
-  if (!decoded || !decoded.username) return sendError(res, 401, 'Sign in required');
+  const decoded = await verifyToken(req);   // verifyToken 吃的是 req，不是 token 字符串
+  if (!decoded || !decoded.username) return fail(res, 401, 'Sign in required');
   const username = decoded.username;
 
   const db = await connectToDatabase();
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const track = String((req.method === 'GET' ? req.query.track : body.track) || 'HA').toUpperCase();
-  if (!TRACKS.includes(track)) return sendError(res, 400, 'Unknown track');
+  if (!TRACKS.includes(track)) return fail(res, 400, 'Unknown track');
 
   const mapDoc = await db.collection('game_map').findOne({ _id: track });
   const chapters = (mapDoc && mapDoc.chapters) || [];
@@ -74,14 +75,14 @@ export default wrapHandler(async (req, res) => {
     });
   }
 
-  if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed');
+  if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
 
   // ── 记一道题通过 ──
   if (!body.action) {
     const pid = String(body.pid || '').toUpperCase();
-    if (!pid) return sendError(res, 400, 'Missing pid');
+    if (!pid) return fail(res, 400, 'Missing pid');
     const stats = await db.collection('userstats').findOne({ username }, { projection: { states: 1 } });
-    if (stats?.states?.[pid] !== 'passed') return sendError(res, 403, 'Not passed on the main judge');
+    if (stats?.states?.[pid] !== 'passed') return fail(res, 403, 'Not passed on the main judge');
     await db.collection(COLL).updateOne(
       { username, track },
       { $addToSet: { cleared: pid }, $setOnInsert: { claimed: [] } },
@@ -95,12 +96,12 @@ export default wrapHandler(async (req, res) => {
     const chapterId = String(body.chapterId || '');
     const chestId = String(body.chestId || '');
     const chapter = chapters.find((c) => c.id === chapterId);
-    if (!chapter) return sendError(res, 404, 'Chapter not found');
+    if (!chapter) return fail(res, 404, 'Chapter not found');
     const stars = chapterStars(chapter, prog.cleared);
     const chest = chestList(chapter, stars).find((c) => c.id === chestId);
-    if (!chest) return sendError(res, 404, 'Chest not found');
-    if (!chest.ready) return sendError(res, 403, 'Not enough stars');
-    if ((prog.claimed || []).includes(chestId)) return sendError(res, 409, 'Already claimed');
+    if (!chest) return fail(res, 404, 'Chest not found');
+    if (!chest.ready) return fail(res, 403, 'Not enough stars');
+    if ((prog.claimed || []).includes(chestId)) return fail(res, 409, 'Already claimed');
 
     // 先保证进度文档存在（否则下面的条件更新匹配不到）
     await db.collection(COLL).updateOne(
@@ -116,7 +117,7 @@ export default wrapHandler(async (req, res) => {
       { returnDocument: 'before' }
     );
     const won = claim && (claim.value !== null && claim.value !== undefined || claim.lastErrorObject?.updatedExisting);
-    if (!won) return sendError(res, 409, 'Already claimed');
+    if (!won) return fail(res, 409, 'Already claimed');
 
     const tokenInc = Number(chest.tokens) || 0;
     if (tokenInc > 0) {
@@ -129,5 +130,5 @@ export default wrapHandler(async (req, res) => {
     return res.status(200).json({ success: true, chestId, tokens: tokenInc, claimed: after?.claimed || [] });
   }
 
-  return sendError(res, 400, 'Unknown action');
+  return fail(res, 400, 'Unknown action');
 });

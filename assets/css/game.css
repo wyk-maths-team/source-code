@@ -786,13 +786,13 @@ body.st-body {
   fill: none; stroke: rgba(120, 150, 220, .18); stroke-width: 1; stroke-dasharray: 3 9;
   transform-origin: 0 0; animation: st-spin-rev 40s linear infinite;
 }
-.st-game .st-problem {
-  cursor: pointer;
-  transition: transform .18s ease, filter .18s ease;
-  transform-box: fill-box;
-  transform-origin: center;
+.st-game .st-problem { cursor: pointer; transition: filter .18s ease; }
+.st-game .st-problem:hover { filter: drop-shadow(0 0 14px rgba(120, 210, 255, .95)); }
+.st-game .st-problem-to-center { animation: st-to-center .42s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes st-to-center {
+  from { transform: translate(var(--px), var(--py)); opacity: 1; }
+  to { transform: translate(0, 0) scale(.35); opacity: 0; }
 }
-.st-game .st-problem:hover { filter: drop-shadow(0 0 12px rgba(120, 210, 255, .9)); transform: scale(1.08); }
 .st-game .st-problem text { font-family: var(--sg-mono); font-size: 13px; text-anchor: middle; dominant-baseline: middle; }
 .st-game .st-problem-solved { filter: drop-shadow(0 0 10px rgba(251, 191, 36, .7)); }
 .st-game .st-problem-crack { animation: st-crack .55s ease forwards; }
