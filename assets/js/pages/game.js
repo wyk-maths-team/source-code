@@ -105,8 +105,10 @@
 
   // ── global token ────────────────────────────────────
   if (me) {
-    fetch('/api/token', { headers: { Authorization: 'Bearer ' + token }, credentials: 'include' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    var tokenReq = (window.API && window.API.get)
+      ? window.API.get('/api/token')
+      : fetch('/api/token', { headers: { Authorization: 'Bearer ' + token }, credentials: 'include' }).then(function (r) { return r.ok ? r.json() : null; });
+    tokenReq
       .then(function (d) {
         if (!d) return;
         var v = d.balance !== undefined ? d.balance : (d.tokens !== undefined ? d.tokens : (d.total !== undefined ? d.total : null));

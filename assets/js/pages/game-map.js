@@ -450,7 +450,12 @@
         stroke: done ? '#7c5a0a' : 'rgba(126,148,214,.5)', 'stroke-width': 2 }, g);
       var t = el('text', { x: 0, y: 1, fill: done ? '#1a1408' : '#c9d4ee' }, g);
       t.textContent = String(i + 1);
-      g.addEventListener('click', function () { openProblem(pid, i, g); });
+      g.addEventListener('click', function () {
+        g.style.setProperty('--px', x + 'px');
+        g.style.setProperty('--py', y + 'px');
+        g.classList.add('st-problem-to-center');
+        setTimeout(function () { openProblem(pid, i, g); }, 380);
+      });
     });
   }
 
@@ -470,8 +475,11 @@
     modal.hidden = false;
     setTimeout(function () { input.focus(); }, 30);
 
-    fetch('/api/problem?id=' + encodeURIComponent(pid), { credentials: 'include' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    var req = (window.API && window.API.get)
+      ? window.API.get('/api/problem?id=' + encodeURIComponent(pid))
+      : fetch('/api/problem?id=' + encodeURIComponent(pid), { credentials: 'include' }).then(function (r) { return r.ok ? r.json() : null; });
+    req
+      .then(function (d) { return d; })
       .then(function (d) {
         var p = (d && (d.problem || d.data || d)) || {};
         var statement = p.statement || p.content || '';
