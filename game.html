@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.__BUILD_V='6ade62ee';</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<meta name="requires-auth" content="false" />
+<title>Portals - WYK Maths Team</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+<!-- isolated sector styles: every rule is scoped under .st-game -->
+<link rel="stylesheet" href="/assets/css/game.css?v=6ade62ee" />
+</head>
+<body class="st-body">
+<div class="st-game" id="stGame">
+
+  <header class="st-hud">
+    <a class="st-home" href="/" title="Back to site" aria-label="Back to site"><i class="fa-solid fa-arrow-left"></i><span>Back</span></a>
+
+    <div class="st-player">
+      <div class="st-avatar"><img id="stAvatar" alt="" hidden /><span class="st-avatar-fb" id="stAvatarFb">?</span></div>
+      <div class="st-pinfo"><span class="st-name" id="stName">Guest</span></div>
+      <div class="st-chips">
+        <span class="st-chip"><b id="stSolved">–</b><i>Solved</i></span>
+        <span class="st-chip"><b id="stRating">–</b><i>Rating</i></span>
+        <span class="st-chip"><b id="stRank">–</b><i>Rank</i></span>
+      </div>
+    </div>
+
+    <div class="st-net"><span class="st-dot"></span>ONLINE</div>
+  </header>
+
+  <main class="st-stage">
+    <div class="st-portals" id="stPortals" role="listbox" aria-label="Portals">
+
+      <a class="st-portal st-p-ha" href="/problems" data-portal="HA" role="option" aria-selected="true" tabindex="0" aria-label="HA portal">
+        <span class="st-slab"></span>
+        <span class="st-ring">
+          <span class="st-tunnel"><span></span><span></span><span></span></span>
+          <span class="st-ring-arc"></span>
+          <span class="st-ring-in"></span>
+          <span class="st-core"><span class="st-fill"></span></span>
+          <span class="st-spark"></span>
+        </span>
+        <span class="st-pname">HA</span>
+        <span class="st-glare"></span>
+        <span class="st-reflect"></span>
+      </a>
+
+      <a class="st-portal st-p-mo" href="/problems" data-portal="MO" role="option" aria-selected="false" tabindex="0" aria-label="MO portal">
+        <span class="st-slab"></span>
+        <span class="st-ring">
+          <span class="st-tunnel"><span></span><span></span><span></span></span>
+          <span class="st-ring-arc"></span>
+          <span class="st-ring-in"></span>
+          <span class="st-core"><span class="st-fill"></span></span>
+          <span class="st-spark"></span>
+        </span>
+        <span class="st-pname">MO</span>
+        <span class="st-glare"></span>
+        <span class="st-reflect"></span>
+      </a>
+
+      <div class="st-portal st-p-ip st-locked" data-portal="IP" role="option" aria-selected="false" aria-disabled="true" aria-label="IP portal, locked">
+        <span class="st-slab"></span>
+        <span class="st-ring">
+          <span class="st-tunnel"><span></span><span></span><span></span></span>
+          <span class="st-ring-arc"></span>
+          <span class="st-ring-in"></span>
+          <span class="st-core"><span class="st-fill"></span></span>
+          <span class="st-spark"></span>
+        </span>
+        <span class="st-pname">IP</span>
+        <span class="st-glare"></span>
+        <span class="st-reflect"></span>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="st-dock">
+    <button class="st-start" id="stStart" type="button">
+      <span class="st-start-glow"></span>
+      <span class="st-start-sheen"></span>
+      <span class="st-start-label">START</span>
+    </button>
+  </footer>
+
+</div>
+
+<script src="/assets/js/pages/game.js?v=6ade62ee"></script>
+</body>
+</html>
