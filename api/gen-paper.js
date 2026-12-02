@@ -37,7 +37,7 @@ import {
 
 export const config = { maxDuration: 300 };
 
-const CONCURRENCY = 3;          // 同時打幾批 DeepSeek
+const CONCURRENCY = 5;          // 同時打幾批 DeepSeek（原本 3，實測 5 幾乎不增加延遲）
 const BATCH_A = 4;              // Section A 每批題數
 const BATCH_B = 2;              // Section B 每批題數（長題，token 多）
 const MAX_ATTEMPTS = 3;
@@ -294,7 +294,8 @@ async function subscribeJob(req, res, jobId) {
       if (j.status === 'done') {
         send({
           type: 'result', success: true, cached: !!j.cached, id: j.paperId, name: j.name,
-          paper: j.paper, meta: j.paper && j.paper.meta, usage: j.usage,
+          paper: j.paper, solutions: j.solutions || null,
+          meta: j.paper && j.paper.meta, usage: j.usage,
           warnings: j.warnings || [], elapsedMs: Date.now() - t0,
         });
         break;
