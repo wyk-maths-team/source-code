@@ -16,13 +16,25 @@
 
   function starCount(n) { return n > 0 ? Math.min(3, Math.ceil(n / 3)) : 0; }
 
+  // 本关进度只看「在游戏里重做过」的题：以前做过也要再做一次
+  function clearedSet() {
+    try { return JSON.parse(localStorage.getItem('game:cleared:' + (state.track || 'HA')) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function markCleared(pid) {
+    var c = clearedSet(); c[pid] = 1;
+    try { localStorage.setItem('game:cleared:' + (state.track || 'HA'), JSON.stringify(c)); } catch (e) {}
+  }
+  function isCleared(pid) { return !!clearedSet()[pid]; }
+
+  // 星数 = 3 × ceil(完成数 / 3)，上限 3
   function earnedStars(node) {
     var total = (node.problems || []).length;
     if (!total) return 0;
-    var max = starCount(total);
-    var solved = (node.problems || []).filter(function (p) { return state.states[p] === 'passed' || state.states[p] === true; }).length;
-    if (solved >= total) return max;
-    return Math.min(max, Math.floor(solved * max / total));
+    var solved = (node.problems || []).filter(isCleared).length;
+    if (!solved) return 0;
+    if (solved >= total) return 3;
+    return Math.min(3, Math.ceil(3 * solved / total));
   }
 
   function isSolvedAny(id) { return (state.stars[id] || 0) > 0; }
@@ -196,7 +208,8 @@
         var unlocked = nodeUnlocked(n, incoming[n.id] || []);
         var fogged = !!(n.rating && state.rating < n.rating);
         var earned = state.stars[n.id] || 0;
-        var st = fogged ? 'locked' : (!unlocked ? 'locked' : (earned >= starCount((n.problems || []).length) && earned > 0 ? 'perfect' : 'available'));
+        var maxStars = n.type === 'problem' ? 3 : 1;
+    var st = fogged ? 'locked' : (!unlocked ? 'locked' : (earned >= maxStars && earned > 0 ? 'perfect' : 'available'));
 
         var g = el('g', {
           transform: 'translate(' + p.x + ',' + p.y + ')',
@@ -220,7 +233,7 @@
     if (!unlocked) { toast('Clear a previous node first'); return; }
     if (node.type === 'check') { toast(node.text || 'Confirmed'); return; }
     if (node.type === 'chest') { toast('Chest'); return; }
-    if (node.problems && node.problems.length) window.location.href = '/problems/' + node.problems[0];
+    if (node.problems && node.problems.length) openDisc(node);
   }
 
   var toastTimer = null;
@@ -351,10 +364,166 @@
       got += state.stars[n.id] || 0;
     });
     bar.style.setProperty('--p', total ? (got / total) : 0);
+    var chest = chap.chest || { atStars: 0, tokens: 0 };
+    if (chest.atStars > 0 && total > 0) {
+      var mark = document.getElementById('stChestMark');
+      if (!mark) {
+        mark = document.createElement('span');
+        mark.id = 'stChestMark';
+        mark.className = 'st-chest-mark';
+        bar.parentNode.appendChild(mark);
+      }
+      mark.style.left = Math.min(100, (chest.atStars / total) * 100) + '%';
+      mark.title = chest.atStars + ' stars → ' + chest.tokens + ' token';
+      mark.classList.toggle('is-open', got >= chest.atStars);
+    }
   }
 
     var backBtn = document.getElementById('stMapBack');
   if (backBtn) backBtn.addEventListener('click', onBack);
+
+    // ══════════ 石盘圆盘 ══════════
+  var discNode = null;
+
+  function openDisc(node) {
+    discNode = node;
+    var disc = document.getElementById('stDisc');
+    if (!disc) return;
+    document.getElementById('stMap').hidden = true;
+    disc.hidden = false;
+    document.getElementById('stDiscName').textContent = 'Stone ' + (node.title || '');
+    var list = node.problems || [];
+    var done = list.filter(isCleared).length;
+    document.getElementById('stDiscSub').textContent = done + ' / ' + list.length + ' cleared';
+    drawDisc(list);
+  }
+
+  function drawDisc(list) {
+    var svg = document.getElementById('stDiscSvg');
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var defsG = el('defs', {}, svg);
+    var grad = el('linearGradient', { id: 'riverGrad', x1: '0', y1: '0', x2: '1', y2: '1' }, defsG);
+    el('stop', { offset: '0%', 'stop-color': '#4fd1ff' }, grad);
+    el('stop', { offset: '55%', 'stop-color': '#a78bfa' }, grad);
+    el('stop', { offset: '100%', 'stop-color': '#ffb648' }, grad);
+
+    el('circle', { cx: 0, cy: 0, r: 210, class: 'st-disc-ring2' }, svg);
+    el('circle', { cx: 0, cy: 0, r: 170, class: 'st-star-river' }, svg);
+    el('circle', { cx: 0, cy: 0, r: 96, fill: 'rgba(10,14,26,.9)', stroke: 'rgba(126,148,214,.25)' }, svg);
+
+    var n = list.length || 1;
+    list.forEach(function (pid, i) {
+      var ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+      var x = Math.cos(ang) * 170, y = Math.sin(ang) * 170;
+      var done = isCleared(pid);
+      var g = el('g', { transform: 'translate(' + x + ',' + y + ')', class: 'st-problem' + (done ? ' st-problem-solved' : ''), 'data-i': i }, svg);
+      var r = 26;
+      el('circle', { cx: 0, cy: 0, r: r, fill: done ? 'rgba(251,191,36,.9)' : 'rgba(38,46,68,.95)',
+        stroke: done ? '#7c5a0a' : 'rgba(126,148,214,.5)', 'stroke-width': 2 }, g);
+      var t = el('text', { x: 0, y: 1, fill: done ? '#1a1408' : '#c9d4ee' }, g);
+      t.textContent = String(i + 1);
+      g.addEventListener('click', function () { openProblem(pid, i, g); });
+    });
+  }
+
+  // ══════════ 答题 ══════════
+  var currentPid = null, currentMarker = null;
+
+  function openProblem(pid, index, marker) {
+    currentPid = pid; currentMarker = marker || null;
+    var modal = document.getElementById('stModal');
+    var body = document.getElementById('stModalBody');
+    document.getElementById('stModalTitle').textContent = 'Problem ' + (index + 1);
+    document.getElementById('stModalMsg').textContent = '';
+    document.getElementById('stModalMsg').className = 'st-modal-msg';
+    var input = document.getElementById('stAnswer');
+    input.value = ''; input.disabled = false;
+    body.innerHTML = '<p class="st-modal-msg">Loading…</p>';
+    modal.hidden = false;
+    setTimeout(function () { input.focus(); }, 30);
+
+    fetch('/api/problem?id=' + encodeURIComponent(pid), { credentials: 'include' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var p = (d && (d.problem || d.data || d)) || {};
+        var statement = p.statement || p.content || '';
+        body.innerHTML = statement || '<p class="st-modal-msg is-bad">Statement unavailable.</p>';
+        if (window.renderMathInElement) { try { window.renderMathInElement(body); } catch (e) {} }
+      })
+      .catch(function () { body.innerHTML = '<p class="st-modal-msg is-bad">Failed to load.</p>'; });
+  }
+
+  function closeModal() {
+    document.getElementById('stModal').hidden = true;
+    currentPid = null;
+  }
+
+  function submitAnswer() {
+    if (!currentPid) return;
+    var answer = document.getElementById('stAnswer').value.trim();
+    var msg = document.getElementById('stModalMsg');
+    if (!answer) { msg.textContent = 'Enter an answer.'; msg.className = 'st-modal-msg is-bad'; return; }
+    var tk = '';
+    try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
+    if (!tk) { msg.textContent = 'Sign in to submit.'; msg.className = 'st-modal-msg is-bad'; return; }
+    msg.textContent = 'Judging…'; msg.className = 'st-modal-msg';
+    document.getElementById('stSubmit').disabled = true;
+
+    fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      credentials: 'include',
+      body: JSON.stringify({ problemId: currentPid, answer: answer }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        document.getElementById('stSubmit').disabled = false;
+        var d = res.d || {};
+        var passed = d.correct === true || d.result === 'AC' || d.passed === true || d.status === 'passed';
+        if (passed) {
+          markCleared(currentPid);
+          var pid = currentPid;
+          msg.textContent = 'Correct'; msg.className = 'st-modal-msg is-good';
+          var marker = currentMarker;
+          setTimeout(function () {
+            closeModal();
+            if (marker) { marker.classList.add('st-problem-crack'); }
+            setTimeout(function () {
+              var node = discNode;
+              var disc = document.getElementById('stDisc');
+              if (disc && !disc.hidden && node) {
+                var list = node.problems || [];
+                document.getElementById('stDiscSub').textContent = list.filter(isCleared).length + ' / ' + list.length + ' cleared';
+                drawDisc(list);
+              }
+              render();
+            }, 560);
+          }, 320);
+        } else {
+          msg.textContent = (res.ok ? (d.message || 'Not correct') : (d.message || 'Submit failed'));
+          msg.className = 'st-modal-msg is-bad';
+        }
+      })
+      .catch(function (e) {
+        document.getElementById('stSubmit').disabled = false;
+        msg.textContent = 'Submit failed';
+        msg.className = 'st-modal-msg is-bad';
+      });
+  }
+
+  var modalEl = document.getElementById('stModal');
+  if (modalEl) {
+    document.getElementById('stModalX').addEventListener('click', closeModal);
+    document.getElementById('stSubmit').addEventListener('click', submitAnswer);
+    document.getElementById('stAnswer').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitAnswer(); });
+    modalEl.addEventListener('click', function (e) { if (e.target === modalEl) closeModal(); });
+  }
+  var discBack = document.getElementById('stDiscBack');
+  if (discBack) discBack.addEventListener('click', function () {
+    document.getElementById('stDisc').hidden = true;
+    document.getElementById('stMap').hidden = false;
+    render();
+  });
 
   window.STMap = { open: openTrack, close: closeTrack, render: render, onProfile: onProfile, state: state };
 })();

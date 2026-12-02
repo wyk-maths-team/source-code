@@ -733,6 +733,10 @@
     {
       "source": "/(.*)",
       "destination": "/404.html"
+    },
+    {
+      "source": "/admin/game",
+      "destination": "/admin/game.html"
     }
   ],
   "crons": [
