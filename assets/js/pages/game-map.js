@@ -17,15 +17,20 @@
   function starCount(n) { return n > 0 ? Math.min(3, Math.ceil(n / 3)) : 0; }
 
   // 本关进度只看「在游戏里重做过」的题：以前做过也要再做一次
-  function clearedSet() {
-    try { return JSON.parse(localStorage.getItem('game:cleared:' + (state.track || 'HA')) || '{}'); }
-    catch (e) { return {}; }
-  }
+  function isCleared(pid) { return (state.cleared || []).indexOf(pid) >= 0; }
+
   function markCleared(pid) {
-    var c = clearedSet(); c[pid] = 1;
-    try { localStorage.setItem('game:cleared:' + (state.track || 'HA'), JSON.stringify(c)); } catch (e) {}
+    if (state.cleared.indexOf(pid) < 0) state.cleared.push(pid);
+    var tk = '';
+    try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
+    if (!tk) return;
+    fetch('/api/game-progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      credentials: 'include',
+      body: JSON.stringify({ track: state.track, pid: pid }),
+    }).catch(function () {});
   }
-  function isCleared(pid) { return !!clearedSet()[pid]; }
 
   // 星数 = 3 × ceil(完成数 / 3)，上限 3
   function earnedStars(node) {
@@ -178,7 +183,7 @@
       });
 
       // 先算星级，解锁判断要用
-      (ch.nodes || []).forEach(function (n) {
+      (ch.nodes || []).filter(function (n) { return n.type !== 'chest'; }).forEach(function (n) {
         state.stars[n.id] = n.type === 'problem' ? earnedStars(n) : (n.type === 'chest' ? 1 : 1);
       });
 
@@ -329,27 +334,26 @@
   }
 
   function loadUser() {
-    if (window.STProfile) {
-      state.states = statesFromProfile(window.STProfile);
-      state.rating = Number(window.STProfile.rating) || 0;
-      render(); updateProgress();
-      return Promise.resolve();
-    }
     var tk = '';
     try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
-    if (!tk) { state.states = {}; render(); updateProgress(); return Promise.resolve(); }
-    return fetch('/api/users?action=stats', { credentials: 'include' })
+    if (!tk) { state.cleared = []; state.claimed = []; state.chests = []; render(); updateProgress(); return Promise.resolve(); }
+    return fetch('/api/game-progress?track=' + encodeURIComponent(state.track), {
+      headers: { Authorization: 'Bearer ' + tk }, credentials: 'include',
+    })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { state.states = (d && d.states) || {}; })
-      .catch(function () { state.states = {}; })
+      .then(function (d) {
+        state.cleared = (d && d.cleared) || [];
+        state.claimed = (d && d.claimed) || [];
+        state.chests = (d && d.chests) || [];
+        state.stars = d && d.stars || 0;
+      })
+      .catch(function () { state.cleared = []; state.claimed = []; state.chests = []; })
       .then(function () { render(); updateProgress(); });
   }
 
   // 资料后到（fetch 慢于地图）时补一次渲染
   function onProfile(p) {
-    state.states = statesFromProfile(p);
-    state.rating = Number(p && p.rating) || 0;
-    if (state.map) { render(); updateProgress(); }
+    // 资料只喂 HUD；游戏星级走 /api/game-progress
   }
 
   function updateProgress() {
@@ -360,29 +364,53 @@
     var total = 0, got = 0;
     (chap.nodes || []).forEach(function (n) {
       if (n.type !== 'problem') return;
-      total += starCount((n.problems || []).length);
+      if (!(n.problems || []).length) return;
+      total += 3;                       // 每个石盘封顶 3 星
       got += state.stars[n.id] || 0;
     });
     bar.style.setProperty('--p', total ? (got / total) : 0);
-    var chest = chap.chest || { atStars: 0, tokens: 0 };
-    if (chest.atStars > 0 && total > 0) {
-      var mark = document.getElementById('stChestMark');
-      if (!mark) {
-        mark = document.createElement('span');
-        mark.id = 'stChestMark';
-        mark.className = 'st-chest-mark';
-        bar.parentNode.appendChild(mark);
-      }
-      mark.style.left = Math.min(100, (chest.atStars / total) * 100) + '%';
-      mark.title = chest.atStars + ' stars → ' + chest.tokens + ' token';
-      mark.classList.toggle('is-open', got >= chest.atStars);
-    }
+    var box = document.getElementById('stChestRow');
+    if (!box) return;
+    box.innerHTML = '';
+    (state.chests || []).forEach(function (c) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'st-chest' + (c.ready ? ' is-ready' : '') + ((state.claimed || []).indexOf(c.id) >= 0 ? ' is-claimed' : '');
+      btn.title = c.at + ' stars → ' + c.tokens + ' token';
+      btn.innerHTML = '<i class="fa-solid fa-box"></i><em>' + c.at + '★</em>';
+      btn.addEventListener('click', function () { claimChest(c); });
+      box.appendChild(btn);
+    });
+    var totalRow = document.getElementById('stStarCount');
+    if (totalRow) totalRow.textContent = got + ' / ' + total + ' ★';
   }
 
     var backBtn = document.getElementById('stMapBack');
   if (backBtn) backBtn.addEventListener('click', onBack);
 
-    // ══════════ 石盘圆盘 ══════════
+    function claimChest(c) {
+    var tk = '';
+    try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
+    if (!tk) { toast('Sign in to open'); return; }
+    if ((state.claimed || []).indexOf(c.id) >= 0) { toast('Already opened'); return; }
+    if (!c.ready) { toast('Need ' + c.at + ' stars'); return; }
+    fetch('/api/game-progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      credentials: 'include',
+      body: JSON.stringify({ action: 'claim', track: state.track, chapterId: (state.map.chapters[0] || {}).id, chestId: c.id }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.success) { toast(d.message || 'Cannot open'); return; }
+        state.claimed = d.claimed || state.claimed.concat([c.id]);
+        toast('+' + d.tokens + ' token');
+        loadUser();
+      })
+      .catch(function () { toast('Open failed'); });
+  }
+
+  // ══════════ 石盘圆盘 ══════════
   var discNode = null;
 
   function openDisc(node) {
