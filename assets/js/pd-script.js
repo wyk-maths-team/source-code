@@ -686,68 +686,128 @@ function observeStatementWidth(stmt) {
  *
  * id 规则：MO + 两位年份 + FI + 两位序号，序号 4n+1 是本组第一问。
  */
-function renderChainPrerequisite() {
-  const existing = document.getElementById('chainPrereq');
-  if (existing) existing.remove();
+/**
+ * 连锁题（MO{年}FI{序}）：1-2-3-4 一段、5-6-7-8 一段，段首 4n+1 不设前置。
+ *
+ * 是否「上一问已通过」一律以服务端 userstats 为准（GET /api/chain-prev）。
+ * localStorage 里的记录只用来先把答案画出来，不能作为解锁依据。
+ */
+function chainPrevCacheKey(id) { return 'pd_prev_ans:' + id; }
 
-  const dbg = { problemId, ran: true, at: new Date().toISOString(), reason: null, shown: false };
+function readChainCache(id) {
+  try { return localStorage.getItem(chainPrevCacheKey(id)) || ''; } catch (e) { return ''; }
+}
 
-  const m = /^MO(\d{2})FI(\d{2})$/.exec(String(problemId || ''));
-  if (!m) { dbg.reason = 'not a Final Individual id'; window.__chainDebug = dbg; return; }
+function writeChainCache(id, ans) {
+  try {
+    if (ans === null || ans === undefined || String(ans) === '') localStorage.removeItem(chainPrevCacheKey(id));
+    else localStorage.setItem(chainPrevCacheKey(id), String(ans));
+  } catch (e) { /* 隐私模式下写不了，忽略 */ }
+}
 
-  const n = Number(m[2]);
-  if (n % 4 === 1) { dbg.reason = 'first part of its group'; window.__chainDebug = dbg; return; }
+function removeChainAnswer() {
+  var old = document.getElementById('chainAnswer');
+  if (old) old.remove();
+}
 
-  const prevId = 'MO' + m[1] + 'FI' + String(n - 1).padStart(2, '0');
-  dbg.prevId = prevId;
+function injectChainAnswer(ans, dim) {
+  var host = document.getElementById('statementContent');
+  if (!host) return;
+  removeChainAnswer();
+  var el = document.createElement('div');
+  el.id = 'chainAnswer';
+  el.className = 'chain-answer' + (dim ? ' is-hint' : '');
+  el.textContent = 'The previous answer: ' + ans + ', you may use it as a reference in this question';
+  host.prepend(el);
+}
 
-  // 当前题已经做对了就不用挡 —— 说明他其实会做，只是从别处点进来的
-  const self = S.userStates[problemId] || getCachedState(problemId);
-  dbg.self = self;
-  if (self === 'passed') { dbg.reason = 'this part already passed'; window.__chainDebug = dbg; return; }
-
-  // 前一问做对了吗？服务端状态和本地缓存任一为 passed 即算
-  const prevSrv = S.userStates[prevId];
-  const prevLocal = getCachedState(prevId);
-  const prev = prevSrv || prevLocal;
-  dbg.prevServer = prevSrv || null;
-  dbg.prevLocal = prevLocal || null;
-  dbg.prev = prev;
-  if (prev === 'passed') { dbg.reason = 'previous part already passed'; window.__chainDebug = dbg; return; }
-
-  // 挂载点：塞进 #statementContent 内部的最前面。
-  //
-  // 不能插在它的父元素旁边 —— #splitContainer 是 flex 横向布局（题面 + 画板），
-  // 外面的兄弟节点会被当成 flex item 挤到左边，变成「提示条在左、题面在右」。
-  // 而 statementContent 内部是正常的块级流，prepend 进去自然占满一行、位于题面之上。
-  // 同时它每次重绘都会被 innerHTML 清掉，所以放在 renderStatement 里调用正好跟得上。
-  const stmtEl = document.getElementById('statementContent');
-  if (!stmtEl) {
-    dbg.reason = 'no mount point (statementContent missing)';
-    window.__chainDebug = dbg;
-    return;
-  }
-
-  const part = ((n - 1) % 4) + 1;
-  const el = document.createElement('div');
+function renderChainLock(prevId) {
+  var host = document.getElementById('statementContent');
+  if (!host) return;
+  var old = document.getElementById('chainPrereq');
+  if (old) old.remove();
+  var el = document.createElement('div');
   el.id = 'chainPrereq';
   el.className = 'chain-prereq';
   el.innerHTML =
     '<i class="fas fa-link chain-prereq-icon"></i>' +
     '<div class="chain-prereq-body">' +
       '<strong>Please complete the previous problem!</strong>' +
-      '<span>This is part ' + part + ' of a linked question — its statement uses the answer from the part before it.</span>' +
+      '<span>This question continues from ' + esc(prevId) + ' — solve that part first.</span>' +
     '</div>' +
-    '<a class="chain-prereq-btn" href="/problems/' + encodeURIComponent(prevId) + '">' +
-      'Go to ' + esc(prevId) +
-    '</a>';
-
-  stmtEl.prepend(el);
-  dbg.shown = true;
-  dbg.reason = 'shown';
-  window.__chainDebug = dbg;
+    '<a class="chain-prereq-btn" href="/problems/' + encodeURIComponent(prevId) + '">Go to ' + esc(prevId) + '</a>';
+  host.prepend(el);
 }
 
+function setChainLocked(locked, prevId) {
+  S.chainLocked = !!locked;
+  window.__chainLocked = !!locked;          // pd-extras 的提交按钮读这个
+  window.__chainPrevId = locked ? (prevId || null) : null;
+  var btn = document.getElementById('checkAnswerBtn');
+  if (btn) {
+    btn.disabled = !!locked;
+    btn.classList.toggle('is-chain-locked', !!locked);
+    btn.title = locked ? 'Finish ' + (prevId || 'the previous part') + ' first' : '';
+  }
+  ['answerInput', 'stepsInput'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.disabled = !!locked;
+  });
+}
+
+async function applyChainGate() {
+  var id = String(problemId || '');
+  var host = document.getElementById('statementContent');
+  if (!host) return;
+  removeChainAnswer();
+
+  var m = /^MO(\d{2})FI(\d{2})$/.exec(id);
+  if (!m) { setChainLocked(false); return; }
+  var n = Number(m[2]);
+  if (n % 4 === 1) { setChainLocked(false); return; }   // 段首，无前置
+
+  var prevId = 'MO' + m[1] + 'FI' + String(n - 1).padStart(2, '0');
+
+  // 缓存先显示（淡色），随后被服务端结论覆盖
+  var cached = readChainCache(id);
+  if (cached) injectChainAnswer(cached, true);
+
+  var tk = (window.getToken && window.getToken()) || localStorage.getItem('auth_token') || '';
+  if (!tk) return;
+
+  var d = null;
+  try {
+    var r = await fetch('/api/chain-prev?id=' + encodeURIComponent(id), {
+      headers: { Authorization: 'Bearer ' + tk }, credentials: 'include',
+    });
+    if (r.ok) d = await r.json();
+  } catch (e) {
+    return;   // 接口不可用时放行；服务端 /api/submit 仍会拦
+  }
+
+  if (!d || d.success !== true || !d.hasPrev) { setChainLocked(false); return; }
+
+  if (!d.solved) {
+    writeChainCache(id, null);
+    removeChainAnswer();
+    renderChainLock(d.prevId);
+    setChainLocked(true, d.prevId);
+    return;
+  }
+
+  setChainLocked(false);
+  var banner = document.getElementById('chainPrereq');
+  if (banner) banner.remove();
+  if (d.answer === null || d.answer === undefined || String(d.answer) === '') {
+    writeChainCache(id, null);
+  } else {
+    writeChainCache(id, d.answer);
+    injectChainAnswer(d.answer, false);
+  }
+}
+
+
+window.__chainGate = { apply: applyChainGate, lock: setChainLocked, prevOf: function (id) { var m = /^MO(\d{2})FI(\d{2})$/.exec(String(id || '')); if (!m) return null; var n = Number(m[2]); if (n % 4 === 1) return null; return 'MO' + m[1] + 'FI' + String(n - 1).padStart(2, '0'); } };
 
 async function renderStatement(statement, allowScript) {
   const stmt = document.getElementById('statementContent');
@@ -766,7 +826,7 @@ async function renderStatement(statement, allowScript) {
   stmt.innerHTML = sanitizeStatement(split.clean);
 
   // 连锁题的前置提示（放在题面上方）
-  try { renderChainPrerequisite(); } catch (e) { console.warn('[chain]', e && e.message); }
+  applyChainGate().catch(function (e) { console.warn('[chain]', e && e.message); });
 
   // 题面里如果写了 PDF + 答题卡的容器（<div id="pdf-quiz-split" data-pdf="...">），
   // 这时候才刚出现在 DOM 里；启动阶段的 needMcq 检查已经错过了，

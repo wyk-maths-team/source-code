@@ -211,6 +211,8 @@ const workbench = {
       label.textContent = 'Submit';
     } else {
       checkBtn.disabled = false;
+      // 连锁题未解锁时，切换模式不能把按钮重新点亮
+      if (window.__chainLocked) checkBtn.disabled = true;
       if (newMode === 'text')  label.textContent = 'Submit';
       if (newMode === 'photo') label.textContent = 'Upload & Grade';
       if (newMode === 'steps') label.textContent = 'Submit to AI';
@@ -769,6 +771,11 @@ function bindSubmitEvent() {
   if(!checkBtn) return;
   checkBtn.addEventListener('click', async () => {
     if (S.cooldown) return;
+    // 连锁题：上游未通过时不受理（按钮通常是 disabled，这里兜底）
+    if (window.__chainLocked) {
+      setWorkbenchStatus('Finish ' + (window.__chainPrevId || 'the previous part') + ' first.', 'err');
+      return;
+    }
     const payload = getSubmissionPayload();
     if (payload.error) { setWorkbenchStatus(payload.error, 'err'); return; }
 
