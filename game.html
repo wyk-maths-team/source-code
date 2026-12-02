@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='6ade62ee';</script>
+<script>window.__BUILD_V='ab5c83eb';</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
 <meta name="requires-auth" content="false" />
@@ -10,10 +10,12 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <!-- isolated sector styles: every rule is scoped under .st-game -->
-<link rel="stylesheet" href="/assets/css/game.css?v=6ade62ee" />
+<link rel="stylesheet" href="/assets/css/game.css?v=ab5c83eb" />
 </head>
 <body class="st-body">
 <div class="st-game" id="stGame">
+
+  <div class="st-flood" id="stFlood" aria-hidden="true"></div>
 
   <header class="st-hud">
     <a class="st-home" href="/" title="Back to site" aria-label="Back to site"><i class="fa-solid fa-arrow-left"></i><span>Back</span></a>
@@ -31,7 +33,7 @@
     <div class="st-net"><span class="st-dot"></span>ONLINE</div>
   </header>
 
-  <main class="st-stage">
+  <main class="st-stage" id="stStage">
     <div class="st-portals" id="stPortals" role="listbox" aria-label="Portals">
 
       <a class="st-portal st-p-ha" href="/problems" data-portal="HA" role="option" aria-selected="true" tabindex="0" aria-label="HA portal">
@@ -79,6 +81,21 @@
     </div>
   </main>
 
+  <section class="st-map" id="stMap" hidden aria-label="Level map">
+    <header class="st-map-head">
+      <button class="st-map-back" id="stMapBack" type="button"><i class="fa-solid fa-arrow-left"></i><span>Portals</span></button>
+      <div class="st-map-titles">
+        <span class="st-map-track" id="stMapTitle">HA</span>
+        <span class="st-map-chapter" id="stMapChapter"></span>
+      </div>
+      <div class="st-map-bar" id="stMapBar" role="progressbar" aria-label="Chapter progress"></div>
+    </header>
+    <div class="st-map-scroll" id="stMapScroll">
+      <svg id="stMapSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div class="st-map-tip" id="stMapTip"></div>
+  </section>
+
   <footer class="st-dock">
     <button class="st-start" id="stStart" type="button">
       <span class="st-start-glow"></span>
@@ -89,6 +106,7 @@
 
 </div>
 
-<script src="/assets/js/pages/game.js?v=6ade62ee"></script>
+<script src="/assets/js/pages/game-map.js?v=ab5c83eb"></script>
+<script src="/assets/js/pages/game.js?v=ab5c83eb"></script>
 </body>
 </html>
