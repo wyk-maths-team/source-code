@@ -757,11 +757,15 @@ body.st-body {
 
 /* ══════════ 石盘圆盘 ══════════ */
 .st-game .st-disc {
-  position: relative;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   display: grid;
   grid-template-rows: auto 1fr;
-  padding: 10px clamp(12px, 3vw, 32px) 20px;
-  animation: st-map-in .4s ease both;
+  padding: 12px clamp(12px, 3vw, 32px) 20px;
+  background: radial-gradient(80% 60% at 50% 40%, rgba(10, 16, 30, .82), rgba(3, 5, 10, .94));
+  backdrop-filter: blur(8px);
+  animation: st-map-in .32s ease both;
 }
 .st-game .st-disc[hidden] { display: none; }
 .st-game .st-disc-head { display: flex; align-items: center; gap: 16px; padding: 6px 0 12px; }
@@ -881,3 +885,21 @@ body.st-body {
 }
 .st-game .st-chest.is-ready:hover { transform: translateY(-2px); }
 .st-game .st-chest.is-claimed { opacity: .45; color: #7cf6c0; border-color: rgba(124, 246, 192, .4); cursor: default; box-shadow: none; }
+
+/* 石盘全清：整盘转金 */
+.st-game .st-disc.is-complete .st-star-river { stroke: #fbbf24; filter: drop-shadow(0 0 14px rgba(251,191,36,.95)); }
+.st-game .st-disc.is-complete .st-disc-ring2 { stroke: rgba(251,191,36,.35); }
+.st-game .st-disc.is-complete .st-disc-name { color: #f7e2a8; text-shadow: 0 0 18px rgba(251,191,36,.8); }
+.st-game .st-disc.is-complete .st-disc-inner { fill: rgba(60, 42, 8, .55); stroke: #d8b562; }
+.st-game .st-disc.is-complete::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(251,191,36,.18), transparent 55%);
+  animation: st-gold-burst 1.1s ease-out both;
+}
+@keyframes st-gold-burst {
+  0% { opacity: 0; transform: scale(.6); }
+  35% { opacity: 1; }
+  100% { opacity: .55; transform: scale(1.15); }
+}
