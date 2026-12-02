@@ -536,10 +536,24 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         document.getElementById('stSubmit').disabled = false;
-        var score = Number(d && (d.score !== undefined ? d.score : (d.result && d.result.score)));
-        var passed = d && (d.correct === true || d.passed === true || (isFinite(score) && score >= 100));
-        if (passed) onPassed();
-        else { msg.textContent = (d && d.message) || (isFinite(score) ? 'Score ' + score : 'Not accepted'); msg.className = 'st-modal-msg is-bad'; }
+        // 与主站 applyGradeResponse 同口径：看 status，不看布尔猜测
+        if (!d || d.success === false || d.status === 'error') {
+          msg.textContent = (d && d.message) || 'AI error — please retry';
+          msg.className = 'st-modal-msg is-bad';
+          return;
+        }
+        if (d.status !== 'done') {
+          msg.textContent = (d && d.message) || 'Grading did not return a result — please try again';
+          msg.className = 'st-modal-msg is-bad';
+          return;
+        }
+        var res = d.result || {};
+        var score = Number(res.score);
+        var accepted = res.correct === true || (isFinite(score) && Math.round(score) >= 100);
+        if (accepted) { onPassed(); return; }
+        var shown = isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null;
+        msg.textContent = shown === null ? 'Not accepted' : (shown === 0 ? 'Wrong Answer (0)' : 'Partial Score (' + shown + ')' + (res.comment ? ' — ' + res.comment : ''));
+        msg.className = 'st-modal-msg is-bad';
       })
       .catch(function () {
         document.getElementById('stSubmit').disabled = false;
