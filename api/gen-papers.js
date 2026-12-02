@@ -52,7 +52,10 @@ async function handler(req, res) {
     const q = { deleted: { $ne: true } };
     if (!isAdmin) q.public = true;
     const rows = await col.find(q, {
-      projection: { name: 1, createdAt: 1, updatedAt: 1, 'paper.meta': 1, downloads: 1, public: 1, createdBy: 1 },
+      projection: {
+        name: 1, createdAt: 1, updatedAt: 1, 'paper.meta': 1, downloads: 1, public: 1, createdBy: 1,
+        'ms.generatedAt': 1, 'ms.solutions': 1,
+      },
     }).sort({ createdAt: -1 }).limit(200).toArray();
     return res.status(200).json({
       success: true,
@@ -66,6 +69,9 @@ async function handler(req, res) {
         downloads: r.downloads || 0,
         public: r.public !== false,
         createdBy: r.createdBy,
+        hasMs: !!(r.ms && r.ms.solutions && r.ms.solutions.length),
+        msAt: (r.ms && r.ms.generatedAt) || null,
+        msCount: (r.ms && r.ms.solutions && r.ms.solutions.length) || 0,
       })),
       cost: DOWNLOAD_COST,
     });
