@@ -7,6 +7,22 @@
 
   var state = { track: null, map: null, states: {}, rating: 0, stars: {} };
 
+  // 统一的数学渲染入口：题面、元件、提示都走这里
+  function renderMath(node) {
+    if (!node || typeof window.renderMathInElement !== 'function') return;
+    try {
+      window.renderMathInElement(node, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '\\[', right: '\\]', display: true },
+        ],
+        throwOnError: false,
+        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+      });
+    } catch (e) { /* 渲染失败不影响正文 */ }
+  }
   function el(tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
     for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
@@ -486,7 +502,7 @@
         var p = (d && (d.problem || d.data || d)) || {};
         var statement = p.statement || p.content || '';
         body.innerHTML = statement || '<p class="st-modal-msg is-bad">Statement unavailable.</p>';
-        if (window.renderMathInElement) { try { window.renderMathInElement(body); } catch (e) {} }
+        renderMath(document.querySelector('.st-modal-card') || body);
       })
       .catch(function () { body.innerHTML = '<p class="st-modal-msg is-bad">Failed to load.</p>'; });
   }
@@ -611,7 +627,8 @@
       .then(function (res) {
         document.getElementById('stSubmit').disabled = false;
         var d = res.d || {};
-        var passed = d.correct === true || d.result === 'AC' || d.passed === true || d.status === 'passed';
+        var passed = d.correct === true || d.passed === true || d.result === 'AC' ||
+                     d.status === 'AC' || d.status === 'passed' || d.status === 'accepted';
         if (passed) {
           onPassed();
         } else {
