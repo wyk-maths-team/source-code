@@ -83,6 +83,7 @@ async function handler(req, res) {
       id: String(r._id),
       name: r.name,
       paper: r.paper,
+      public: r.public !== false,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       downloads: r.downloads || 0,
@@ -97,11 +98,44 @@ async function handler(req, res) {
     const id = toId(body.id);
     if (!id) return res.status(400).json({ success: false, message: 'Bad id' });
     const upd = { updatedAt: new Date() };
-    if (typeof body.name === 'string') upd.name = body.name.slice(0, 200);
-    if (body.paper && typeof body.paper === 'object') upd.paper = body.paper;
-    if (typeof body.public === 'boolean') upd.public = body.public;
-    const r = await col.updateOne({ _id: id, deleted: { $ne: true } }, { $set: upd });
-    return res.status(200).json({ success: true, modified: r.modifiedCount });
+    let touched = false;
+
+    if (typeof body.name === 'string' && body.name.trim()) {
+      upd.name = body.name.trim().slice(0, 200);
+      touched = true;
+    }
+    if (typeof body.public === 'boolean') {
+      upd.public = body.public;
+      touched = true;
+    }
+    // meta 只允许改这几个展示字段，不让它顺手把 questions 冲掉
+    if (body.meta && typeof body.meta === 'object') {
+      const cur = await col.findOne({ _id: id }, { projection: { 'paper.meta': 1 } });
+      const meta = Object.assign({}, (cur && cur.paper && cur.paper.meta) || {});
+      for (const k of ['title', 'code', 'set', 'year', 'session1']) {
+        if (body.meta[k] !== undefined) meta[k] = body.meta[k];
+      }
+      upd['paper.meta'] = meta;
+      touched = true;
+    }
+    // 整份 paper 换掉（极少用），但必须带 questions，否则当没传
+    if (body.paper && typeof body.paper === 'object' && Array.isArray(body.paper.questions)) {
+      upd.paper = body.paper;
+      touched = true;
+    }
+
+    if (!touched) {
+      return res.status(400).json({ success: false, message: 'Nothing to update' });
+    }
+
+    // 任何一次编辑都让已渲染的 PDF 作废：下一次下载重新渲染，不碰 AI。
+    // Cloudinary 的 public_id 里已经带了 questions 的指纹，但改名字不会让指纹变，
+    // 所以这里显式把指针清掉，避免下载到旧标题的版本。
+    const r = await col.updateOne(
+      { _id: id, deleted: { $ne: true } },
+      { $set: upd, $unset: { pdfUrl: '', pdfPublicId: '', pdfCachedAt: '', pdfBlob: '', pdfBytes: '' } }
+    );
+    return res.status(200).json({ success: true, modified: r.modifiedCount, pdfInvalidated: true });
   }
 
   // ── 删除（管理员，软删）──

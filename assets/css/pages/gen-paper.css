@@ -107,3 +107,17 @@
   opacity: .72;
   font-variant-numeric: tabular-nums;
 }
+/* 编辑弹窗 */
+.gp-modal-back { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex;
+  align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.gp-modal { width: min(560px, 100%); max-height: 88vh; overflow: auto; border-radius: 14px;
+  background: var(--card-bg, #fff); border: 1px solid var(--border-color, #e1e5eb);
+  box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+.gp-modal-head { display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid var(--border-color, #e1e5eb); }
+.gp-modal-head h3 { margin: 0; font-size: 17px; }
+.gp-modal-x { background: none; border: none; font-size: 24px; line-height: 1; cursor: pointer;
+  color: var(--text-secondary, #94a3b8); padding: 0 4px; }
+.gp-modal-body { padding: 18px 20px; }
+.gp-modal-foot { display: flex; justify-content: flex-end; gap: 10px;
+  padding: 14px 20px; border-top: 1px solid var(--border-color, #e1e5eb); }
