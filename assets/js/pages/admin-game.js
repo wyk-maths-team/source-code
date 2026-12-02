@@ -268,7 +268,7 @@
     if (!box) return;
     var ch = chapter();
     if (!ch) { box.innerHTML = ''; return; }
-    ch.chest = ch.chest || { atStars: 0, tokens: 0 };
+    ch.chest = ch.chest || { every: 6, count: 3, tokens: 20, finalAt: null, finalTokens: 60 };
     box.innerHTML = '<p class="gm-title">Chapter chest</p>';
     var mkIn = function (label, key) {
       var f = document.createElement('div');
@@ -277,15 +277,19 @@
       l.textContent = label;
       var i = document.createElement('input');
       i.type = 'number'; i.min = '0';
-      i.value = ch.chest[key];
+      i.value = ch.chest[key] == null ? '' : ch.chest[key];
       i.addEventListener('input', function () {
-        ch.chest[key] = Number(i.value) || 0;
+        ch.chest[key] = i.value === '' ? null : Number(i.value);
+        if (key === 'every' || key === 'count' || key === 'tokens') ch.chest[key] = Number(i.value) || 0;
         st.dirty = true;
       });
       f.appendChild(l); f.appendChild(i); box.appendChild(f);
     };
-    mkIn('stars required', 'atStars');
-    mkIn('tokens reward', 'tokens');
+    mkIn('chest every N stars', 'every');
+    mkIn('chests in chapter', 'count');
+    mkIn('tokens per chest', 'tokens');
+    mkIn('final chest at stars', 'finalAt');
+    mkIn('final chest tokens', 'finalTokens');
   }
 
   function addChapter() {
