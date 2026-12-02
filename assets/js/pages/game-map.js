@@ -370,7 +370,13 @@
 
   // 资料后到（fetch 慢于地图）时补一次渲染
   function onProfile(p) {
-    // 资料只喂 HUD；游戏星级走 /api/game-progress
+    // rating 来自个人资料：黑雾节点的门槛判定要用它。
+    // 之前这里空着，state.rating 永远是 0，所以多高的 rating 都开不了门槛节点。
+    if (!p || typeof p.rating !== 'number' || !isFinite(p.rating)) return;
+    var r = Math.round(p.rating);
+    if (r === state.rating) return;
+    state.rating = r;
+    if (state.map) { render(); updateProgress(); }
   }
 
   function updateProgress() {

@@ -32,9 +32,8 @@ export default wrapHandler(async (req, res) => {
   }
 
   if (req.method === 'POST') {
-    const auth = req.headers.authorization || '';
-    const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-    const decoded = await verifyToken(token);
+    // verifyToken 收的是 req（内部自己读 req.headers.authorization），不是 token 字符串
+    const decoded = await verifyToken(req);
     if (!decoded || (decoded.role !== 'root' && decoded.role !== 'admin')) {
       return sendError(res, 403, 'Admin only');
     }
