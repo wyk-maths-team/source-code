@@ -307,12 +307,36 @@
       .catch(function () { toast('Map failed to load'); });
   }
 
+  function statesFromProfile(p) {
+    var out = {};
+    (p && p.attempted || []).forEach(function (a) {
+      if (a && a.id) out[a.id] = a.state;
+    });
+    return out;
+  }
+
   function loadUser() {
+    if (window.STProfile) {
+      state.states = statesFromProfile(window.STProfile);
+      state.rating = Number(window.STProfile.rating) || 0;
+      render(); updateProgress();
+      return Promise.resolve();
+    }
+    var tk = '';
+    try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
+    if (!tk) { state.states = {}; render(); updateProgress(); return Promise.resolve(); }
     return fetch('/api/users?action=stats', { credentials: 'include' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { state.states = (d && d.states) || {}; })
       .catch(function () { state.states = {}; })
       .then(function () { render(); updateProgress(); });
+  }
+
+  // 资料后到（fetch 慢于地图）时补一次渲染
+  function onProfile(p) {
+    state.states = statesFromProfile(p);
+    state.rating = Number(p && p.rating) || 0;
+    if (state.map) { render(); updateProgress(); }
   }
 
   function updateProgress() {
@@ -332,5 +356,5 @@
     var backBtn = document.getElementById('stMapBack');
   if (backBtn) backBtn.addEventListener('click', onBack);
 
-  window.STMap = { open: openTrack, close: closeTrack, render: render, state: state };
+  window.STMap = { open: openTrack, close: closeTrack, render: render, onProfile: onProfile, state: state };
 })();
