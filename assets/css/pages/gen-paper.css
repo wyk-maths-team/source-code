@@ -84,3 +84,26 @@
   color: var(--text-secondary, #64748b); background: var(--bg, #fafbfc); }
 .gp-btn-danger { background: #dc2626; }
 .gp-btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
+
+/* ── 生成進度條 ── */
+.gp-prog {
+  position: relative;
+  height: 6px;
+  margin: 12px 0 6px;
+  background: rgba(0, 0, 0, .08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.gp-prog-bar {
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #4f8cff, #7b5cff);
+  transition: width .35s ease;
+}
+.gp-prog-text {
+  margin-top: 5px;
+  font-size: 12px;
+  opacity: .72;
+  font-variant-numeric: tabular-nums;
+}
