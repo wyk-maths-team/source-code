@@ -461,6 +461,7 @@
 
   // ══════════ 答题 ══════════
   var currentPid = null, currentMarker = null;
+  var GAME_LOAD_AT = Date.now();
 
   function openProblem(pid, index, marker) {
     currentPid = pid; currentMarker = marker || null;
@@ -473,6 +474,7 @@
     input.value = ''; input.disabled = false;
     body.innerHTML = '<p class="st-modal-msg">Loading…</p>';
     modal.hidden = false;
+    buildModes(pid, input);
     setTimeout(function () { input.focus(); }, 30);
 
     var req = (window.API && window.API.get)
@@ -494,8 +496,88 @@
     currentPid = null;
   }
 
+  var currentMode = 'text';
+
+  function buildModes(pid, input) {
+    var tabs = document.getElementById('stModeTabs');
+    var stepsBox = document.getElementById('stStepsBox');
+    if (!tabs || !stepsBox) return;
+    currentMode = 'text';
+    tabs.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('is-on', b.dataset.mode === 'text');
+      b.onclick = function () {
+        currentMode = b.dataset.mode;
+        tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        var isSteps = currentMode === 'steps';
+        stepsBox.hidden = !isSteps;
+        input.hidden = isSteps;
+        if (isSteps) stepsBox.focus(); else input.focus();
+      };
+    });
+    stepsBox.hidden = true;
+    input.hidden = false;
+    stepsBox.value = '';
+    stepsBox.placeholder = 'Write your steps, one per line…';
+  }
+
+  function submitSteps(text) {
+    var msg = document.getElementById('stModalMsg');
+    var tk = '';
+    try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
+    if (!tk) { msg.textContent = 'Sign in to submit.'; msg.className = 'st-modal-msg is-bad'; return; }
+    msg.textContent = 'Grading steps…'; msg.className = 'st-modal-msg';
+    document.getElementById('stSubmit').disabled = true;
+    fetch('/api/steps-grade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + tk },
+      credentials: 'include',
+      body: JSON.stringify({ problemId: currentPid, steps: text }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        document.getElementById('stSubmit').disabled = false;
+        var score = Number(d && (d.score !== undefined ? d.score : (d.result && d.result.score)));
+        var passed = d && (d.correct === true || d.passed === true || (isFinite(score) && score >= 100));
+        if (passed) onPassed();
+        else { msg.textContent = (d && d.message) || (isFinite(score) ? 'Score ' + score : 'Not accepted'); msg.className = 'st-modal-msg is-bad'; }
+      })
+      .catch(function () {
+        document.getElementById('stSubmit').disabled = false;
+        msg.textContent = 'Grading failed'; msg.className = 'st-modal-msg is-bad';
+      });
+  }
+
+  function onPassed() {
+    var msg = document.getElementById('stModalMsg');
+    markCleared(currentPid);
+    msg.textContent = 'Correct'; msg.className = 'st-modal-msg is-good';
+    var marker = currentMarker;
+    setTimeout(function () {
+      closeModal();
+      if (marker) { marker.classList.add('st-problem-crack'); }
+      setTimeout(function () {
+        var node = discNode;
+        var disc = document.getElementById('stDisc');
+        if (disc && !disc.hidden && node) {
+          var list = node.problems || [];
+          document.getElementById('stDiscSub').textContent = list.filter(isCleared).length + ' / ' + list.length + ' cleared';
+          disc.classList.toggle('is-complete', list.length > 0 && list.every(isCleared));
+          drawDisc(list);
+        }
+        render();
+      }, 560);
+    }, 320);
+  }
+
   function submitAnswer() {
     if (!currentPid) return;
+    var stepsBox = document.getElementById('stStepsBox');
+    if (currentMode === 'steps') {
+      var stepsText = (stepsBox && stepsBox.value || '').trim();
+      if (!stepsText) { var m0 = document.getElementById('stModalMsg'); m0.textContent = 'Write your steps.'; m0.className = 'st-modal-msg is-bad'; return; }
+      submitSteps(stepsText);
+      return;
+    }
     var answer = document.getElementById('stAnswer').value.trim();
     var msg = document.getElementById('stModalMsg');
     if (!answer) { msg.textContent = 'Enter an answer.'; msg.className = 'st-modal-msg is-bad'; return; }
@@ -509,7 +591,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
       credentials: 'include',
-      body: JSON.stringify({ problemId: currentPid, answer: answer }),
+      body: JSON.stringify({ problemId: currentPid, answer: answer, type: 'text', image: '', pageDwellMs: Date.now() - GAME_LOAD_AT }),
     })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
@@ -517,24 +599,7 @@
         var d = res.d || {};
         var passed = d.correct === true || d.result === 'AC' || d.passed === true || d.status === 'passed';
         if (passed) {
-          markCleared(currentPid);
-          var pid = currentPid;
-          msg.textContent = 'Correct'; msg.className = 'st-modal-msg is-good';
-          var marker = currentMarker;
-          setTimeout(function () {
-            closeModal();
-            if (marker) { marker.classList.add('st-problem-crack'); }
-            setTimeout(function () {
-              var node = discNode;
-              var disc = document.getElementById('stDisc');
-              if (disc && !disc.hidden && node) {
-                var list = node.problems || [];
-                document.getElementById('stDiscSub').textContent = list.filter(isCleared).length + ' / ' + list.length + ' cleared';
-                drawDisc(list);
-              }
-              render();
-            }, 560);
-          }, 320);
+          onPassed();
         } else {
           msg.textContent = (res.ok ? (d.message || 'Not correct') : (d.message || 'Submit failed'));
           msg.className = 'st-modal-msg is-bad';

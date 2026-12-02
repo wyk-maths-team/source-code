@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='d30c6bb0';</script>
+<script>window.__BUILD_V='4ac99c8e';</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
 <meta name="requires-auth" content="false" />
@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <!-- isolated sector styles: every rule is scoped under .st-game -->
-<link rel="stylesheet" href="/assets/css/game.css?v=d30c6bb0" />
+<link rel="stylesheet" href="/assets/css/game.css?v=4ac99c8e" />
 </head>
 <body class="st-body">
 <div class="st-game" id="stGame">
@@ -97,9 +97,11 @@
         <span id="stModalTitle">Problem</span>
         <button class="st-modal-x" id="stModalX" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </header>
+      <div class="st-modal-tabs" id="stModeTabs"><button type="button" data-mode="text" class="is-on">TEXT</button><button type="button" data-mode="steps">STEPS</button></div>
       <div class="st-modal-body" id="stModalBody"></div>
       <footer class="st-modal-foot">
         <input class="st-modal-input" id="stAnswer" placeholder="Answer" autocomplete="off" />
+        <textarea class="st-modal-steps" id="stStepsBox" hidden placeholder="Write your steps, one per line…"></textarea>
         <button class="st-start st-modal-submit" id="stSubmit" type="button"><span class="st-start-label">SUBMIT</span></button>
       </footer>
       <p class="st-modal-msg" id="stModalMsg"></p>
@@ -132,9 +134,9 @@
 
 </div>
 
-<script src="/assets/js/core/api.js?v=d30c6bb0"></script>
-<script src="/assets/js/auth.js?v=d30c6bb0"></script>
-<script src="/assets/js/pages/game-map.js?v=d30c6bb0"></script>
-<script src="/assets/js/pages/game.js?v=d30c6bb0"></script>
+<script src="/assets/js/core/api.js?v=4ac99c8e"></script>
+<script src="/assets/js/auth.js?v=4ac99c8e"></script>
+<script src="/assets/js/pages/game-map.js?v=4ac99c8e"></script>
+<script src="/assets/js/pages/game.js?v=4ac99c8e"></script>
 </body>
 </html>
