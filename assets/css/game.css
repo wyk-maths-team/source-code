@@ -903,3 +903,30 @@ body.st-body {
   35% { opacity: 1; }
   100% { opacity: .55; transform: scale(1.15); }
 }
+
+.st-game .st-modal-tabs {
+  display: flex; gap: 6px; padding: 10px 18px 0;
+}
+.st-game .st-modal-tabs button {
+  padding: 7px 16px;
+  border: 1px solid var(--sg-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sg-dim);
+  font: inherit; font-size: 11px; letter-spacing: .16em;
+  cursor: pointer;
+}
+.st-game .st-modal-tabs button.is-on {
+  color: var(--sg-ink);
+  border-color: color-mix(in srgb, var(--sg-ha) 60%, transparent);
+  background: color-mix(in srgb, var(--sg-ha) 14%, transparent);
+}
+.st-game .st-modal-steps {
+  flex: 1; min-width: 0; min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid var(--sg-line); border-radius: 10px;
+  background: rgba(6, 9, 16, .9); color: var(--sg-ink);
+  font: inherit; font-size: 14px; line-height: 1.6; resize: vertical;
+}
+.st-game .st-modal-steps:focus { outline: none; border-color: var(--sg-ha); }
+.st-game .st-modal-steps[hidden] { display: none; }
