@@ -950,3 +950,33 @@ body.st-body {
   display: block;
   color: currentColor;
 }
+
+/* 链式题：上一题答案 / 锁定提示 */
+.st-game .st-chain-answer {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--sg-ha);
+  border-radius: 6px;
+  background: rgba(79, 209, 255, .08);
+  color: var(--sg-ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.st-game .st-chain-answer.is-hint { opacity: .5; }
+.st-game .st-chain-note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #f87171;
+  border-radius: 6px;
+  background: rgba(248, 113, 113, .08);
+  color: #fca5a5;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.st-game #stSubmit.is-locked {
+  opacity: .45;
+  cursor: not-allowed;
+  filter: grayscale(.45);
+}
+.st-game .st-modal-input:disabled,
+.st-game .st-modal-steps:disabled { opacity: .5; cursor: not-allowed; }
