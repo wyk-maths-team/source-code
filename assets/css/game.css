@@ -857,3 +857,27 @@ body.st-body {
   cursor: default;
 }
 .st-game .st-chest-mark.is-open { background: #d8b562; box-shadow: 0 0 14px rgba(251,191,36,.9); }
+
+.st-game .st-map-side { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.st-game .st-star-count { font-family: var(--sg-mono); font-size: 11px; letter-spacing: .08em; color: var(--sg-dim2); }
+.st-game .st-chest-row {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  padding: 10px 0 12px;
+}
+.st-game .st-chest {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--sg-line); border-radius: 999px;
+  background: rgba(14, 19, 32, .8); color: var(--sg-dim);
+  font: inherit; font-size: 12px; cursor: not-allowed;
+  opacity: .55;
+  transition: opacity .2s ease, border-color .2s ease, box-shadow .2s ease, transform .15s ease;
+}
+.st-game .st-chest em { font-style: normal; font-family: var(--sg-mono); font-size: 11px; }
+.st-game .st-chest.is-ready {
+  cursor: pointer; opacity: 1; color: #f0d79a;
+  border-color: rgba(216, 181, 98, .7);
+  box-shadow: 0 0 18px -6px rgba(251, 191, 36, .8);
+}
+.st-game .st-chest.is-ready:hover { transform: translateY(-2px); }
+.st-game .st-chest.is-claimed { opacity: .45; color: #7cf6c0; border-color: rgba(124, 246, 192, .4); cursor: default; box-shadow: none; }
