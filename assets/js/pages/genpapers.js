@@ -48,11 +48,106 @@
       '  <div class="gp-item-actions">',
       '    <button class="gp-btn gp-btn-sm" data-id="' + esc(p.id) + '" data-name="' + esc(p.name || 'paper') + '">',
       '      <i class="fas fa-download"></i> ' + fmt(COST) + '</button>',
+      (isAdmin ? [
+        p.hasMs
+          ? '    <button class="gp-btn gp-btn-sm gp-btn-ghost" data-ms="' + esc(p.id) + '" title="Regenerate answers"><i class="fas fa-rotate"></i> Regen ans</button>'
+          : '    <button class="gp-btn gp-btn-sm gp-btn-ghost" data-ms="' + esc(p.id) + '" title="Generate answers"><i class="fas fa-wand-magic-sparkles"></i> Gen ans</button>',
+        p.hasMs
+          ? '    <button class="gp-btn gp-btn-sm gp-btn-ghost" data-msdl="' + esc(p.id) + '" data-name="' + esc(p.name || 'paper') + '" title="Download marking scheme"><i class="fas fa-file-lines"></i> MS</button>'
+          : '',
+      ].join('') : ''),
       (isAdmin ? '    <button class="gp-btn gp-btn-sm gp-btn-ghost" data-edit="' + esc(p.id) + '" title="Edit"><i class="fas fa-pen"></i></button>' : ''),
       (isAdmin ? '    <button class="gp-btn gp-btn-sm gp-btn-danger" data-del="' + esc(p.id) + '" data-name="' + esc(p.name || 'paper') + '" title="Delete"><i class="fas fa-trash"></i></button>' : ''),
       '  </div>',
       '</div>',
     ].join('');
+  }
+
+  // ── 解答（marking scheme）：後台任務 + SSE 進度 ──
+  async function genAnswers(id, name, btn) {
+    var force = btn.getAttribute('data-name') === 'regen' || /Regen/i.test(btn.textContent);
+    var old = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 0%';
+    try {
+      var res = await fetch('/api/gen-solution', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+        body: JSON.stringify({ paperId: id, background: true, force: force }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (!res.ok || !j.jobId) throw new Error(j.message || ('failed to start (' + res.status + ')'));
+      var r = await subscribeJob(j.jobId, function (evt) {
+        if (evt.type === 'progress') {
+          btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (evt.pc || 0) + '%';
+        }
+      });
+      if (!r) throw new Error('subscription ended without a result');
+      btn.innerHTML = '<i class="fas fa-check"></i> Done';
+      await load();
+    } catch (e) {
+      alert(e.message || e);
+      btn.disabled = false;
+      btn.innerHTML = old;
+    }
+  }
+
+  async function downloadMs(id, name, btn) {
+    var old = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    try {
+      var res = await fetch('/api/gen-solution?format=pdf', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+        body: JSON.stringify({ paperId: id }),
+      });
+      if (!res.ok) {
+        var j = await res.json().catch(function () { return {}; });
+        throw new Error(j.message || ('download failed (' + res.status + ')'));
+      }
+      var blob = await res.blob();
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (name || 'paper') + ' MS.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    } catch (e) {
+      alert(e.message || e);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = old;
+    }
+  }
+
+  /** 讀 SSE：只取 result，其餘交給 onEvent */
+  async function subscribeJob(jobId, onEvent) {
+    var res = await fetch('/api/gen-paper?job=' + encodeURIComponent(jobId), {
+      headers: Object.assign({ Accept: 'text/event-stream' }, authHeaders()),
+    });
+    if (!res.ok || !res.body) throw new Error('subscribe failed (' + res.status + ')');
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    var buf = '';
+    var result = null;
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      buf += dec.decode(step.value, { stream: true });
+      var idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        if (raw.charAt(0) === ':') continue;
+        var line = raw.split('\n').find(function (l) { return l.indexOf('data:') === 0; });
+        if (!line) continue;
+        var payload = line.slice(5).trim();
+        if (!payload) continue;
+        var evt; try { evt = JSON.parse(payload); } catch (e) { continue; }
+        if (evt.type === 'result') result = evt;
+        else onEvent(evt);
+      }
+    }
+    return result;
   }
 
   async function load() {
@@ -72,6 +167,12 @@
       });
       listEl.querySelectorAll('button[data-edit]').forEach(function (b) {
         b.addEventListener('click', function () { openEditor(b.dataset.edit); });
+      });
+      listEl.querySelectorAll('button[data-ms]').forEach(function (b) {
+        b.addEventListener('click', function () { genAnswers(b.dataset.ms, null, b); });
+      });
+      listEl.querySelectorAll('button[data-msdl]').forEach(function (b) {
+        b.addEventListener('click', function () { downloadMs(b.dataset.msdl, b.dataset.name, b); });
       });
     } catch (e) {
       listEl.innerHTML = '<div class="gp-empty">' + esc(e.message || e) + '</div>';

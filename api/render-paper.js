@@ -93,8 +93,38 @@ export async function renderPaperPdf(paper, opts = {}) {
   }
 }
 
-/** RFC 5987 檔名（支援中文/空格） */
-function contentDisposition(name, inline) {
+/**
+ * 解答（marking scheme）→ PDF。與卷子共用同一套 Chromium 啟動與 DSE 版式資源。
+ * @param {object} paper      題目卷
+ * @param {Array}  solutions  [{ no, total, steps:[{t,m,n}] }]
+ */
+export async function renderSolutionPdf(paper, solutions, opts = {}) {
+  if (!Array.isArray(solutions) || !solutions.length) throw new Error('solutions is empty');
+  const { renderSolutionHTML } = await import('../lib/solution-html.js');
+  const html = renderSolutionHTML(paper, solutions, opts);
+
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1240, height: 1754 } });
+    page.setDefaultTimeout(RENDER_TIMEOUT_MS);
+    await page.setContent(html, { waitUntil: 'load', timeout: RENDER_TIMEOUT_MS });
+    await page.waitForFunction(() => document.body.dataset.ready === '1', { timeout: RENDER_TIMEOUT_MS });
+
+    const pdf = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+
+    const meta = (paper && paper.meta) || {};
+    return { pdf: Buffer.from(pdf), code: (meta.code || 'paper') + '-MS' };
+  } finally {
+    await browser.close();
+  }
+}
+
+/** RFC 5987 檔名（支援中文/空格） */function contentDisposition(name, inline) {
   const ascii = name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
   const utf8 = encodeURIComponent(name);
   return `${inline ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${utf8}`;
