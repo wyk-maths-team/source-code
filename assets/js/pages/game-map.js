@@ -132,15 +132,16 @@
       }, g).textContent = num;
     }
 
-    // 三星
-    var stars = starCount((node.problems || []).length);
-    if (stars) {
+    // 三星：固定 3 个槽位，按已得星数点亮
+    if (node.type === 'problem') {
       var sg = el('g', { transform: 'translate(0,-58)' }, g);
       var span = 17;
-      for (var i = 0; i < stars; i++) {
-        var cx = (i - (stars - 1) / 2) * span;
+      for (var i = 0; i < 3; i++) {
+        var cx = (i - 1) * span;
         var on = i < info.earned;
         el('path', {
+          class: 'st-star',
+          'data-on': on ? '1' : '0',
           transform: 'translate(' + cx + ',0) scale(.62)',
           d: 'M0,-9 L2.6,-2.8 9,-2.2 4.2,1.9 5.6,8.2 0,4.8 -5.6,8.2 -4.2,1.9 -9,-2.2 -2.6,-2.8 Z',
           fill: on ? '#fbbf24' : '#2a3142',
@@ -503,6 +504,7 @@
         var statement = p.statement || p.content || '';
         body.innerHTML = statement || '<p class="st-modal-msg is-bad">Statement unavailable.</p>';
         renderMath(document.querySelector('.st-modal-card') || body);
+        applyChainGate(pid);
       })
       .catch(function () { body.innerHTML = '<p class="st-modal-msg is-bad">Failed to load.</p>'; });
   }
@@ -599,8 +601,89 @@
     }, 320);
   }
 
+  // ── 链式题（MO{年}FI{序}）：1-2-3-4 一段、5-6-7-8 一段，段内后题依赖前题 ──
+  var chainState = {};
+
+  function chainCacheKey(pid) { return 'st_prev_ans:' + pid; }
+
+  function setSubmitEnabled(on) {
+    var btn = document.getElementById('stSubmit');
+    if (btn) { btn.disabled = !on; btn.classList.toggle('is-locked', !on); }
+    var input = document.getElementById('stAnswer');
+    var steps = document.getElementById('stStepsBox');
+    if (input) input.disabled = !on;
+    if (steps) steps.disabled = !on;
+  }
+
+  function clearChainNotes() {
+    var bodyEl = document.getElementById('stModalBody');
+    if (!bodyEl) return;
+    bodyEl.querySelectorAll('.st-chain-answer, .st-chain-note').forEach(function (n) { n.remove(); });
+  }
+
+  function setChainNote(text, cls) {
+    var bodyEl = document.getElementById('stModalBody');
+    if (!bodyEl) return null;
+    var p = document.createElement('p');
+    p.className = cls;
+    p.textContent = text;
+    bodyEl.appendChild(p);
+    renderMath(p);
+    return p;
+  }
+
+  // localStorage 只用于「立刻显示」，是否解锁一律以服务端 userstats 为准
+  function applyChainGate(pid) {
+    chainState[pid] = { locked: false };
+    clearChainNotes();
+    setSubmitEnabled(true);
+
+    var cached = '';
+    try { cached = localStorage.getItem(chainCacheKey(pid)) || ''; } catch (e) {}
+    if (cached) setChainNote('The previous answer: ' + cached + ', you may use it as a reference in this question', 'st-chain-answer is-hint');
+
+    var tk = '';
+    try { tk = localStorage.getItem('auth_token') || ''; } catch (e) {}
+    if (!tk) return;
+
+    fetch('/api/chain-prev?id=' + encodeURIComponent(pid), {
+      headers: { Authorization: 'Bearer ' + tk },
+      credentials: 'include',
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || d.success !== true || !d.hasPrev) return;
+
+        if (!d.solved) {
+          chainState[pid].locked = true;
+          try { localStorage.removeItem(chainCacheKey(pid)); } catch (e) {}
+          clearChainNotes();
+          setChainNote('Locked — this question continues from ' + d.prevId + '. Finish that part first.', 'st-chain-note');
+          var msg = document.getElementById('stModalMsg');
+          if (msg) { msg.textContent = 'Solve ' + d.prevId + ' first.'; msg.className = 'st-modal-msg is-bad'; }
+          setSubmitEnabled(false);
+          return;
+        }
+
+        if (d.answer != null && String(d.answer) !== '') {
+          try { localStorage.setItem(chainCacheKey(pid), String(d.answer)); } catch (e) {}
+          clearChainNotes();
+          setChainNote('The previous answer: ' + d.answer + ', you may use it as a reference in this question', 'st-chain-answer');
+        } else {
+          clearChainNotes();
+        }
+      })
+      .catch(function () { /* 接口不可用时放行，服务端 /api/submit 仍会拦 */ });
+  }
+
   function submitAnswer() {
     if (!currentPid) return;
+    var cs = chainState[currentPid];
+    if (cs && cs.locked) {
+      var lm = document.getElementById('stModalMsg');
+      if (lm) { lm.textContent = 'Locked: finish the previous part first.'; lm.className = 'st-modal-msg is-bad'; }
+      return;
+    }
     var stepsBox = document.getElementById('stStepsBox');
     if (currentMode === 'steps') {
       var stepsText = (stepsBox && stepsBox.value || '').trim();
