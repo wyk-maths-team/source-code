@@ -417,12 +417,12 @@
     discNode = node;
     var disc = document.getElementById('stDisc');
     if (!disc) return;
-    document.getElementById('stMap').hidden = true;
     disc.hidden = false;
     document.getElementById('stDiscName').textContent = 'Stone ' + (node.title || '');
     var list = node.problems || [];
     var done = list.filter(isCleared).length;
     document.getElementById('stDiscSub').textContent = done + ' / ' + list.length + ' cleared';
+    disc.classList.toggle('is-complete', list.length > 0 && done === list.length);
     drawDisc(list);
   }
 
@@ -437,7 +437,7 @@
 
     el('circle', { cx: 0, cy: 0, r: 210, class: 'st-disc-ring2' }, svg);
     el('circle', { cx: 0, cy: 0, r: 170, class: 'st-star-river' }, svg);
-    el('circle', { cx: 0, cy: 0, r: 96, fill: 'rgba(10,14,26,.9)', stroke: 'rgba(126,148,214,.25)' }, svg);
+    el('circle', { cx: 0, cy: 0, r: 96, class: 'st-disc-inner', fill: 'rgba(10,14,26,.9)', stroke: 'rgba(126,148,214,.25)' }, svg);
 
     var n = list.length || 1;
     list.forEach(function (pid, i) {
@@ -549,7 +549,6 @@
   var discBack = document.getElementById('stDiscBack');
   if (discBack) discBack.addEventListener('click', function () {
     document.getElementById('stDisc').hidden = true;
-    document.getElementById('stMap').hidden = false;
     render();
   });
 

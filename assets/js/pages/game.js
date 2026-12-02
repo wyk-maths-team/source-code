@@ -59,6 +59,21 @@
   try { token = localStorage.getItem('auth_token') || ''; } catch (e) {}
   var claim = token ? decodeJwt(token) : null;
   var me = claim && claim.username ? claim.username : '';
+
+  // 站内登录态：auth.js 的 getCurrentUser() 是 topbar 用的同一个来源
+  try {
+    if (typeof window.getCurrentUser === 'function') {
+      var cu = window.getCurrentUser();
+      if (cu && (cu.username || cu.name)) {
+        me = cu.username || cu.name;
+        claim = claim || {};
+        claim.username = me;
+        claim.displayName = cu.displayName || cu.name || me;
+        claim.pfp = cu.pfp || cu.avatar || '';
+        if (cu.token) token = token || cu.token;
+      }
+    }
+  } catch (e) {}
   window.STProfile = null;
 
   if (me) {
