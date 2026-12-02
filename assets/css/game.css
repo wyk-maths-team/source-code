@@ -941,3 +941,12 @@ body.st-body {
   background: var(--sg-ha);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--sg-ha) 70%, transparent), 0 4px 14px -6px var(--sg-ha);
 }
+
+/* 图标：内联 SVG，跟随 currentColor 与字号 */
+.st-game .st-ico {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  display: block;
+  color: currentColor;
+}
