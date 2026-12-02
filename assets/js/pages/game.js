@@ -12,94 +12,73 @@
     return el.getAttribute('aria-selected') === 'true';
   }));
 
-  // ── user ────────────────────────────────────────────
-  function readName() {
+  // ── user profile ────────────────────────────────────
+  function decodeJwt(token) {
     try {
-      if (typeof window.getCurrentUserName === 'function') {
-        var n = window.getCurrentUserName();
-        if (n) return n;
-      }
-      var keys = ['username', 'userName', 'name', 'displayName'];
-      for (var i = 0; i < keys.length; i++) {
-        var v = localStorage.getItem(keys[i]);
-        if (v && v.length < 64) return v;
-      }
-      var raw = localStorage.getItem('user') || localStorage.getItem('currentUser');
-      if (raw) {
-        var o = JSON.parse(raw);
-        if (o && (o.name || o.username)) return o.name || o.username;
-      }
-    } catch (e) { /* fall through */ }
-    return 'Guest';
+      var part = token.split('.')[1];
+      if (!part) return null;
+      var b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      var pad = b64 + '===='.slice(b64.length % 4);
+      var json = decodeURIComponent(Array.prototype.map.call(atob(pad), function (c) {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(json);
+    } catch (e) { return null; }
   }
 
-  var name = readName();
   var nameEl = document.getElementById('stName');
   var fbEl = document.getElementById('stAvatarFb');
   var imgEl = document.getElementById('stAvatar');
-  if (nameEl) nameEl.textContent = name;
-  if (fbEl) fbEl.textContent = (name || '?').trim().charAt(0).toUpperCase();
 
-  var avatarSrc = '';
-  try { avatarSrc = localStorage.getItem('avatarUrl') || localStorage.getItem('pfp') || ''; } catch (e) {}
-  if (avatarSrc && imgEl && fbEl) {
-    imgEl.onload = function () { imgEl.hidden = false; fbEl.hidden = true; };
-    imgEl.onerror = function () { imgEl.hidden = true; fbEl.hidden = false; };
-    imgEl.src = avatarSrc;
-  }
-
-  // ── stats ───────────────────────────────────────────
-  function dig(obj, path) {
-    return path.split('.').reduce(function (o, k) {
-      return (o && typeof o === 'object') ? o[k] : undefined;
-    }, obj);
-  }
-  function firstNumber(obj, paths) {
-    for (var i = 0; i < paths.length; i++) {
-      var v = dig(obj, paths[i]);
-      if (typeof v === 'number' && isFinite(v)) return v;
+  function setAvatar(url, label) {
+    if (url && imgEl && fbEl) {
+      imgEl.onload = function () { imgEl.hidden = false; fbEl.hidden = true; };
+      imgEl.onerror = function () { imgEl.hidden = true; fbEl.hidden = false; };
+      imgEl.src = url;
+    } else if (fbEl) {
+      fbEl.textContent = (label || '?').trim().charAt(0).toUpperCase();
     }
-    return null;
   }
-  function setStat(id, value) {
+
+  function setChip(id, value) {
     var el = document.getElementById(id);
-    if (el && value !== null) el.textContent = String(value);
+    if (!el) return;
+    if (value === null || value === undefined || value === '' || (typeof value === 'number' && !isFinite(value))) return;
+    el.textContent = String(value);
   }
-  if (name !== 'Guest' && typeof fetch === 'function') {
-    fetch('/api/users?action=stats', { credentials: 'include' })
+
+  function renderProfile(p) {
+    var label = p.displayName || p.username || 'Guest';
+    if (nameEl) { nameEl.textContent = label; nameEl.title = p.username || ''; }
+    setAvatar(p.pfp, label);
+    setChip('stSolved', typeof p.totalPassed === 'number' ? p.totalPassed : null);
+    setChip('stRating', typeof p.rating === 'number' ? Math.round(p.rating) : null);
+  }
+
+  var token = '';
+  try { token = localStorage.getItem('auth_token') || ''; } catch (e) {}
+  var claim = token ? decodeJwt(token) : null;
+  var me = claim && claim.username ? claim.username : '';
+  window.STProfile = null;
+
+  if (me) {
+    fetch('/api/users?action=profile&username=' + encodeURIComponent(me), {
+      headers: { Authorization: 'Bearer ' + token },
+      credentials: 'include',
+    })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data) return;
-        setStat('stSolved', firstNumber(data, ['solved', 'stats.solved', 'user.solved', 'data.solved', 'counts.solved']));
-        setStat('stRating', firstNumber(data, ['rating', 'stats.rating', 'user.rating', 'data.rating']));
-        setStat('stRank', firstNumber(data, ['rank', 'stats.rank', 'user.rank', 'data.rank']));
+      .then(function (p) {
+        if (!p || !p.success) { setAvatar('', me); if (fbEl) fbEl.textContent = me.charAt(0).toUpperCase(); return; }
+        window.STProfile = p;
+        renderProfile(p);
+        if (window.STMap && window.STMap.onProfile) window.STMap.onProfile(p);
       })
-      .catch(function () {});
+      .catch(function () { setAvatar('', me); });
+  } else {
+    if (nameEl) nameEl.textContent = 'Guest';
+    setAvatar('', 'G');
   }
 
-  // ── 3D tilt + glare ─────────────────────────────────
-  var MAX_TILT = 9;
-  portals.forEach(function (el) {
-    if (reduce) return;
-    if (el.classList.contains('st-locked')) return;
-
-    el.addEventListener('pointermove', function (ev) {
-      var r = el.getBoundingClientRect();
-      var px = (ev.clientX - r.left) / r.width;
-      var py = (ev.clientY - r.top) / r.height;
-      el.style.setProperty('--ry', ((px - 0.5) * 2 * MAX_TILT).toFixed(2) + 'deg');
-      el.style.setProperty('--rx', ((0.5 - py) * 2 * MAX_TILT).toFixed(2) + 'deg');
-      el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-      el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-    });
-
-    el.addEventListener('pointerleave', function () {
-      el.style.setProperty('--ry', '0deg');
-      el.style.setProperty('--rx', '0deg');
-      el.style.setProperty('--mx', '50%');
-      el.style.setProperty('--my', '50%');
-    });
-  });
 
   // ── selection / navigation ──────────────────────────
   function selectable() {
