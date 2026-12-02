@@ -319,6 +319,10 @@
   ],
   "rewrites": [
     {
+      "source": "/game",
+      "destination": "/game.html"
+    },
+    {
       "source": "/admin/classification",
       "destination": "/admin/classification.html"
     },
