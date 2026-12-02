@@ -82,6 +82,10 @@
     '      <button id="gpGoCached" class="gp-btn gp-btn-ghost"><i class="fas fa-database"></i> Try cache first</button>',
     '    </div>',
     '    <div id="gpStatus" class="gp-status"></div>',
+    '    <div id="gpProg" class="gp-prog" style="display:none">',
+    '      <div class="gp-prog-bar" id="gpProgBar"></div>',
+    '      <div class="gp-prog-text" id="gpProgText"></div>',
+    '    </div>',
     '    <div class="gp-think-wrap" style="display:none">',
     '      <div class="gp-think-head"><i class="fas fa-brain"></i> Reasoning stream</div>',
     '      <pre id="gpThink" class="gp-think"></pre>',
@@ -178,15 +182,39 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
 
-  async function streamGenerate(body, onEvent) {
-    var res = await fetch('/api/gen-paper?stream=1', {
+  // ── 進度條 ──
+  function setProgress(pct, text) {
+    var wrap = document.getElementById('gpProg');
+    var bar = document.getElementById('gpProgBar');
+    var t = document.getElementById('gpProgText');
+    if (!wrap) return;
+    if (pct == null) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if (t) t.textContent = text || (pct + '%');
+  }
+
+  // ── 後台任務：先建任務拿 jobId，再訂閱進度 ──
+  // 生成要幾分鐘，一次性 POST 會被平台/代理掐斷，所以拆成 建立 + 訂閱 兩段。
+  async function startJob(body) {
+    var res = await fetch('/api/gen-paper', {
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
-      body: JSON.stringify(body),
+      body: JSON.stringify(Object.assign({}, body, { background: true })),
+    });
+    var j = await res.json().catch(function () { return {}; });
+    if (!res.ok || !j.jobId) throw new Error(j.message || ('failed to start (' + res.status + ')'));
+    return j.jobId;
+  }
+
+  async function subscribeJob(jobId, onEvent) {
+    var res = await fetch('/api/gen-paper?job=' + encodeURIComponent(jobId), {
+      method: 'GET',
+      headers: Object.assign({ Accept: 'text/event-stream' }, authHeaders()),
     });
     if (!res.ok || !res.body) {
       var j = await res.json().catch(function () { return {}; });
-      throw new Error(j.message || ('generation failed (' + res.status + ')'));
+      throw new Error(j.message || ('subscribe failed (' + res.status + ')'));
     }
     var reader = res.body.getReader();
     var dec = new TextDecoder();
@@ -199,6 +227,7 @@
       var idx;
       while ((idx = buf.indexOf('\n\n')) >= 0) {
         var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        if (raw.charAt(0) === ':') continue;              // 心跳註解
         var line = raw.split('\n').find(function (l) { return l.indexOf('data:') === 0; });
         if (!line) continue;
         var payload = line.slice(5).trim();
@@ -240,16 +269,33 @@
         setStatus('<i class="fas fa-check"></i> Done — the PDF should be in your downloads.', 'ok');
         return;
       }
-      var r = await streamGenerate(body, function (evt) {
-        if (evt.type === 'reasoning') {
-          thinkPush(evt.text);
+      // 兩段式：建立後台任務 → 訂閱進度
+      var jobId = await startJob(body);
+      setProgress(0, 'queued — waiting for the first batch');
+      var r = await subscribeJob(jobId, function (evt) {
+        if (evt.type === 'reasoning') { thinkPush(evt.text || ''); return; }
+        if (evt.type === 'trimmed') return;
+        if (evt.type === 'progress') {
+          if (evt.stage === 'plan') {
+            setProgress(0, 'planned ' + evt.total + ' questions in ' + evt.batches + ' batches');
+          } else if (evt.stage === 'batch') {
+            setProgress(evt.pc, 'batch ' + evt.done + '/' + evt.batches + ' — Q' + evt.items);
+            setStatus('<i class="fas fa-spinner fa-spin"></i> Generating — batch '
+              + esc(evt.done) + '/' + esc(evt.batches) + ' done (' + esc(evt.pc) + '%)');
+          } else if (evt.stage === 'repair') {
+            setStatus('<i class="fas fa-wrench"></i> Repairing Q' + esc(evt.items) + '…');
+          } else if (evt.stage === 'saving') {
+            setProgress(100, 'saving…');
+          }
         } else if (evt.type === 'cached') {
+          setProgress(100, 'cache hit');
           setStatus('<i class="fas fa-database"></i> Cache hit — nothing was spent.');
         } else if (evt.type === 'error') {
           throw new Error(evt.message || 'generation failed');
         }
       });
-      if (!r) throw new Error('stream ended without a result');
+      if (!r) throw new Error('subscription ended without a result');
+      setProgress(100, 'done');
       thinkFlush();
       if (thinkBox) thinkBox.parentNode.style.display = 'none';
       var qn = (r.paper && r.paper.questions && r.paper.questions.length) || 0;
