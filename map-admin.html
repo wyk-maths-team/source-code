@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='cb1ff1ec';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='ac5f0a4e';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -188,9 +188,34 @@ function rowActions(host, stele) {
   const wrap = document.createElement('div'); wrap.className = 'act';
   const edit = document.createElement('button'); edit.className = 'btn'; edit.textContent = 'EDIT';
   edit.onclick = () => openForm(stele);
+  const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕';
+  del.title = 'delete ' + stele.id;
+  del.onclick = async () => {
+    if (BUSY.has('del:' + stele.id)) return;
+    if (!confirm('Delete stele ' + stele.id + '?')) return;
+    BUSY.add('del:' + stele.id);
+    try {
+      const r = await api('delete', 'DELETE', { id: stele.id });
+      if (r.ok) {
+        S.steles = S.steles.filter(x => x.id !== stele.id);
+        S.links = S.links.filter(l => l.a !== stele.id && l.b !== stele.id);
+        if (editId === stele.id) { editId = null; document.getElementById('formVeil').classList.remove('on'); }
+        draw();
+      }
+      toast(r.ok ? 'DELETED ' + stele.id : (r.data.error || 'DELETE FAILED'));
+    } finally { BUSY.delete('del:' + stele.id); }
+  };
   wrap.appendChild(edit);
+  wrap.appendChild(del);
   host.appendChild(wrap);
 }
+function adminCleared(n) { return (n.solved || 0) >= 1; }
+function adminLocked(n) {
+  const preds = S.links.filter(l => l.b === n.id).map(l => l.a);
+  if (!preds.length) return false;
+  return !preds.every(pid => { const q = S.steles.filter(s => s.id === pid)[0]; return q ? adminCleared(q) : false; });
+}
+
 function renderLinks() {
   const host = document.getElementById('listLinks');
   if (!host) return;
@@ -220,7 +245,8 @@ function renderLists() {
   const lp = document.getElementById('listPlaced'); lp.innerHTML = '';
   placed().slice().sort((a,b) => a.x-b.x || a.y-b.y).forEach(n => {
     const d = document.createElement('div'); d.className = 'item';
-    d.innerHTML = '<b>' + n.id + '</b><small>(' + n.x + ',' + n.y + ')</small><small>' + (n.problems||[]).length + 'p</small>';
+    d.innerHTML = '<b>' + n.id + '</b><small>(' + n.x + ',' + n.y + ')</small><small>' + (n.problems||[]).length + 'p</small>' +
+      (adminLocked(n) ? '<small style="color:#ff9db0">LOCKED</small>' : '');
     rowActions(d, n); lp.appendChild(d);
   });
   document.getElementById('cntPlaced').textContent = placed().length;

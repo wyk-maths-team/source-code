@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='cb1ff1ec';</script><meta charset="utf-8">
+<script>window.__BUILD_V='ac5f0a4e';</script><meta charset="utf-8">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
@@ -152,6 +152,19 @@ cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
 var g = G.makeCtx(cv, PX);
 function placed() { return S.steles.filter(function (s) { return s.x !== null && s.x !== undefined; }); }
 function chapterOfX(x) { return Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1)); }
+function hasMark(n) { return (n.solved || 0) >= 1; }
+function predecessors(id) {
+  return S.links.filter(function (l) { return l.b === id; }).map(function (l) { return l.a; });
+}
+function isUnlocked(n) {
+  var preds = predecessors(n.id);
+  if (!preds.length) return true;
+  return preds.every(function (pid) {
+    var q = S.steles.filter(function (s) { return s.id === pid; })[0];
+    return q ? hasMark(q) : false;
+  });
+}
+
 function chapterCfg(n) {
   var c = S.config.filter(function (v) { return v.chapter === n; })[0] || {};
   var steps = (Array.isArray(c.steps) && c.steps.length) ? c.steps : [3, 3, 3, 3, 3, 3];
@@ -227,7 +240,7 @@ function draw() {
     if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
   });
   placed().forEach(function (n) {
-    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0 });
+    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0, locked: !isUnlocked(n) });
   });
 }
 
@@ -241,7 +254,8 @@ function hotspots() {
     d.style.top = (n.y * G.T - 2) * PX + 'px';
     d.style.width = 16 * PX + 'px';
     d.style.height = 20 * PX + 'px';
-    d.onclick = function () { openStele(n); };
+    if (isUnlocked(n)) d.onclick = function () { openStele(n); };
+    else { d.style.cursor = 'not-allowed'; d.onclick = function () { toast('LOCKED · CLEAR PREVIOUS STELE'); }; }
     host.appendChild(d);
   });
 }
@@ -369,6 +383,7 @@ function drawBig(n) {
 }
 
 function openStele(n) {
+  if (!isUnlocked(n)) { toast('LOCKED · CLEAR PREVIOUS STELE'); return; }
   current = n;
   document.getElementById('steleVeil').classList.add('on');
   document.getElementById('dTitle').textContent = 'STELE ' + n.id;
