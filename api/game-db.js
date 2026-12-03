@@ -127,6 +127,22 @@ async function handler(req,res){
     await steles.updateOne({id},{$set:{x:null,y:null,updatedAt:Date.now()}});
     return json(200,{ok:true});
   }
+  if(req.method==='POST'&&action==='move'){
+    if(!needAdmin()) return;
+    const id=cleanId(body.id),tx=Number(body.x),ty=Number(body.y);
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)) return json(400,{ok:false,error:'BAD COORDS'});
+    const doc=await steles.findOne({id});
+    if(!doc) return json(404,{ok:false,error:'NOT FOUND'});
+    if(doc.x===null||doc.x===undefined) return json(400,{ok:false,error:'NOT PLACED'});
+    const others=await steles.find({x:{$ne:null},id:{$ne:id}},{projection:{_id:0}}).toArray();
+    if(others.some(p=>p.x===tx&&p.y===ty)) return json(409,{ok:false,error:'TILE OCCUPIED'});
+    const d=others.map(p=>manhattan(p,{x:tx,y:ty}));
+    if(d.some(v=>v<3)) return json(400,{ok:false,error:'TOO CLOSE — MIN 3 (MANHATTAN)'});
+    if(d.length&&!d.some(v=>v<=8)) return json(400,{ok:false,error:'TOO FAR — MAX 8 (MANHATTAN)'});
+    await steles.updateOne({id},{$set:{x:tx,y:ty,updatedAt:Date.now()}});
+    return json(200,{ok:true});
+  }
+
   if(req.method==='PUT'&&action==='starts'){
     if(!needAdmin()) return;
     const pts=(Array.isArray(body.points)?body.points:[]).map(p=>({x:Number(p.x),y:Number(p.y)}))

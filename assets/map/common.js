@@ -128,12 +128,13 @@ window.GP = (function () {
   function scratches(g, x, y, on) {
     for (let i=0;i<3;i++) {
       const sx = x + i*4;
-      rect(g, sx-1, y-1, 5, 6, '#0b1018');
-      rect(g, sx, y, 3, 4, '#111826');
-      if (i < on) { rect(g, sx, y, 3, 4, P.gold); rect(g, sx, y, 1, 4, P.goldL); }
-      else { rect(g, sx, y, 3, 4, '#1b2434'); rect(g, sx, y, 1, 4, '#2c3648'); }
+      rect(g, sx-1, y-1, 5, 4, '#0b1018');
+      rect(g, sx, y, 3, 2, '#111826');
+      if (i < on) { rect(g, sx, y, 3, 2, P.gold); rect(g, sx, y, 1, 2, P.goldL); }
+      else { rect(g, sx, y, 3, 2, '#1b2434'); rect(g, sx, y, 1, 2, '#2c3648'); }
     }
   }
+
 
   const FONT = {
     '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],
@@ -152,31 +153,56 @@ window.GP = (function () {
   }
 
   function stele(g, n) {
-    const x = n.x*T - 2, y = n.y*T - 2;
+    // 水平居中：底座 16px 正好铺满一格，主体 14px 左右各留 1px
+    const x = n.x * T, y = n.y * T - 2;
     const mk = marks(n.solved||0, (n.problems||[]).length);
-    const perfect = mk === 3;
-    rect(g, x-2, y+18, 20, 2, 'rgba(0,0,0,.42)');
-    rect(g, x, y+15, 16, 4, perfect ? P.goldD : P.steel);
-    rect(g, x, y+15, 16, 1, perfect ? P.gold : P.steelHi);
-    rect(g, x+1, y+4, 14, 11, perfect ? '#4a5468' : P.stone);
-    rect(g, x+1, y+4, 14, 1, perfect ? P.gold : P.stoneHi);
+    const perfect = mk === 3, locked = !!n.locked;
+
+    const steel   = locked ? '#333b49' : (perfect ? P.goldD : P.steel);
+    const steelHi = locked ? '#4a5464' : (perfect ? P.gold  : P.steelHi);
+    const stone   = locked ? '#39414f' : (perfect ? '#4a5468' : P.stone);
+    const stoneHi = locked ? '#525c6e' : (perfect ? P.gold  : P.stoneHi);
+    const plate   = locked ? '#202836' : P.stoneDk;
+
+    rect(g, x, y+18, 16, 2, 'rgba(0,0,0,.42)');
+    rect(g, x, y+15, 16, 4, steel);
+    rect(g, x, y+15, 16, 1, steelHi);
+    rect(g, x+1, y+4, 14, 11, stone);
+    rect(g, x+1, y+4, 14, 1, stoneHi);
     rect(g, x+14, y+4, 1, 11, '#2a3140');
-    rect(g, x+2, y+3, 12, 1, '#4b5468');
-    rect(g, x+3, y+5, 10, 4, P.stoneDk);
+    rect(g, x+2, y+3, 12, 1, locked ? '#3f4756' : '#4b5468');
+    rect(g, x+3, y+5, 10, 4, plate);
+
     const lbl = String(n.label).slice(0, 2);
-    glyph(g, lbl, x + 4 + (2 - lbl.length) * 2, y + 6, P.paper);
-    scratches(g, x+2, y+10, mk);
-    if (n.locked) {
-      rect(g, x, y+2, 16, 18, 'rgba(4,8,14,.55)');
-      rect(g, x+6, y+7, 4, 3, '#8b95a8');
-      rect(g, x+5, y+6, 6, 1, '#aab4c6');
-      rect(g, x+6, y+10, 4, 3, '#8b95a8');
-    }
-    if (perfect) {
+    glyph(g, lbl, x + 4 + (2 - lbl.length) * 2, y + 6, locked ? '#8792a6' : P.paper);
+    scratches(g, x+2, y+12, locked ? 0 : mk);
+
+    if (perfect && !locked) {
       rect(g, x+1, y+2, 14, 1, P.gold); rect(g, x+1, y+3, 14, 1, P.goldD);
       rect(g, x+1, y+4, 1, 11, P.gold); rect(g, x+14, y+4, 1, 11, P.gold);
     }
+
+    if (locked) {
+      // 暗化 + 斜纹
+      rect(g, x, y+2, 16, 18, 'rgba(6,10,18,.5)');
+      for (let i = 0; i < 5; i++) rect(g, x + i*4, y+17 - i*3, 3, 1, 'rgba(140,152,172,.22)');
+      // 明显的大锁：挂在石碑上方
+      const lx = x + 3, ly = y - 8;
+      rect(g, lx+2, ly, 6, 1, '#8e99ad');
+      rect(g, lx+1, ly+1, 1, 3, '#8e99ad'); rect(g, lx+8, ly+1, 1, 3, '#8e99ad');
+      rect(g, lx, ly+4, 10, 7, '#c9a227');
+      rect(g, lx, ly+4, 10, 1, '#ffd45e');
+      rect(g, lx, ly+10, 10, 1, '#8a6f18');
+      rect(g, lx+4, ly+6, 2, 3, '#3a2c05');
+      rect(g, lx+4, ly+9, 2, 1, '#3a2c05');
+      // 格子四角标记，强调“这个格子被锁住”
+      rect(g, x-1, y+1, 3, 1, '#c9a227'); rect(g, x-1, y+1, 1, 3, '#c9a227');
+      rect(g, x+14, y+1, 3, 1, '#c9a227'); rect(g, x+16, y+1, 1, 3, '#c9a227');
+      rect(g, x-1, y+17, 3, 1, '#c9a227'); rect(g, x-1, y+15, 1, 3, '#c9a227');
+      rect(g, x+14, y+17, 3, 1, '#c9a227'); rect(g, x+16, y+15, 1, 3, '#c9a227');
+    }
   }
+
 
   function tree(g, theme, x, y, variant) {
     const th = THEMES[theme], t = th.tree, tr = th.trunk;
