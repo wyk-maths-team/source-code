@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='ac5f0a4e';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='e5c4d18e';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -56,6 +56,7 @@ canvas{display:block;image-rendering:pixelated}
   <button class="btn" id="mCreate">CREATE</button>
   <button class="btn" id="mPost">POST</button>
   <button class="btn" id="mLink">LINK</button>
+  <button class="btn" id="mDrag">DRAG</button>
   <button class="btn" id="mStarts">STARTS</button>
   <button class="btn" id="mReload">RELOAD</button>
   <span class="spacer"></span><span class="hint" id="hint">CREATE opens a registration form</span>
@@ -117,7 +118,9 @@ let S = { steles: [], starts: [], links: [] };
 const BUSY = new Set();
 function busy(key) { if (BUSY.has(key)) return true; BUSY.add(key); return false; }
 function unbusy(key) { BUSY.delete(key); }
-let mode = 'create', linkFrom = null, pickCell = null, pickId = null, editId = null;
+let mode = 'create';
+let drag = null;   // { id, x0, y0, pos }
+let linkFrom = null, pickCell = null, pickId = null, editId = null;
 
 const md = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const placed = () => S.steles.filter(s => s.x !== null && s.x !== undefined);
@@ -153,7 +156,7 @@ function showGate(text, href) {
 
 async function refresh() {
   const r = await api('state');
-  if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [] };
+  if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [], config: r.data.config || [] };
   draw();
 }
 
@@ -165,7 +168,10 @@ function draw() {
 
   S.links.forEach(l => {
     const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
-    if (A && B) G.pave(g, G.chapterOf(Math.min(A.x, B.x)).road, A, B);
+    if (A && B) {
+      const pa = posOf(A), pb = posOf(B);
+      G.pave(g, G.chapterOf(Math.min(pa.x, pb.x)).road, pa, pb);
+    }
   });
 
   S.starts.forEach(p => {
@@ -176,7 +182,7 @@ function draw() {
     }
   });
 
-  placed().forEach(n => G.stele(g, { x:n.x, y:n.y, label:n.id, problems:n.problems, solved:n.solved||0 }));
+  placed().forEach(n => { const p = posOf(n); G.stele(g, { x:p.x, y:p.y, label:n.id, problems:n.problems, solved:n.solved||0 }); });
   if (linkFrom) {
     const n = placed().find(v => v.id === linkFrom);
     if (n) { g.strokeStyle = '#ffd43b'; g.lineWidth = PX; g.strokeRect((n.x*G.T-4)*PX, (n.y*G.T-14)*PX, 24*PX, 36*PX); }
@@ -378,13 +384,57 @@ document.getElementById('pApply').onclick = async () => {
 };
 
 // ── 地图点击 ──
+function posOf(n) {
+  if (drag && drag.id === n.id && drag.pos) return { x: drag.pos.x, y: drag.pos.y };
+  return { x: n.x, y: n.y };
+}
+
 function tile(e) {
   const r = cv.getBoundingClientRect();
   return { x: Math.floor((e.clientX - r.left) / (G.T*PX)), y: Math.floor((e.clientY - r.top) / (G.T*PX)) };
 }
 const steleAt = (x, y) => placed().find(n => n.x === x && n.y === y);
 
+cv.addEventListener('mousedown', e => {
+  if (mode !== 'drag') return;
+  const { x, y } = tile(e), hit = steleAt(x, y);
+  if (!hit) return;
+  drag = { id: hit.id, x0: hit.x, y0: hit.y, pos: { x: hit.x, y: hit.y } };
+  cv.style.cursor = 'grabbing';
+  draw();
+});
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const { x, y } = tile(e);
+  if (x < 0 || y < 0 || x >= G.COLS || y >= G.ROWS) return;
+  drag.pos = { x, y };
+  draw();
+});
+window.addEventListener('mouseup', async () => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  cv.style.cursor = mode === 'drag' ? 'grab' : 'default';
+  if (d.pos.x === d.x0 && d.pos.y === d.y0) { draw(); return; }
+  if (!BUSY.has('move')) {
+    BUSY.add('move');
+    try {
+      const r = await api('move', 'POST', { id: d.id, x: d.pos.x, y: d.pos.y });
+      if (r.ok) {
+        const one = S.steles.find(n => n.id === d.id);
+        if (one) { one.x = d.pos.x; one.y = d.pos.y; }
+        toast('MOVED ' + d.id + ' → (' + d.pos.x + ',' + d.pos.y + ')');
+      } else {
+        toast(r.data.error || 'MOVE FAILED');
+      }
+    } finally { BUSY.delete('move'); }
+  }
+  draw();
+});
+
 cv.addEventListener('click', async e => {
+  if (mode === 'drag') return;
+  if (mode === 'starts') { onStartsClick(e); return; }
   if (busy('map')) return;
   try { await onMapClick(e); } finally { unbusy('map'); }
 });
@@ -392,13 +442,7 @@ cv.addEventListener('click', async e => {
 async function onMapClick(e) {
   const { x, y } = tile(e), hit = steleAt(x, y);
 
-  if (mode === 'starts') {
-    if (x < 0 || y < 0 || x >= G.COLS || y >= G.ROWS) return toast('OUT OF BOUNDS');
-    if (hit) return toast('OCCUPIED BY ' + hit.id);
-    const idx = S.starts.findIndex(p => p.x === x && p.y === y);
-    const next = idx >= 0 ? S.starts.filter((_, i) => i !== idx) : S.starts.concat([{ x, y }]);
-    return saveStarts(next);
-  }
+
 
   if (mode === 'link') {
     if (!hit) return toast('PICK A PLACED STELE');
@@ -428,26 +472,53 @@ async function onMapClick(e) {
   toast('USE POST TO PLACE, CREATE TO REGISTER');
 }
 
-async function saveStarts(points) {
+let startsTimer = null, startsSeq = 0;
+
+function onStartsClick(e) {
+  const { x, y } = tile(e), hit = steleAt(x, y);
+  if (x < 0 || y < 0 || x >= G.COLS || y >= G.ROWS) return toast('OUT OF BOUNDS');
+  if (hit) return toast('OCCUPIED BY ' + hit.id);
+  // 本地先生效：连点也不会丢
+  const idx = S.starts.findIndex(p => p.x === x && p.y === y);
+  S.starts = idx >= 0 ? S.starts.filter((_, i) => i !== idx) : S.starts.concat([{ x, y }]);
+  draw();
+  clearTimeout(startsTimer);
+  startsTimer = setTimeout(flushStarts, 260);
+}
+
+async function flushStarts() {
+  const seq = ++startsSeq;
+  const points = S.starts.slice();
   const r = await api('starts', 'PUT', { points });
-  if (!r.ok) return toast(r.data.error || 'START FAILED');
+  if (seq !== startsSeq) return;                  // 有更新的快照，忽略这次回包
+  if (!r.ok) { toast(r.data.error || 'START FAILED'); await refresh(); return; }
+  if (r.data.points) S.starts = r.data.points.slice();
+  draw();
+  toast('STARTS SAVED (' + S.starts.length + ')');
+}
+
+async function saveStarts(points) {   // 列表里的 ✕ 仍走这里
   S.starts = points.slice();
   draw();
-  toast('STARTS SAVED');
+  clearTimeout(startsTimer);
+  startsTimer = setTimeout(flushStarts, 60);
 }
 
 document.getElementById('mCreate').onclick = () => { mode = 'create'; linkFrom = null; sync(); openForm(null); };
 document.getElementById('mPost').onclick = () => { mode = 'post'; linkFrom = null; sync(); };
 document.getElementById('mLink').onclick = () => { mode = 'link'; linkFrom = null; sync(); };
+document.getElementById('mDrag').onclick = () => { mode = 'drag'; linkFrom = null; sync(); draw(); };
 document.getElementById('mStarts').onclick = () => { mode = 'starts'; linkFrom = null; sync(); };
 document.getElementById('mReload').onclick = () => refresh();
 function sync() {
   document.getElementById('mCreate').classList.toggle('on', mode === 'create');
   document.getElementById('mPost').classList.toggle('on', mode === 'post');
   document.getElementById('mLink').classList.toggle('on', mode === 'link');
+  document.getElementById('mDrag').classList.toggle('on', mode === 'drag');
   document.getElementById('mStarts').classList.toggle('on', mode === 'starts');
   document.getElementById('hint').textContent =
-    mode === 'create' ? 'Click a stele to edit · CREATE opens the form'
+    mode === 'drag' ? 'Drag a stele to move it · roads follow, saved on release'
+    : mode === 'create' ? 'Click a stele to edit · CREATE opens the form'
     : mode === 'post' ? 'Click an empty tile to place an unplaced stele'
     : mode === 'link' ? 'Click two steles: link, or unlink if joined (≤ 8)'
     : 'Click ground to add a start, click a start to remove';
