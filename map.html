@@ -152,7 +152,14 @@ cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
 var g = G.makeCtx(cv, PX);
 function placed() { return S.steles.filter(function (s) { return s.x !== null && s.x !== undefined; }); }
 function chapterOfX(x) { return Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1)); }
-function chapterStep(n) { var c = S.config.filter(function (v) { return v.chapter === n; })[0]; return (c && c.step) || 3; }
+function chapterCfg(n) {
+  var c = S.config.filter(function (v) { return v.chapter === n; })[0] || {};
+  var steps = (Array.isArray(c.steps) && c.steps.length) ? c.steps : [3, 3, 3, 3, 3, 3];
+  var rewards = Array.isArray(c.rewards) ? c.rewards : [];
+  var thresholds = [], acc = 0;
+  steps.forEach(function (s) { acc += s; thresholds.push(acc); });
+  return { steps: steps, rewards: rewards, thresholds: thresholds };
+}
 function chapterMarks(n) {
   return placed().filter(function (s) { return chapterOfX(s.x) === n; })
     .reduce(function (a, s) { return a + (s.solved || 0); }, 0);
@@ -244,31 +251,41 @@ function drawReward() {
   var mid = sl.scrollLeft + sl.clientWidth / 2;
   var ch = chapterOfX(Math.floor(mid / (G.T * PX)));
   var chap = G.CHAPTERS[ch - 1];
-  var step = chapterStep(ch), marks = chapterMarks(ch);
-  var maxMarks = Math.max(step * 6, marks, 12);
+  var cfg = chapterCfg(ch);
+  var ths = cfg.thresholds, rewards = cfg.rewards;
+  var last = ths[ths.length - 1] || 0;
+  var marks = chapterMarks(ch);
+  var maxMarks = Math.max(last, marks, 12);
+
   document.getElementById('rNow').innerHTML = 'CHAPTER ' + ch + '<b>' + chap.name + '</b>';
-  document.getElementById('rStep').textContent = '1 CHEST / ' + step + ' MARKS';
+  document.getElementById('rStep').textContent = 'CHESTS AT ' + ths.join(' / ');
   document.getElementById('rFill').style.width = Math.min(100, marks / maxMarks * 100) + '%';
 
   var track = document.getElementById('rTrack');
   Array.prototype.slice.call(track.querySelectorAll('.chest')).forEach(function (e) { e.remove(); });
-  for (var i = 0; i < 6; i++) {
-    (function (idx) {
-      var need = (idx + 1) * step;
-      var claimed = S.claims.some(function (c) { return c.chapter === ch && c.index === idx; });
-      var ready = !claimed && marks >= need;
-      var el = document.createElement('div');
-      el.className = 'chest ' + (claimed ? 'opened' : (ready ? 'ready' : 'locked'));
-      el.style.left = ((idx + 1) / 7 * 100) + '%';
-      var cnv = document.createElement('canvas');
-      drawChest(cnv, claimed, ready);
-      var label = document.createElement('small');
-      label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : need + ' M');
-      el.appendChild(cnv); el.appendChild(label);
-      if (ready) el.onclick = function () { claimChest(ch, idx); };
-      track.appendChild(el);
-    })(i);
-  }
+
+  ths.forEach(function (need, idx) {
+    var claimed = S.claims.some(function (c) { return c.chapter === ch && c.index === idx; });
+    var ready = !claimed && marks >= need;
+    var el = document.createElement('div');
+    el.className = 'chest ' + (claimed ? 'opened' : (ready ? 'ready' : 'locked'));
+    el.style.left = (need / maxMarks * 100) + '%';
+    el.title = 'chest ' + (idx + 1) + ' @ ' + need + ' marks' + (rewards[idx] ? ' · +' + rewards[idx] + ' TOKEN' : '');
+    var cnv = document.createElement('canvas');
+    drawChest(cnv, claimed, ready);
+    var label = document.createElement('small');
+    label.textContent = claimed ? 'OPENED' : (ready ? (rewards[idx] ? '+' + fmtTokens(rewards[idx]) : 'OPEN') : need + ' M');
+    el.appendChild(cnv); el.appendChild(label);
+    if (ready) el.onclick = function () { claimChest(ch, idx); };
+    track.appendChild(el);
+  });
+}
+
+function fmtTokens(n) {
+  n = Number(n) || 0;
+  if (n >= 1000000) return (n / 1000000).toFixed(n % 1000000 ? 1 : 0) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'K';
+  return String(n);
 }
 
 function drawChest(cnv, opened, ready) {
@@ -289,9 +306,9 @@ function claimChest(ch, idx) {
   api('claim', 'POST', { chapter: ch, index: idx }).then(function (r) {
     unbusy('claim:' + ch + ':' + idx);
     if (!r.ok) { toast(r.data.error || 'CANNOT OPEN'); return; }
-    S.claims.push({ chapter: ch, index: idx, user: (S.user && S.user.username) || '' });
+    S.claims.push({ chapter: ch, index: idx, user: (S.user && S.user.username) || '', reward: r.data.reward || 0 });
     drawReward();
-    toast('CHEST OPENED');
+    toast(r.data.reward > 0 ? 'CHEST OPENED · +' + r.data.reward + ' TOKEN' : 'CHEST OPENED');
   });
 }
 

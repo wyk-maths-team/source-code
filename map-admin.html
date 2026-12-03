@@ -72,10 +72,13 @@ canvas{display:block;image-rendering:pixelated}
       <option value="1">CH1</option><option value="2">CH2</option><option value="3">CH3</option>
       <option value="4">CH4</option><option value="5">CH5</option><option value="6">CH6</option><option value="7">CH7</option>
     </select>
-    <input id="cfgStep" class="btn" style="width:56px;text-align:center" value="3">
+    <input id="cfgSteps" class="btn" style="width:110px" placeholder="3,6,9">
+  </div>
+  <div style="display:flex;gap:4px;align-items:center;margin-bottom:6px">
+    <input id="cfgRewards" class="btn" style="flex:1" placeholder="10000,14000,19000">
     <button class="btn" id="cfgSave">SET</button>
   </div>
-  <div class="hint" id="cfgHint">1 chest per N marks</div>
+  <div class="hint" id="cfgHint">steps = 再攒多少划痕开下一个箱</div>
   <h4 style="margin-top:12px">RULES</h4>
   <div class="hint">First stele: on a start.<br>Manhattan ≥ 3, ≤ 8 from placed.<br>Links: Manhattan ≤ 8.</div>
 </div>
@@ -439,25 +442,30 @@ document.getElementById('cfgSave').onclick = async () => {
   const cfgBtn = document.getElementById('cfgSave');
   cfgBtn.disabled = true;
   try {
-  const chapter = Number(document.getElementById('cfgCh').value);
-  const step = Number(document.getElementById('cfgStep').value) || 3;
-  const r = await api('config', 'PUT', { chapter, step });
-  if (r.ok) {
-    const one = S.config.find(c => c.chapter === chapter);
-    if (one) one.step = step; else S.config.push({ chapter, step });
-  }
-  toast(r.ok ? ('CH' + chapter + ': 1 CHEST / ' + step + ' MARKS') : (r.data.error || 'CONFIG FAILED'));
-  draw();
+    const chapter = Number(document.getElementById('cfgCh').value);
+    const steps = document.getElementById('cfgSteps').value.split(/[,\s]+/).map(Number).filter(n => n > 0);
+    const rewards = document.getElementById('cfgRewards').value.split(/[,\s]+/).map(Number).filter(n => n >= 0);
+    if (!steps.length) return toast('STEPS REQUIRED');
+    if (rewards.length && rewards.length !== steps.length) return toast('REWARDS ≠ STEPS');
+    const r = await api('config', 'PUT', { chapter, steps, rewards });
+    if (r.ok) {
+      const one = S.config.filter(c => c.chapter === chapter)[0];
+      const doc = { chapter, steps, rewards, thresholds: r.data.thresholds };
+      if (one) { one.steps = steps; one.rewards = rewards; one.thresholds = r.data.thresholds; }
+      else S.config.push(doc);
+      toast('CH' + chapter + ' → ' + r.data.thresholds.join(' / '));
+    } else toast(r.data.error || 'CONFIG FAILED');
+    draw();
   } finally { unbusy('cfg'); cfgBtn.disabled = false; }
 };
-async function loadConfig() {
-  const r = await api('config');
-  if (!r.ok) return;
-  const list = r.data.config || [];
+
+function loadConfig() {
   const ch = Number(document.getElementById('cfgCh').value);
-  const one = list.find((c) => c.chapter === ch);
-  document.getElementById('cfgStep').value = (one && one.step) || 3;
-  document.getElementById('cfgHint').textContent = '1 chest per N marks — saved to DB';
+  const one = S.config.filter(c => c.chapter === ch)[0] || {};
+  document.getElementById('cfgSteps').value = (one.steps || []).join(',');
+  document.getElementById('cfgRewards').value = (one.rewards || []).join(',');
+  const ths = (one.thresholds && one.thresholds.length) ? one.thresholds.join(' / ') : '—';
+  document.getElementById('cfgHint').textContent = 'chests at ' + ths + ' marks';
 }
 document.getElementById('cfgCh').onchange = loadConfig;
 
