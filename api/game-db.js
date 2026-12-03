@@ -11,6 +11,7 @@
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
+import { addTokens } from '../lib/wallet.js';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims';
 const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -172,10 +173,22 @@ async function handler(req,res){
 
   if(req.method==='PUT'&&action==='config'){
     if(!needAdmin()) return;
-    const chapter=Number(body.chapter),step=Math.max(1,Math.min(20,Number(body.step)||3));
+    const chapter=Number(body.chapter);
     if(!Number.isInteger(chapter)||chapter<1||chapter>7) return json(400,{ok:false,error:'BAD CHAPTER'});
-    await cfg.updateOne({chapter},{$set:{chapter,step,updatedAt:Date.now()}},{upsert:true});
-    return json(200,{ok:true,chapter,step});
+
+    // steps：每「再」攒多少划痕开下一个箱（增量）；rewards：对应奖励
+    const toInts=v=>(Array.isArray(v)?v:String(v==null?'':v).split(/[,\s]+/))
+      .map(n=>Math.round(Number(n))).filter(n=>Number.isFinite(n));
+    const steps=toInts(body.steps).map(n=>Math.max(1,Math.min(999,n))).slice(0,12);
+    const rewards=toInts(body.rewards).map(n=>Math.max(0,Math.min(1000000,n))).slice(0,12);
+    if(!steps.length) return json(400,{ok:false,error:'STEPS REQUIRED'});
+    if(rewards.length&&rewards.length!==steps.length) return json(400,{ok:false,error:'REWARDS LENGTH MUST MATCH STEPS'});
+
+    const thresholds=[]; let acc=0;
+    for(const s of steps){ acc+=s; thresholds.push(acc); }
+
+    await cfg.updateOne({chapter},{$set:{chapter,steps,rewards,thresholds,updatedAt:Date.now()}},{upsert:true});
+    return json(200,{ok:true,chapter,steps,rewards,thresholds});
   }
   if(req.method==='GET'&&action==='config'){
     if(!needUser()) return;
@@ -188,14 +201,26 @@ async function handler(req,res){
     const chapter=Number(body.chapter),index=Number(body.index);
     if(!Number.isInteger(chapter)||!Number.isInteger(index)) return json(400,{ok:false,error:'BAD CHEST'});
     const conf=await cfg.findOne({chapter});
-    const step=(conf&&conf.step)||3;
+    // 兼容旧配置：没有 steps 时按等距 3 划痕一箱
+    const steps=(conf&&Array.isArray(conf.steps)&&conf.steps.length)?conf.steps:[3,3,3,3,3,3];
+    const thresholds=[]; let acc=0;
+    for(const s of steps){ acc+=s; thresholds.push(acc); }
+    if(index<0||index>=thresholds.length) return json(400,{ok:false,error:'BAD CHEST'});
+
     const docs=await steles.find({x:{$ne:null}},{projection:{_id:0}}).toArray();
     const marks=docs.filter(s=>Math.floor(s.x/18)+1===chapter).reduce((n,s)=>n+(s.solved||0),0);
-    if(marks<(index+1)*step) return json(400,{ok:false,error:'NOT ENOUGH MARKS'});
+    if(marks<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH MARKS'});
+
     const key={chapter,index,user:who};
     if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
-    await claims.insertOne({...key,at:Date.now()});
-    return json(200,{ok:true,chapter,index});
+
+    const reward=(conf&&Array.isArray(conf.rewards)&&conf.rewards[index])||0;
+    await claims.insertOne({...key,at:Date.now(),reward});
+    if(reward>0){
+      const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
+      await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
+    }
+    return json(200,{ok:true,chapter,index,reward,threshold:thresholds[index]});
   }
 
   return json(404,{ok:false,error:'NO ACTION'});
