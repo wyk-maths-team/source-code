@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <script>window.__BUILD_V='cb1ff1ec';</script><meta charset="utf-8">
-<meta name="requires-auth" content="false">
+<meta name="requires-auth" content="true">
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
 <style>
@@ -8,29 +8,29 @@
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--green:#3f9b4c;--red:#e11d48}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
-body{display:flex;flex-direction:column}
-body{background:var(--ink);color:var(--paper);font:12px/1.5 Consolas,ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
+body{display:flex;flex-direction:column;background:var(--ink);color:var(--paper);
+font:12px/1.5 Consolas,ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
 canvas{display:block;image-rendering:pixelated}
-.hud{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--panel);border-bottom:2px solid var(--line)}
-.btn{border:2px solid var(--line2);background:var(--panel2);color:var(--mist);padding:3px 8px;font:10px Consolas,monospace;cursor:pointer}
+.btn{border:2px solid var(--line2);background:var(--panel2);color:var(--mist);padding:3px 8px;
+font:10px Consolas,monospace;cursor:pointer}
 .btn:hover{border-color:var(--gold);color:var(--gold)}
 .btn[disabled],button[disabled]{opacity:.45;pointer-events:none}
+.hud{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--panel);border-bottom:2px solid var(--line)}
 .qbtn{width:24px;height:24px;display:grid;place-items:center}
 .who{font-size:11px}.who small{display:block;color:var(--mist);font-size:9px}
 .chips{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:10px;color:var(--mist)}
 .chips b{color:var(--gold);font-weight:400;margin-right:4px}
 .net{color:#6ee7a0;font-size:9px}
 .rail{display:flex;gap:4px;padding:5px 10px;background:var(--panel2);border-bottom:2px solid var(--line);overflow-x:auto}
-.chip{border:2px solid #1b2a3f;padding:2px 8px;font-size:9px;color:var(--mist);cursor:pointer;white-space:nowrap}
+.chip{border:2px solid #1b2a3f;padding:2px 8px;font-size:9px;color:var(--mist);cursor:pointer;white-space:nowrap;background:none}
 .chip.on{border-color:var(--gold);color:var(--gold)}
 .scroll{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;background:#05080f;position:relative}
 .wrap{padding:8px}
 .staged{position:relative}
 .hot{position:absolute;border:2px solid transparent;cursor:pointer}
 .hot:hover{border-color:var(--gold)}
-/* 章节奖励条 */
-.reward{flex:0 0 84px;background:var(--panel);border-top:2px solid var(--line);
- display:flex;align-items:center;gap:14px;padding:0 14px;position:relative;z-index:2}
+.reward{flex:0 0 84px;background:var(--panel);border-top:2px solid var(--line);display:flex;align-items:center;
+gap:14px;padding:0 14px;position:relative;z-index:2}
 .reward .now{font-size:10px;color:var(--mist);min-width:150px}
 .reward .now b{display:block;color:var(--paper);font-size:12px;letter-spacing:.1em;margin-top:2px}
 .track{position:relative;flex:1;height:46px}
@@ -43,37 +43,38 @@ canvas{display:block;image-rendering:pixelated}
 .chest.locked{opacity:.45;cursor:not-allowed}
 .chest.opened small{color:#7ee29a}
 .stepctl{font-size:9px;color:var(--mist);text-align:right;min-width:120px}
-/* 弹层 */
 .veil{position:fixed;inset:0;background:rgba(4,8,14,.82);display:none;place-items:center;z-index:20}
 .veil.on{display:grid}
 .panel{background:var(--panel);border:2px solid var(--line2);box-shadow:0 0 0 2px #05080f,0 8px 0 #05080f}
 .ph{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:2px solid var(--line);font-size:11px}
 .px{width:18px;height:18px;border:2px solid var(--line2);background:var(--panel2);color:var(--mist);
- display:grid;place-items:center;font-size:10px;cursor:pointer;margin-left:auto}
+display:grid;place-items:center;font-size:10px;cursor:pointer;margin-left:auto}
 .hp{width:640px}.help{padding:14px 16px;text-transform:none;font-size:13px;line-height:1.9}
 .dp{width:860px;display:grid;grid-template-columns:280px 1fr}
 .dl{padding:14px;display:grid;place-items:center;background:#0a1410;border-right:2px solid var(--line)}
 .dr{padding:10px}
 .row{display:grid;grid-template-columns:30px 100px 1fr 18px;gap:10px;align-items:center;
- padding:8px 10px;background:#0c1728;border:2px solid #1b2a3f;cursor:pointer}
+padding:8px 10px;background:#0c1728;border:2px solid #1b2a3f;cursor:pointer}
 .row:hover{border-color:#5fbf7a}
 .row.no{opacity:.45;cursor:not-allowed}
 .chip2{font-size:9px;padding:2px 6px;border:2px solid #2b3a52;color:var(--mist);justify-self:start}
 .chip2.ok{border-color:#2f6b3c;color:#7ee29a}
 .chip2.lk{border-color:#5a2233;color:#ff9db0}
 .arw{text-align:right;color:var(--mist)}
-.desc{margin-top:10px;padding:10px 12px;border:2px solid #1b2a3f;background:#0c1728;font-size:12px;line-height:1.8;text-transform:none;color:#cfd7e6}
-/* 题目卡片 */
+.desc{margin-top:10px;padding:10px 12px;border:2px solid #1b2a3f;background:#0c1728;font-size:12px;
+line-height:1.8;text-transform:none;color:#cfd7e6}
 .card{width:470px;background:var(--panel);border:2px solid var(--line2);position:relative;
- box-shadow:inset 0 0 0 2px var(--panel2),0 0 0 2px #060a12,0 6px 0 #05080f}
+box-shadow:inset 0 0 0 2px var(--panel2),0 0 0 2px #060a12,0 6px 0 #05080f}
 .card.pass{border-color:#3f9b4c;background:#0f2a1a;box-shadow:inset 0 0 0 2px #0a1d12,0 0 0 2px #060a12,0 6px 0 #05080f}
 .card .ch{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:2px solid var(--line);font-size:11px;color:var(--mist)}
 .card.pass .ch{border-bottom-color:#255c33;color:#9fe0b3}
 .card .cb{padding:12px;text-transform:none;font-size:12px;line-height:1.8}
 .card .cf{display:flex;gap:8px;padding:10px 12px}
-.card input{flex:1;background:#0b1320;border:2px solid var(--line2);color:var(--paper);font:12px Consolas,monospace;padding:8px 10px;text-transform:none}
+.card input{flex:1;background:#0b1320;border:2px solid var(--line2);color:var(--paper);
+font:12px Consolas,monospace;padding:8px 10px;text-transform:none}
 .card.pass input{background:#0a1d12;border-color:#2f6b3c}
-.card .go{border:2px solid #b8860b;background:var(--gold);color:#241a02;padding:8px 14px;font:11px Consolas,monospace;letter-spacing:.14em;cursor:pointer}
+.card .go{border:2px solid #b8860b;background:var(--gold);color:#241a02;padding:8px 14px;
+font:11px Consolas,monospace;letter-spacing:.14em;cursor:pointer}
 .card.pass .go{background:#3f9b4c;border-color:#2f6b3c;color:#06130a}
 .card .msg{padding:0 12px 10px;font-size:10px;color:var(--mist)}
 .card.pass .msg{color:#9fe0b3}
@@ -82,17 +83,17 @@ canvas{display:block;image-rendering:pixelated}
 .stmt{max-height:320px;overflow:auto}
 .stmt img{max-width:100%}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0b1220;border:2px solid var(--gold);
- color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .15s;pointer-events:none}
+color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 </style></head>
 <body>
 <div class="hud">
   <button class="btn qbtn" id="helpBtn">?</button>
-  <button class="btn" onclick="location.href='/map-admin'">ADMIN</button>
+  <button class="btn" id="adminBtn">ADMIN</button>
   <div class="who">GAME MAP<small>7 CHAPTERS</small></div>
   <div class="chips">
     <span><b id="cNodes">0</b>STELES</span><span><b id="cMarks">0</b>MARKS</span>
-    <span><b>2690</b>RATING</span><span class="net">■ ONLINE</span>
+    <span><b>2690</b>RATING</span><span class="net">ONLINE</span>
   </div>
 </div>
 <div class="rail" id="rail"></div>
@@ -109,7 +110,7 @@ canvas{display:block;image-rendering:pixelated}
     <p>Seven chapters. Each stele holds up to six problems and carries three grooves.</p>
     <p>Grooves light with progress <span class="m" data-tex="\lceil 3\cdot\frac{\text{solved}}{\text{total}}\rceil"></span>, capped at two until cleared.</p>
     <p>Every few marks a chest on the chapter track unlocks.</p>
-    <div class="m" data-display="1" data-tex="\sum_{k=1}^{n}k=\frac{n(n+1)}{2}\qquad d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}"></div>
+    <div class="m" data-display="1" data-tex="\sum_{k=1}^{n}k=\frac{n(n+1)}{2}"></div>
   </div>
 </div></div>
 
@@ -137,139 +138,165 @@ canvas{display:block;image-rendering:pixelated}
 <script src="/assets/vendor/katex/katex.min.js"></script>
 <script src="/assets/vendor/katex/auto-render.min.js"></script>
 <script>
-const G = window.GP, PX = 3;
-let S = { steles: [], starts: [], links: [], config: [], claims: [] };
-const BUSY = new Set();
+(function () {
+'use strict';
+var G = window.GP, PX = 3;
+var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null };
+var current = null, currentProblem = null;
+var BUSY = new Set();
 function busy(k) { if (BUSY.has(k)) return true; BUSY.add(k); return false; }
 function unbusy(k) { BUSY.delete(k); }
-let current = null;            // open stele
-let currentProblem = null;     // open problem card
 
-const cv = document.getElementById('map');
+var cv = document.getElementById('map');
 cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
-const g = G.makeCtx(cv, PX);
-const placed = () => S.steles.filter(s => s.x !== null && s.x !== undefined);
-const chapterOfX = x => Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1));
-const chapterStep = n => { const c = S.config.find(v => v.chapter === n); return (c && c.step) || 3; };
-const chapterMarks = n => placed().filter(s => chapterOfX(s.x) === n).reduce((a, s) => a + (s.solved || 0), 0);
+var g = G.makeCtx(cv, PX);
+function placed() { return S.steles.filter(function (s) { return s.x !== null && s.x !== undefined; }); }
+function chapterOfX(x) { return Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1)); }
+function chapterStep(n) { var c = S.config.filter(function (v) { return v.chapter === n; })[0]; return (c && c.step) || 3; }
+function chapterMarks(n) {
+  return placed().filter(function (s) { return chapterOfX(s.x) === n; })
+    .reduce(function (a, s) { return a + (s.solved || 0); }, 0);
+}
 
 function token() { try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; } }
-async function api(action, method, body) {
-  const t = token();
-  const r = await fetch('/api/game-db?action=' + action, {
-    method: method || 'GET',
-    headers: Object.assign({}, body ? { 'Content-Type': 'application/json' } : {}, t ? { Authorization: 'Bearer ' + t } : {}),
-    body: body ? JSON.stringify(body) : undefined,
+function api(action, method, body) {
+  var t = token();
+  var headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (t) headers['Authorization'] = 'Bearer ' + t;
+  return fetch('/api/game-db?action=' + action, {
+    method: method || 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined
+  }).then(function (r) {
+    if (r.status === 401) showSignin();
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      return { ok: r.ok, status: r.status, data: d || {} };
+    });
   });
-  let d = null; try { d = await r.json(); } catch (e) {}
-  if (r.status === 401) showSignin();
-  return { ok: r.ok, status: r.status, data: d || {} };
 }
-function showSignin() {
-  const v = document.getElementById('signinVeil');
-  if (v) v.classList.add('on');
-}
+function showSignin() { var v = document.getElementById('signinVeil'); if (v) v.classList.add('on'); }
 
 function syncHud() {
   document.getElementById('cNodes').textContent = placed().length;
-  document.getElementById('cMarks').textContent = placed().reduce((a, s) => a + (s.solved || 0), 0);
+  document.getElementById('cMarks').textContent = placed().reduce(function (a, s) { return a + (s.solved || 0); }, 0);
 }
 
-async function refresh() {
-  const r = await api('state');
-  if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [], config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null };
-  draw(); hotspots(); drawReward(); syncHud();
+function refresh() {
+  return api('state').then(function (r) {
+    if (r.ok) {
+      S = {
+        steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
+        config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null
+      };
+    }
+    draw(); hotspots(); drawReward(); syncHud();
+  });
 }
 
 function draw() {
-  G.CHAPTERS.forEach((ch, i) => G.ground(g, ch.theme, i * G.CHW * G.T, 0, G.CHW, G.ROWS));
-  for (let i = 1; i < G.CHAPTERS.length; i++) G.rect(g, i * G.CHW * G.T - 1, 0, 2, G.ROWS * G.T, 'rgba(0,0,0,.35)');
-  S.links.forEach(l => {
-    const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
+  G.CHAPTERS.forEach(function (ch, i) { G.ground(g, ch.theme, i * G.CHW * G.T, 0, G.CHW, G.ROWS); });
+  for (var i = 1; i < G.CHAPTERS.length; i++) {
+    G.rect(g, i * G.CHW * G.T - 1, 0, 2, G.ROWS * G.T, 'rgba(0,0,0,.35)');
+  }
+  S.links.forEach(function (l) {
+    var A = placed().filter(function (n) { return n.id === l.a; })[0];
+    var B = placed().filter(function (n) { return n.id === l.b; })[0];
     if (A && B) G.pave(g, G.chapterOf(Math.min(A.x, B.x)).road, A, B);
   });
-  const seed = (x, y, k) => ((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) >>> 0;
-  G.CHAPTERS.forEach((ch, i) => {
-    for (let ty = 0; ty < G.ROWS; ty++) for (let tx = 0; tx < G.CHW; tx++) {
-      const gx = i * G.CHW + tx;
-      if (placed().some(n => n.x === gx && n.y === ty)) continue;
-      const r = seed(gx, ty, i) % 97, px = gx * G.T, py = ty * G.T;
-      if (r === 7) G.tree(g, ch.theme, px, py, 0);
-      else if (r === 19) G.tree(g, ch.theme, px, py, 1);
-      else if (r === 31) G.tree(g, ch.theme, px, py, 2);
-      else if (r === 43) G.rock(g, ch.theme, px, py);
+  function seed(x, y, k) { return ((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) >>> 0; }
+  G.CHAPTERS.forEach(function (ch, ci) {
+    for (var ty = 0; ty < G.ROWS; ty++) {
+      for (var tx = 0; tx < G.CHW; tx++) {
+        var gx = ci * G.CHW + tx;
+        if (placed().some(function (n) { return n.x === gx && n.y === ty; })) continue;
+        var r = seed(gx, ty, ci) % 97, px = gx * G.T, py = ty * G.T;
+        if (r === 7) G.tree(g, ch.theme, px, py, 0);
+        else if (r === 19) G.tree(g, ch.theme, px, py, 1);
+        else if (r === 31) G.tree(g, ch.theme, px, py, 2);
+        else if (r === 43) G.rock(g, ch.theme, px, py);
+      }
     }
   });
-  S.starts.forEach(p => { if (!placed().some(n => n.x === p.x && n.y === p.y)) G.plusMark(g, p.x*G.T, p.y*G.T); });
-  placed().forEach(n => G.stele(g, { x:n.x, y:n.y, label:n.id, problems:n.problems, solved:n.solved||0 }));
+  S.starts.forEach(function (p) {
+    if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
+  });
+  placed().forEach(function (n) {
+    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0 });
+  });
 }
 
 function hotspots() {
-  const host = document.getElementById('hits'); host.innerHTML = '';
-  placed().forEach(n => {
-    const d = document.createElement('div'); d.className = 'hot';
-    d.style.left = (n.x*G.T-2)*PX + 'px'; d.style.top = (n.y*G.T-2)*PX + 'px';
-    d.style.width = 16*PX + 'px'; d.style.height = 20*PX + 'px';
-    d.onclick = () => openStele(n);
+  var host = document.getElementById('hits');
+  host.innerHTML = '';
+  placed().forEach(function (n) {
+    var d = document.createElement('div');
+    d.className = 'hot';
+    d.style.left = (n.x * G.T - 2) * PX + 'px';
+    d.style.top = (n.y * G.T - 2) * PX + 'px';
+    d.style.width = 16 * PX + 'px';
+    d.style.height = 20 * PX + 'px';
+    d.onclick = function () { openStele(n); };
     host.appendChild(d);
   });
 }
 
-// ── 章节奖励条 ──
 function drawReward() {
-  const sl = document.getElementById('scroll');
-  const mid = sl.scrollLeft + sl.clientWidth / 2;
-  const ch = chapterOfX(Math.floor(mid / (G.T*PX)));
-  const chap = G.CHAPTERS[ch - 1];
-  const step = chapterStep(ch);
-  const marks = chapterMarks(ch);
-  const maxMarks = Math.max(step * 6, marks, 12);
+  var sl = document.getElementById('scroll');
+  var mid = sl.scrollLeft + sl.clientWidth / 2;
+  var ch = chapterOfX(Math.floor(mid / (G.T * PX)));
+  var chap = G.CHAPTERS[ch - 1];
+  var step = chapterStep(ch), marks = chapterMarks(ch);
+  var maxMarks = Math.max(step * 6, marks, 12);
   document.getElementById('rNow').innerHTML = 'CHAPTER ' + ch + '<b>' + chap.name + '</b>';
   document.getElementById('rStep').textContent = '1 CHEST / ' + step + ' MARKS';
   document.getElementById('rFill').style.width = Math.min(100, marks / maxMarks * 100) + '%';
 
-  const track = document.getElementById('rTrack');
-  track.querySelectorAll('.chest').forEach(e => e.remove());
-  const boxes = 6;
-  for (let i = 0; i < boxes; i++) {
-    const idx = i, need = (i + 1) * step;
-    const claimed = S.claims.some(c => c.chapter === ch && c.index === idx);
-    const ready = !claimed && marks >= need;
-    const el = document.createElement('div');
-    el.className = 'chest ' + (claimed ? 'opened' : (ready ? 'ready' : 'locked'));
-    el.style.left = ((i + 1) / (boxes + 1) * 100) + '%';
-    const cnv = document.createElement('canvas');
-    drawChest(cnv, claimed, ready);
-    const label = document.createElement('small');
-    label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : need + ' M');
-    el.append(cnv, label);
-    if (ready) el.onclick = () => claimChest(ch, idx);
-    track.appendChild(el);
+  var track = document.getElementById('rTrack');
+  Array.prototype.slice.call(track.querySelectorAll('.chest')).forEach(function (e) { e.remove(); });
+  for (var i = 0; i < 6; i++) {
+    (function (idx) {
+      var need = (idx + 1) * step;
+      var claimed = S.claims.some(function (c) { return c.chapter === ch && c.index === idx; });
+      var ready = !claimed && marks >= need;
+      var el = document.createElement('div');
+      el.className = 'chest ' + (claimed ? 'opened' : (ready ? 'ready' : 'locked'));
+      el.style.left = ((idx + 1) / 7 * 100) + '%';
+      var cnv = document.createElement('canvas');
+      drawChest(cnv, claimed, ready);
+      var label = document.createElement('small');
+      label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : need + ' M');
+      el.appendChild(cnv); el.appendChild(label);
+      if (ready) el.onclick = function () { claimChest(ch, idx); };
+      track.appendChild(el);
+    })(i);
   }
 }
+
 function drawChest(cnv, opened, ready) {
-  const P = 2; cnv.width = 16*P; cnv.height = 14*P;
-  const c = cnv.getContext('2d'); c.imageSmoothingEnabled = false;
-  const p = (x,y,w,h,col) => { c.fillStyle = col; c.fillRect(x*P,y*P,w*P,h*P); };
-  const body = opened ? '#2f6b3c' : (ready ? '#7a4a22' : '#3a4152');
-  const top = opened ? '#3f9b4c' : (ready ? '#a9642c' : '#4a5364');
-  p(2,3,12,8,body); p(2,3,12,2,top); p(2,10,12,1,'#241a12');
-  p(6,5,4,3, opened ? '#7ee29a' : (ready ? '#ffd43b' : '#2a3140'));
-  p(1,4,1,6,'#241a12'); p(14,4,1,6,'#241a12');
-}
-async function claimChest(ch, idx) {
-  if (busy('claim:' + ch + ':' + idx)) return;
-  try {
-  const r = await api('claim', 'POST', { chapter: ch, index: idx });
-  if (!r.ok) return toast(r.data.error || 'CANNOT OPEN');
-  S.claims.push({ chapter: ch, index: idx, user: (S.user && S.user.username) || '' });
-  drawReward();
-  toast('CHEST OPENED');
-  } finally { unbusy('claim:' + ch + ':' + idx); }
+  var P = 2;
+  cnv.width = 16 * P; cnv.height = 14 * P;
+  var c = cnv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  function p(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x * P, y * P, w * P, h * P); }
+  var body = opened ? '#2f6b3c' : (ready ? '#7a4a22' : '#3a4152');
+  var top = opened ? '#3f9b4c' : (ready ? '#a9642c' : '#4a5364');
+  p(2, 3, 12, 8, body); p(2, 3, 12, 2, top); p(2, 10, 12, 1, '#241a12');
+  p(6, 5, 4, 3, opened ? '#7ee29a' : (ready ? '#ffd43b' : '#2a3140'));
+  p(1, 4, 1, 6, '#241a12'); p(14, 4, 1, 6, '#241a12');
 }
 
-// ── 石碑详情 ──
-const DRAW = { '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],
+function claimChest(ch, idx) {
+  if (busy('claim:' + ch + ':' + idx)) return;
+  api('claim', 'POST', { chapter: ch, index: idx }).then(function (r) {
+    unbusy('claim:' + ch + ':' + idx);
+    if (!r.ok) { toast(r.data.error || 'CANNOT OPEN'); return; }
+    S.claims.push({ chapter: ch, index: idx, user: (S.user && S.user.username) || '' });
+    drawReward();
+    toast('CHEST OPENED');
+  });
+}
+
+var DRAW = {
+'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],
 '3':['111','001','111','001','111'],'4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
 '6':['111','100','111','101','111'],'7':['111','001','010','010','010'],'8':['111','101','111','101','111'],
 '9':['111','101','111','001','111'],'A':['111','101','111','101','101'],'B':['110','101','110','101','110'],
@@ -280,73 +307,97 @@ const DRAW = { '0':['111','101','101','101','111'],'1':['010','110','010','010',
 'O':['111','101','101','101','111'],'P':['111','101','111','100','100'],'Q':['111','101','101','111','011'],
 'R':['111','101','111','110','101'],'S':['111','100','111','001','111'],'T':['111','010','010','010','010'],
 'U':['101','101','101','101','111'],'V':['101','101','101','101','010'],'W':['101','101','111','111','101'],
-'X':['101','101','010','101','101'],'Y':['101','101','010','010','010'],'Z':['111','001','010','100','111'] };
+'X':['101','101','010','101','101'],'Y':['101','101','010','010','010'],'Z':['111','001','010','100','111']
+};
+
 function drawText(cnv, text, scale, color) {
-  const W = (text.length * 4 - 1) * scale, H = 5 * scale;
-  cnv.width = W + 2; cnv.height = H + 2;
-  const c = cnv.getContext('2d'); c.imageSmoothingEnabled = false;
-  let x = 1;
-  for (const ch of text) {
-    const m = DRAW[ch]; if (!m) { x += 4 * scale; continue; }
-    for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) if (m[r][k] === '1') { c.fillStyle = color; c.fillRect(x + k*scale, 1 + r*scale, scale, scale); }
+  var W = (text.length * 4 - 1) * scale;
+  cnv.width = W + 2; cnv.height = 5 * scale + 2;
+  var c = cnv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  var x = 1;
+  Array.prototype.forEach.call(text, function (ch) {
+    var m = DRAW[ch];
+    if (!m) { x += 4 * scale; return; }
+    for (var r = 0; r < 5; r++) for (var k = 0; k < 3; k++) if (m[r][k] === '1') {
+      c.fillStyle = color; c.fillRect(x + k * scale, 1 + r * scale, scale, scale);
+    }
     x += 4 * scale;
-  }
+  });
 }
+
+var bigCv = document.getElementById('bigStele');
 function drawBig(n) {
-  const PX2 = 10, c = bigCv.getContext('2d');
-  c.imageSmoothingEnabled = false; bigCv.width = 270; bigCv.height = 330;
-  const p = (x,y,w,h,col) => { c.fillStyle = col; c.fillRect(Math.round(x*PX2), Math.round(y*PX2), w*PX2, h*PX2); };
-  const C = G.P, mk = G.marks(n.solved||0, (n.problems||[]).length);
-  p(2,26,24,2,'rgba(0,0,0,.45)'); p(3,21,22,5,C.steel); p(3,21,22,1,C.steelHi);
-  p(4,5,20,16,C.stone); p(4,5,20,1,C.stoneHi); p(23,5,1,16,'#2a3140'); p(5,4,18,1,'#4b5468');
-  p(8,6,12,5,C.stoneDk); p(8,6,12,1,'#00000099');
-  const label = String(n.id).slice(0,4), w = label.length*4-1;
-  let x = 13 - Math.floor(w/2);
-  for (const ch of label) { const m = DRAW[ch] || DRAW['0'];
-    for (let r=0;r<5;r++) for (let k=0;k<3;k++) if (m[r][k]==='1') p(x+k, 7+r, 1, 1, C.paper); x += 4; }
-  for (let i=0;i<3;i++) { const sx = 9+i*4;
-    p(sx-1,12,5,6,'#0b1018'); p(sx,13,3,4,'#111826');
-    if (i<mk) { p(sx,13,3,4,C.gold); p(sx,13,1,4,C.goldL); }
-    else { p(sx,13,3,4,'#1b2434'); p(sx,13,1,4,'#2c3648'); } }
-  p(5,18,3,2,'#2d6b38');
+  var P2 = 10, c = bigCv.getContext('2d');
+  bigCv.width = 270; bigCv.height = 330;
+  c.imageSmoothingEnabled = false;
+  function p(x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x * P2), Math.round(y * P2), w * P2, h * P2); }
+  var C = G.P, mk = G.marks(n.solved || 0, (n.problems || []).length);
+  p(2, 26, 24, 2, 'rgba(0,0,0,.45)'); p(3, 21, 22, 5, C.steel); p(3, 21, 22, 1, C.steelHi);
+  p(4, 5, 20, 16, C.stone); p(4, 5, 20, 1, C.stoneHi); p(23, 5, 1, 16, '#2a3140'); p(5, 4, 18, 1, '#4b5468');
+  p(8, 6, 12, 5, C.stoneDk); p(8, 6, 12, 1, '#00000099');
+  var label = String(n.id).slice(0, 4), w = label.length * 4 - 1, x = 13 - Math.floor(w / 2);
+  Array.prototype.forEach.call(label, function (ch) {
+    var m = DRAW[ch] || DRAW['0'];
+    for (var r = 0; r < 5; r++) for (var k = 0; k < 3; k++) if (m[r][k] === '1') p(x + k, 7 + r, 1, 1, C.paper);
+    x += 4;
+  });
+  for (var i = 0; i < 3; i++) {
+    var sx = 9 + i * 4;
+    p(sx - 1, 12, 5, 6, '#0b1018'); p(sx, 13, 3, 4, '#111826');
+    if (i < mk) { p(sx, 13, 3, 4, C.gold); p(sx, 13, 1, 4, C.goldL); }
+    else { p(sx, 13, 3, 4, '#1b2434'); p(sx, 13, 1, 4, '#2c3648'); }
+  }
+  p(5, 18, 3, 2, '#2d6b38');
 }
-const bigCv = document.getElementById('bigStele');
 
 function openStele(n) {
   current = n;
   document.getElementById('steleVeil').classList.add('on');
   document.getElementById('dTitle').textContent = 'STELE ' + n.id;
-  document.getElementById('dCount').textContent = (n.solved||0) + ' / ' + (n.problems||[]).length;
+  document.getElementById('dCount').textContent = (n.solved || 0) + ' / ' + (n.problems || []).length;
   drawBig(n);
-  const host = document.getElementById('dRows'); host.innerHTML = '';
-  (n.problems || []).slice(0,6).forEach((pid, i) => {
-    const cleared = i < (n.solved||0), locked = i > (n.solved||0);
-    const row = document.createElement('div');
+  var host = document.getElementById('dRows');
+  host.innerHTML = '';
+  (n.problems || []).slice(0, 6).forEach(function (pid, i) {
+    var cleared = i < (n.solved || 0), locked = i > (n.solved || 0);
+    var row = document.createElement('div');
     row.className = 'row' + (locked ? ' no' : '');
-    const idx = document.createElement('canvas'); drawText(idx, String(i+1).padStart(2,'0'), 2, '#7e8ca3');
-    const idc = document.createElement('canvas'); drawText(idc, pid.toUpperCase(), 2, '#e9e2cf');
-    const chip = document.createElement('span');
+    var idx = document.createElement('canvas'); drawText(idx, String(i + 1).padStart(2, '0'), 2, '#7e8ca3');
+    var idc = document.createElement('canvas'); drawText(idc, pid.toUpperCase(), 2, '#e9e2cf');
+    var chip = document.createElement('span');
     chip.className = 'chip2' + (cleared ? ' ok' : (locked ? ' lk' : ''));
     chip.textContent = cleared ? 'CLEARED' : (locked ? 'LOCKED' : 'OPEN');
-    const arw = document.createElement('span'); arw.className = 'arw'; arw.textContent = '→';
-    row.append(idx, idc, chip, arw);
-    row.onclick = cleared ? () => openCard(n, pid, true) : (locked ? null : () => openCard(n, pid, false));
+    var arw = document.createElement('span'); arw.className = 'arw'; arw.textContent = '→';
+    row.appendChild(idx); row.appendChild(idc); row.appendChild(chip); row.appendChild(arw);
+    if (cleared) row.onclick = function () { openCard(n, pid, true); };
+    else if (!locked) row.onclick = function () { openCard(n, pid, false); };
     host.appendChild(row);
   });
   if (n.description) {
-    const d = document.createElement('div'); d.className = 'desc'; d.textContent = n.description;
+    var d = document.createElement('div');
+    d.className = 'desc';
+    d.textContent = n.description;
     host.appendChild(d);
-    try { renderMathInElement(d, { delimiters: [{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}], throwOnError:false }); } catch (e) {}
+    try {
+      renderMathInElement(d, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '$', right: '$', display: false }
+        ], throwOnError: false
+      });
+    } catch (e) {}
   }
 }
 
-// ── 题目卡片（真题面 + 真判题）──
-async function openCard(stele, pid, cleared) {
-  currentProblem = { stele, pid, cleared: !!cleared };
-  const card = document.getElementById('cardEl');
-  card.classList.toggle('pass', !!cleared);
+function openCard(stele, pid, cleared) {
+  currentProblem = { stele: stele, pid: pid, cleared: !!cleared };
+  var card = document.getElementById('cardEl');
+  if (cleared) card.classList.add('pass'); else card.classList.remove('pass');
   document.getElementById('cardTitle').textContent = pid + ' · ' + stele.id;
-  const body = document.getElementById('cardBody');
+  var body = document.getElementById('cardBody');
   body.innerHTML = '<div style="color:#94a3b8">LOADING…</div>';
   document.getElementById('cardMsg').textContent = cleared ? 'ALREADY CLEARED' : '';
   document.getElementById('cardInput').value = '';
@@ -354,252 +405,115 @@ async function openCard(stele, pid, cleared) {
   document.getElementById('cardGo').textContent = cleared ? 'CLEARED' : 'SUBMIT';
   document.getElementById('cardVeil').classList.add('on');
 
-  const r = await api('problem&id=' + encodeURIComponent(pid));
-  if (!r.ok) { body.innerHTML = '<div style="color:#ff9db0">' + (r.data.error || 'CANNOT LOAD') + '</div>'; return; }
-  const p = r.data.problem;
-  body.innerHTML = '<div class="pname">' + (p.name || p.id) +
-    (p.difficulty ? ' <span class="diff">⚑ ' + p.difficulty + '</span>' : '') + '</div>' +
-    '<div class="stmt">' + (p.statement || '<i style="color:#94a3b8">NO STATEMENT</i>') + '</div>';
-  try {
-    renderMathInElement(body, {
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '\\[', right: '\\]', display: true },
-        { left: '\\(', right: '\\)', display: false },
-        { left: '$', right: '$', display: false }
-      ],
-      throwOnError: false
-    });
-  } catch (e) {}
-}
-document.getElementById('cardX').onclick = () => document.getElementById('cardVeil').classList.remove('on');
-document.getElementById('cardVeil').onclick = e => { if (e.target.id === 'cardVeil') document.getElementById('cardVeil').classList.remove('on'); };
-document.getElementById('cardGo').onclick = async () => {
-  if (busy('submit')) return;
-  const goBtn = document.getElementById('cardGo');
-  if (!currentProblem) return;
-  if (currentProblem.cleared) return toast('ALREADY CLEARED');
-  goBtn.disabled = true;
-  try { await doSubmit(goBtn); } finally { unbusy('submit'); goBtn.disabled = false; }
-};
-
-async function doSubmit(goBtn) {
-  const answer = document.getElementById('cardInput').value.trim();
-  if (!answer) return toast('TYPE AN ANSWER');
-  const msg = document.getElementById('cardMsg');
-  msg.textContent = 'JUDGING…';
-  const t = token();
-  let sub = null;
-  try {
-    const r = await fetch('/api/submit', {
-      method: 'POST',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, t ? { Authorization: 'Bearer ' + t } : {}),
-      body: JSON.stringify({ problemId: currentProblem.pid, answer, type: 'text', image: '', pageDwellMs: 0 }),
-    });
-    sub = await r.json().catch(() => null);
-    if (r.status === 401) { showSignin(); msg.textContent = 'SIGN IN REQUIRED'; return; }
-  } catch (e) { msg.textContent = 'JUDGE FAILED'; return; }
-
-  const adv = await api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid });
-  if (adv.data && adv.data.passed) {
-    document.getElementById('cardEl').classList.add('pass');
-    document.getElementById('cardInput').disabled = true;
-    document.getElementById('cardGo').textContent = 'DONE';
-    msg.textContent = 'ACCEPTED · STELE ' + adv.data.solved + ' / ' + adv.data.total;
-    currentProblem.stele.solved = adv.data.solved;
-    // 本地更新：改内存里的石碑与数目，重画即可，不再整包拉 state
-    syncHud();
-    draw(); hotspots(); drawReward();
-    if (current) openStele(current);
-    toast('PROBLEM CLEARED');
-  } else {
-    const why = (sub && (sub.message || sub.error)) || (adv.data && adv.data.error) || 'NOT CORRECT';
-    msg.textContent = String(why).slice(0, 120);
-    document.getElementById('cardEl').classList.remove('pass');
-  }
-}
-
-// ── UI ──
-const rail = document.getElementById('rail');
-G.CHAPTERS.forEach((ch, i) => {
-  const b = document.createElement('button');
-  b.className = 'chip' + (i === 0 ? ' on' : '');
-  b.textContent = 'CH' + ch.n + ' ' + ch.name;
-  b.onclick = () => {
-    document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PX - 8;
-    drawReward();
-  };
-  rail.appendChild(b);
-});
-document.getElementById('scroll').addEventListener('scroll', () => drawReward(), { passive: true });
-
-document.getElementById('helpBtn').onclick = () => {
-  const v = document.getElementById('helpVeil'); v.classList.add('on');
-  v.querySelectorAll('.help .m').forEach(el => {
-    if (el.dataset.done) return;
-    try { katex.render(el.dataset.tex, el, { displayMode: el.dataset.display === '1', throwOnError: false }); el.dataset.done = '1'; } catch (e) {}
+  api('problem&id=' + encodeURIComponent(pid)).then(function (r) {
+    if (!r.ok) { body.innerHTML = '<div style="color:#ff9db0">' + (r.data.error || 'CANNOT LOAD') + '</div>'; return; }
+    var p = r.data.problem;
+    body.innerHTML = '<div class="pname">' + (p.name || p.id) +
+      (p.difficulty ? ' <span class="diff">⚑ ' + p.difficulty + '</span>' : '') + '</div>' +
+      '<div class="stmt">' + (p.statement || '<i style="color:#94a3b8">NO STATEMENT</i>') + '</div>';
+    try {
+      renderMathInElement(body, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '$', right: '$', display: false }
+        ], throwOnError: false
+      });
+    } catch (e) {}
   });
-};
-document.getElementById('helpX').onclick = () => document.getElementById('helpVeil').classList.remove('on');
-document.getElementById('helpVeil').onclick = e => { if (e.target.id === 'helpVeil') e.currentTarget.classList.remove('on'); };
-document.getElementById('steleX').onclick = () => document.getElementById('steleVeil').classList.remove('on');
-document.getElementById('steleVeil').onclick = e => { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.veil').forEach(v => v.classList.remove('on')); } });
-
-let tt;
-function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1600); }
-
-refresh();
-</script></body></html>,right:'
-    });
-  } catch (e) {}
 }
-document.getElementById('cardX').onclick = () => document.getElementById('cardVeil').classList.remove('on');
-document.getElementById('cardVeil').onclick = e => { if (e.target.id === 'cardVeil') document.getElementById('cardVeil').classList.remove('on'); };
-document.getElementById('cardGo').onclick = async () => {
-  if (!currentProblem) return;
-  const answer = document.getElementById('cardInput').value.trim();
-  if (!answer) return toast('TYPE AN ANSWER');
-  const msg = document.getElementById('cardMsg');
+
+function doSubmit(goBtn) {
+  if (!currentProblem) return Promise.resolve();
+  if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
+  var answer = document.getElementById('cardInput').value.trim();
+  if (!answer) { toast('TYPE AN ANSWER'); return Promise.resolve(); }
+  var msg = document.getElementById('cardMsg');
   msg.textContent = 'JUDGING…';
-  const t = token();
-  let sub = null;
-  try {
-    const r = await fetch('/api/submit', {
-      method: 'POST',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, t ? { Authorization: 'Bearer ' + t } : {}),
-      body: JSON.stringify({ problemId: currentProblem.pid, answer, type: 'text', image: '', pageDwellMs: 0 }),
+  var t = token();
+  var headers = { 'Content-Type': 'application/json' };
+  if (t) headers['Authorization'] = 'Bearer ' + t;
+  return fetch('/api/submit', {
+    method: 'POST', headers: headers,
+    body: JSON.stringify({ problemId: currentProblem.pid, answer: answer, type: 'text', image: '', pageDwellMs: 0 })
+  }).then(function (r) {
+    if (r.status === 401) { showSignin(); msg.textContent = 'SIGN IN REQUIRED'; return null; }
+    return r.json().catch(function () { return null; });
+  }).then(function (sub) {
+    if (sub === null && msg.textContent === 'SIGN IN REQUIRED') return null;
+    return api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid }).then(function (adv) {
+      if (adv.data && adv.data.passed) {
+        document.getElementById('cardEl').classList.add('pass');
+        document.getElementById('cardInput').disabled = true;
+        goBtn.textContent = 'DONE';
+        msg.textContent = 'ACCEPTED · STELE ' + adv.data.solved + ' / ' + adv.data.total;
+        currentProblem.stele.solved = adv.data.solved;
+        syncHud(); draw(); hotspots(); drawReward();
+        if (current) openStele(current);
+        toast('PROBLEM CLEARED');
+      } else {
+        var why = (sub && (sub.message || sub.error)) || (adv.data && adv.data.error) || 'NOT CORRECT';
+        msg.textContent = String(why).slice(0, 120);
+        document.getElementById('cardEl').classList.remove('pass');
+      }
     });
-    sub = await r.json().catch(() => null);
-    if (r.status === 401) { showSignin(); msg.textContent = 'SIGN IN REQUIRED'; return; }
-  } catch (e) { msg.textContent = 'JUDGE FAILED'; return; }
-
-  const adv = await api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid });
-  if (adv.data && adv.data.passed) {
-    document.getElementById('cardEl').classList.add('pass');
-    document.getElementById('cardInput').disabled = true;
-    document.getElementById('cardGo').textContent = 'DONE';
-    msg.textContent = 'ACCEPTED · STELE ' + adv.data.solved + ' / ' + adv.data.total;
-    currentProblem.stele.solved = adv.data.solved;
-    await refresh();
-    if (current) openStele(current);
-    toast('PROBLEM CLEARED');
-  } else {
-    const why = (sub && (sub.message || sub.error)) || (adv.data && adv.data.error) || 'NOT CORRECT';
-    msg.textContent = String(why).slice(0, 120);
-    document.getElementById('cardEl').classList.remove('pass');
-  }
-};
-
-// ── UI ──
-const rail = document.getElementById('rail');
-G.CHAPTERS.forEach((ch, i) => {
-  const b = document.createElement('button');
-  b.className = 'chip' + (i === 0 ? ' on' : '');
-  b.textContent = 'CH' + ch.n + ' ' + ch.name;
-  b.onclick = () => {
-    document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PX - 8;
-    drawReward();
-  };
-  rail.appendChild(b);
-});
-document.getElementById('scroll').addEventListener('scroll', () => drawReward(), { passive: true });
-
-document.getElementById('helpBtn').onclick = () => {
-  const v = document.getElementById('helpVeil'); v.classList.add('on');
-  v.querySelectorAll('.help .m').forEach(el => {
-    if (el.dataset.done) return;
-    try { katex.render(el.dataset.tex, el, { displayMode: el.dataset.display === '1', throwOnError: false }); el.dataset.done = '1'; } catch (e) {}
-  });
-};
-document.getElementById('helpX').onclick = () => document.getElementById('helpVeil').classList.remove('on');
-document.getElementById('helpVeil').onclick = e => { if (e.target.id === 'helpVeil') e.currentTarget.classList.remove('on'); };
-document.getElementById('steleX').onclick = () => document.getElementById('steleVeil').classList.remove('on');
-document.getElementById('steleVeil').onclick = e => { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.veil').forEach(v => v.classList.remove('on')); } });
-
-let tt;
-function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1600); }
-
-refresh();
-</script></body></html>,display:false}
-      ],
-      throwOnError: false
-    });
-  } catch (e) {}
+  }).catch(function () { msg.textContent = 'JUDGE FAILED'; });
 }
-document.getElementById('cardX').onclick = () => document.getElementById('cardVeil').classList.remove('on');
-document.getElementById('cardVeil').onclick = e => { if (e.target.id === 'cardVeil') document.getElementById('cardVeil').classList.remove('on'); };
-document.getElementById('cardGo').onclick = async () => {
-  if (!currentProblem) return;
-  const answer = document.getElementById('cardInput').value.trim();
-  if (!answer) return toast('TYPE AN ANSWER');
-  const msg = document.getElementById('cardMsg');
-  msg.textContent = 'JUDGING…';
-  const t = token();
-  let sub = null;
-  try {
-    const r = await fetch('/api/submit', {
-      method: 'POST',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, t ? { Authorization: 'Bearer ' + t } : {}),
-      body: JSON.stringify({ problemId: currentProblem.pid, answer, type: 'text', image: '', pageDwellMs: 0 }),
+
+function bind() {
+  document.getElementById('adminBtn').onclick = function () { location.href = '/map-admin'; };
+  document.getElementById('helpBtn').onclick = function () {
+    var v = document.getElementById('helpVeil');
+    v.classList.add('on');
+    Array.prototype.forEach.call(v.querySelectorAll('.help .m'), function (el) {
+      if (el.dataset.done) return;
+      try { katex.render(el.dataset.tex, el, { displayMode: el.dataset.display === '1', throwOnError: false }); el.dataset.done = '1'; } catch (e) {}
     });
-    sub = await r.json().catch(() => null);
-    if (r.status === 401) { showSignin(); msg.textContent = 'SIGN IN REQUIRED'; return; }
-  } catch (e) { msg.textContent = 'JUDGE FAILED'; return; }
-
-  const adv = await api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid });
-  if (adv.data && adv.data.passed) {
-    document.getElementById('cardEl').classList.add('pass');
-    document.getElementById('cardInput').disabled = true;
-    document.getElementById('cardGo').textContent = 'DONE';
-    msg.textContent = 'ACCEPTED · STELE ' + adv.data.solved + ' / ' + adv.data.total;
-    currentProblem.stele.solved = adv.data.solved;
-    await refresh();
-    if (current) openStele(current);
-    toast('PROBLEM CLEARED');
-  } else {
-    const why = (sub && (sub.message || sub.error)) || (adv.data && adv.data.error) || 'NOT CORRECT';
-    msg.textContent = String(why).slice(0, 120);
-    document.getElementById('cardEl').classList.remove('pass');
-  }
-};
-
-// ── UI ──
-const rail = document.getElementById('rail');
-G.CHAPTERS.forEach((ch, i) => {
-  const b = document.createElement('button');
-  b.className = 'chip' + (i === 0 ? ' on' : '');
-  b.textContent = 'CH' + ch.n + ' ' + ch.name;
-  b.onclick = () => {
-    document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PX - 8;
-    drawReward();
   };
-  rail.appendChild(b);
-});
-document.getElementById('scroll').addEventListener('scroll', () => drawReward(), { passive: true });
-
-document.getElementById('helpBtn').onclick = () => {
-  const v = document.getElementById('helpVeil'); v.classList.add('on');
-  v.querySelectorAll('.help .m').forEach(el => {
-    if (el.dataset.done) return;
-    try { katex.render(el.dataset.tex, el, { displayMode: el.dataset.display === '1', throwOnError: false }); el.dataset.done = '1'; } catch (e) {}
+  document.getElementById('helpX').onclick = function () { document.getElementById('helpVeil').classList.remove('on'); };
+  document.getElementById('helpVeil').onclick = function (e) { if (e.target.id === 'helpVeil') e.currentTarget.classList.remove('on'); };
+  document.getElementById('steleX').onclick = function () { document.getElementById('steleVeil').classList.remove('on'); };
+  document.getElementById('steleVeil').onclick = function (e) { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
+  document.getElementById('cardX').onclick = function () { document.getElementById('cardVeil').classList.remove('on'); };
+  document.getElementById('cardVeil').onclick = function (e) { if (e.target.id === 'cardVeil') e.currentTarget.classList.remove('on'); };
+  document.getElementById('cardGo').onclick = function () {
+    if (busy('submit')) return;
+    var btn = document.getElementById('cardGo');
+    btn.disabled = true;
+    doSubmit(btn).then(function () { unbusy('submit'); btn.disabled = false; },
+                       function () { unbusy('submit'); btn.disabled = false; });
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') Array.prototype.forEach.call(document.querySelectorAll('.veil'), function (v) { v.classList.remove('on'); });
   });
-};
-document.getElementById('helpX').onclick = () => document.getElementById('helpVeil').classList.remove('on');
-document.getElementById('helpVeil').onclick = e => { if (e.target.id === 'helpVeil') e.currentTarget.classList.remove('on'); };
-document.getElementById('steleX').onclick = () => document.getElementById('steleVeil').classList.remove('on');
-document.getElementById('steleVeil').onclick = e => { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.veil').forEach(v => v.classList.remove('on')); } });
 
-let tt;
-function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1600); }
+  var rail = document.getElementById('rail');
+  G.CHAPTERS.forEach(function (ch, i) {
+    var b = document.createElement('button');
+    b.className = 'chip' + (i === 0 ? ' on' : '');
+    b.textContent = 'CH' + ch.n + ' ' + ch.name;
+    b.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PX - 8;
+      drawReward();
+    };
+    rail.appendChild(b);
+  });
+  document.getElementById('scroll').addEventListener('scroll', function () { drawReward(); }, { passive: true });
+}
 
+var toastTimer = null;
+function toast(m) {
+  var t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('on'); }, 1600);
+}
+
+bind();
 refresh();
-</script></body></html>
+})();
+</script>
+</body></html>
