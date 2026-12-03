@@ -1,0 +1,204 @@
+// api/game-db.js
+//
+// 长地图（7 章）数据接口。地图布局在页面里，这里只管数据与鉴权。
+//   game_steles / game_starts / game_links / game_config / game_claims
+//
+// 鉴权与站内一致：
+//   读（state / problem）需要登录；写管理类（create/update/delete/place/unplace/
+//   starts/link/config）需要 admin/root；solve / claim 需要登录。
+// 判题：客户端先打真实 /api/submit，再由这里核对 userstats.states[pid] === 'passed'。
+
+import { connectToDatabase } from './_db.js';
+import { verifyToken } from '../lib/auth.js';
+import { wrapHandler } from '../lib/errors.js';
+
+const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims';
+const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const cleanIds=v=>(Array.isArray(v)?v:String(v||'').split(/[,\n]/)).map(s=>String(s).trim()).filter(Boolean).slice(0,6);
+const cleanId=v=>String(v||'').trim().slice(0,24);
+const DEFAULTS=[{x:1,y:5},{x:2,y:5},{x:1,y:6},{x:2,y:6}];
+
+// 题面清洗：去掉脚本与事件属性，保留排版标签
+function sanitizeStatement(html){
+  return String(html||'')
+    .replace(/<script[\s\S]*?<\/script>/gi,'')
+    .replace(/<style[\s\S]*?<\/style>/gi,'')
+    .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi,'')
+    .replace(/\son[a-z]+\s*=\s*'[^']*'/gi,'')
+    .replace(/javascript:/gi,'')
+    .slice(0, 20000);
+}
+
+async function handler(req,res){
+  const db=await connectToDatabase();
+  const steles=db.collection(S), startsCol=db.collection(ST), links=db.collection(L);
+  const cfg=db.collection(C), claims=db.collection(K), stats=db.collection('userstats'), problems=db.collection('problems');
+  const action=String(req.query.action||'');
+  const body=(req.body&&typeof req.body==='object')?req.body:{};
+  const json=(code,obj)=>res.status(code).json(obj);
+
+  const user=await verifyToken(req).catch(()=>null);
+  const isAdmin=!!user&&['admin','root'].includes(user.role);
+  const who=user?.username||null;
+  const needUser=()=>{ if(!user) { json(401,{ok:false,error:'SIGN IN REQUIRED'}); return false; } return true; };
+  const needAdmin=()=>{ if(!isAdmin) { json(403,{ok:false,error:'ADMIN ONLY'}); return false; } return true; };
+
+  async function startPoints(){
+    const d=await startsCol.findOne({key:'default'});
+    const pts=(d&&d.points&&d.points.length)?d.points:DEFAULTS;
+    if(!d) await startsCol.updateOne({key:'default'},{$set:{points:pts}},{upsert:true});
+    return pts;
+  }
+
+  if(req.method==='GET'&&action==='state'){
+    if(!needUser()) return;
+    const [docs,pts,ls,cfgs,mine]=await Promise.all([
+      steles.find({},{projection:{_id:0}}).sort({createdAt:1}).toArray(),
+      startPoints(),
+      links.find({},{projection:{_id:0}}).toArray(),
+      cfg.find({},{projection:{_id:0}}).toArray(),
+      claims.find({user:who},{projection:{_id:0}}).toArray(),
+    ]);
+    return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,user:{username:who,role:user.role}});
+  }
+
+  // 真题面
+  if(req.method==='GET'&&action==='problem'){
+    if(!needUser()) return;
+    const id=String(req.query.id||'').trim().toUpperCase();
+    if(!id) return json(400,{ok:false,error:'MISSING ID'});
+    const p=await problems.findOne({id},{projection:{_id:0,id:1,name:1,statement:1,difficulty:1,tags:1,type:1}});
+    if(!p) return json(404,{ok:false,error:'PROBLEM NOT FOUND'});
+    return json(200,{ok:true,problem:{id:p.id,name:p.name||'',statement:sanitizeStatement(p.statement),difficulty:p.difficulty||0,tags:p.tags||[],type:p.type||'text'}});
+  }
+
+  if(req.method==='POST'&&action==='create'){
+    if(!needAdmin()) return;
+    const id=cleanId(body.id),pids=cleanIds(body.problems);
+    const description=String(body.description||'').slice(0,4000);
+    if(!id) return json(400,{ok:false,error:'ID REQUIRED'});
+    if(!pids.length) return json(400,{ok:false,error:'AT LEAST ONE PROBLEM ID'});
+    if(await steles.findOne({id})) return json(409,{ok:false,error:'ID '+id+' ALREADY EXISTS'});
+    const doc={id,problems:pids,description,x:null,y:null,solved:0,createdAt:Date.now(),updatedAt:Date.now()};
+    await steles.insertOne(doc);
+    return json(200,{ok:true,stele:doc});
+  }
+  if(req.method==='PATCH'&&action==='update'){
+    if(!needAdmin()) return;
+    const id=cleanId(body.id),set={updatedAt:Date.now()};
+    if(body.problems!==undefined){const p=cleanIds(body.problems); if(!p.length) return json(400,{ok:false,error:'AT LEAST ONE PROBLEM ID'}); set.problems=p;}
+    if(body.description!==undefined) set.description=String(body.description).slice(0,4000);
+    if(body.solved!==undefined) set.solved=Math.max(0,Math.min(6,Number(body.solved)||0));
+    const r=await steles.updateOne({id},{$set:set});
+    return json(r.matchedCount?200:404,{ok:!!r.matchedCount});
+  }
+  if(req.method==='DELETE'&&action==='delete'){
+    if(!needAdmin()) return;
+    const id=cleanId(body.id);
+    await links.deleteMany({$or:[{a:id},{b:id}]});
+    const r=await steles.deleteOne({id});
+    return json(r.deletedCount?200:404,{ok:!!r.deletedCount});
+  }
+  if(req.method==='POST'&&action==='place'){
+    if(!needAdmin()) return;
+    const id=cleanId(body.id),tx=Number(body.x),ty=Number(body.y);
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)) return json(400,{ok:false,error:'BAD COORDS'});
+    const doc=await steles.findOne({id});
+    if(!doc) return json(404,{ok:false,error:'NOT FOUND'});
+    if(doc.x!==null&&doc.x!==undefined) return json(409,{ok:false,error:'ALREADY PLACED'});
+    const placed=await steles.find({x:{$ne:null}},{projection:{_id:0}}).toArray();
+    const pts=await startPoints();
+    if(placed.some(p=>p.x===tx&&p.y===ty)) return json(409,{ok:false,error:'TILE OCCUPIED'});
+    if(!placed.length){
+      if(!pts.some(p=>p.x===tx&&p.y===ty)) return json(400,{ok:false,error:'FIRST STELE MUST BE ON A START'});
+    } else {
+      const d=placed.map(p=>manhattan(p,{x:tx,y:ty}));
+      if(d.some(v=>v<3)) return json(400,{ok:false,error:'TOO CLOSE — MIN 3 (MANHATTAN)'});
+      if(!d.some(v=>v<=8)) return json(400,{ok:false,error:'TOO FAR — MAX 8 (MANHATTAN)'});
+    }
+    await steles.updateOne({id},{$set:{x:tx,y:ty,updatedAt:Date.now()}});
+    return json(200,{ok:true});
+  }
+  if(req.method==='POST'&&action==='unplace'){
+    if(!needAdmin()) return;
+    const id=cleanId(body.id);
+    await links.deleteMany({$or:[{a:id},{b:id}]});
+    await steles.updateOne({id},{$set:{x:null,y:null,updatedAt:Date.now()}});
+    return json(200,{ok:true});
+  }
+  if(req.method==='PUT'&&action==='starts'){
+    if(!needAdmin()) return;
+    const pts=(Array.isArray(body.points)?body.points:[]).map(p=>({x:Number(p.x),y:Number(p.y)}))
+      .filter(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.y>=0);
+    await startsCol.updateOne({key:'default'},{$set:{points:pts}},{upsert:true});
+    return json(200,{ok:true,points:pts});
+  }
+  if(req.method==='POST'&&action==='link'){
+    if(!needAdmin()) return;
+    const a=cleanId(body.a),b=cleanId(body.b);
+    if(!a||!b||a===b) return json(400,{ok:false,error:'BAD PAIR'});
+    const [A,B]=await Promise.all([steles.findOne({id:a}),steles.findOne({id:b})]);
+    if(!A||!B) return json(404,{ok:false,error:'NOT FOUND'});
+    if(A.x===null||B.x===null) return json(400,{ok:false,error:'PLACE BOTH FIRST'});
+    if(manhattan(A,B)>8) return json(400,{ok:false,error:'TOO LONG — MAX 8 (MANHATTAN)'});
+    if(await links.findOne({$or:[{a,b},{a:b,b:a}]})) return json(409,{ok:false,error:'ALREADY LINKED'});
+    await links.insertOne({a,b,createdAt:Date.now()});
+    return json(200,{ok:true});
+  }
+  if(req.method==='DELETE'&&action==='link'){
+    if(!needAdmin()) return;
+    const r=await links.deleteOne({$or:[{a:body.a,b:body.b},{a:body.b,b:body.a}]});
+    return json(r.deletedCount?200:404,{ok:!!r.deletedCount});
+  }
+
+  // 判题已由 /api/submit 完成，这里只核对 userstats 并推进进度
+  if(req.method==='POST'&&action==='solve'){
+    if(!needUser()) return;
+    const id=cleanId(body.id),pid=String(body.problemId||'').trim();
+    const doc=await steles.findOne({id});
+    if(!doc) return json(404,{ok:false,error:'NOT FOUND'});
+    const list=doc.problems||[];
+    const idx=list.indexOf(pid);
+    if(idx<0) return json(404,{ok:false,error:'PROBLEM NOT IN THIS STELE'});
+    if(idx<(doc.solved||0)) return json(200,{ok:true,passed:true,alreadyCleared:true,solved:doc.solved||0,total:list.length});
+    if(idx!==(doc.solved||0)) return json(409,{ok:false,error:'OUT OF ORDER',passed:false});
+    const st=await stats.findOne({username:who},{projection:{states:1}});
+    const passed=st?.states?.[pid]==='passed';
+    if(!passed) return json(200,{ok:true,passed:false,solved:doc.solved||0,total:list.length,error:'NOT PASSED YET'});
+    const next=Math.min(list.length,(doc.solved||0)+1);
+    await steles.updateOne({id},{$set:{solved:next,updatedAt:Date.now()}});
+    return json(200,{ok:true,passed:true,solved:next,total:list.length});
+  }
+
+  if(req.method==='PUT'&&action==='config'){
+    if(!needAdmin()) return;
+    const chapter=Number(body.chapter),step=Math.max(1,Math.min(20,Number(body.step)||3));
+    if(!Number.isInteger(chapter)||chapter<1||chapter>7) return json(400,{ok:false,error:'BAD CHAPTER'});
+    await cfg.updateOne({chapter},{$set:{chapter,step,updatedAt:Date.now()}},{upsert:true});
+    return json(200,{ok:true,chapter,step});
+  }
+  if(req.method==='GET'&&action==='config'){
+    if(!needUser()) return;
+    const all=await cfg.find({},{projection:{_id:0}}).toArray();
+    return json(200,{ok:true,config:all});
+  }
+
+  if(req.method==='POST'&&action==='claim'){
+    if(!needUser()) return;
+    const chapter=Number(body.chapter),index=Number(body.index);
+    if(!Number.isInteger(chapter)||!Number.isInteger(index)) return json(400,{ok:false,error:'BAD CHEST'});
+    const conf=await cfg.findOne({chapter});
+    const step=(conf&&conf.step)||3;
+    const docs=await steles.find({x:{$ne:null}},{projection:{_id:0}}).toArray();
+    const marks=docs.filter(s=>Math.floor(s.x/18)+1===chapter).reduce((n,s)=>n+(s.solved||0),0);
+    if(marks<(index+1)*step) return json(400,{ok:false,error:'NOT ENOUGH MARKS'});
+    const key={chapter,index,user:who};
+    if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
+    await claims.insertOne({...key,at:Date.now()});
+    return json(200,{ok:true,chapter,index});
+  }
+
+  return json(404,{ok:false,error:'NO ACTION'});
+}
+
+export default wrapHandler(handler,{gate:false});

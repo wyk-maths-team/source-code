@@ -320,7 +320,27 @@
   "rewrites": [
     {
       "source": "/game",
-      "destination": "/game.html"
+      "destination": "/api/game-page"
+    },
+    {
+      "source": "/game.html",
+      "destination": "/api/game-page"
+    },
+    {
+      "source": "/map",
+      "destination": "/map.html"
+    },
+    {
+      "source": "/map-admin",
+      "destination": "/map-admin.html"
+    },
+    {
+      "source": "/admin/game",
+      "destination": "/api/game-admin-page"
+    },
+    {
+      "source": "/admin/game.html",
+      "destination": "/api/game-admin-page"
     },
     {
       "source": "/admin/classification",
@@ -733,10 +753,6 @@
     {
       "source": "/(.*)",
       "destination": "/404.html"
-    },
-    {
-      "source": "/admin/game",
-      "destination": "/admin/game.html"
     }
   ],
   "crons": [
