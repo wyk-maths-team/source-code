@@ -166,6 +166,12 @@ window.GP = (function () {
     const lbl = String(n.label).slice(0, 2);
     glyph(g, lbl, x + 4 + (2 - lbl.length) * 2, y + 6, P.paper);
     scratches(g, x+2, y+10, mk);
+    if (n.locked) {
+      rect(g, x, y+2, 16, 18, 'rgba(4,8,14,.55)');
+      rect(g, x+6, y+7, 4, 3, '#8b95a8');
+      rect(g, x+5, y+6, 6, 1, '#aab4c6');
+      rect(g, x+6, y+10, 4, 3, '#8b95a8');
+    }
     if (perfect) {
       rect(g, x+1, y+2, 14, 1, P.gold); rect(g, x+1, y+3, 14, 1, P.goldD);
       rect(g, x+1, y+4, 1, 11, P.gold); rect(g, x+14, y+4, 1, 11, P.gold);
