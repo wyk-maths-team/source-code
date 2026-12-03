@@ -1,0 +1,465 @@
+<!DOCTYPE html><html lang="en"><head>
+<script>window.__BUILD_V='cb1ff1ec';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<style>
+:root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
+--gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--ink);color:var(--paper);font:12px/1.5 Consolas,ui-monospace,monospace;text-transform:uppercase}
+canvas{display:block;image-rendering:pixelated}
+.hud{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--panel);border-bottom:2px solid var(--line)}
+.btn{border:2px solid var(--line2);background:var(--panel2);color:var(--mist);padding:4px 10px;font:10px Consolas,monospace;cursor:pointer}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.btn.on{border-color:var(--gold);background:#1c1a0c;color:var(--gold)}
+.btn.danger:hover{border-color:var(--red);color:#ff9db0}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.spacer{flex:1}
+.hint{font-size:9px;color:var(--mist);line-height:1.9}
+.scroll{position:absolute;inset:40px 270px 0 0;overflow:auto;background:#05080f}
+.wrap{padding:6px}
+.side{position:absolute;top:40px;right:0;bottom:0;width:270px;background:var(--panel);border-left:2px solid var(--line);overflow-y:auto;padding:8px}
+.side h4{font-size:9px;color:var(--mist);font-weight:400;margin:0 0 6px}
+.item{border:2px solid #1b2a3f;background:#0c1728;padding:5px 7px;margin-bottom:5px;font-size:10px;display:flex;gap:6px;align-items:center}
+.item b{color:var(--gold);font-weight:400}
+.item small{color:var(--mist);font-size:9px}
+.item .act{margin-left:auto;display:flex;gap:4px}
+.item .btn{padding:1px 5px;font-size:9px}
+.veil{position:fixed;inset:0;background:rgba(4,8,14,.84);display:none;place-items:center;z-index:30}
+.veil.on{display:grid}
+.form{width:470px;background:var(--panel);border:2px solid var(--line2);box-shadow:0 0 0 2px #05080f,0 8px 0 #05080f}
+.fh{display:flex;padding:8px 12px;border-bottom:2px solid var(--line);font-size:11px}
+.fh span{margin-left:auto;color:var(--mist);font-size:9px}
+.fb{padding:12px}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.f label{font-size:9px;color:var(--mist)}
+.f input,.f textarea{background:#0b1320;border:2px solid var(--line2);color:var(--paper);font:12px Consolas,monospace;padding:7px 8px;outline:none;text-transform:none}
+.f input:focus,.f textarea:focus{border-color:var(--gold)}
+.err{min-height:16px;font-size:10px;color:#ff9db0}
+.ff{display:flex;gap:8px;padding:0 12px 12px}
+.ff .btn{flex:1;text-align:center;padding:8px}
+.save{border-color:#7c5a0a;background:#ffd43b;color:#241a02}
+.pick{width:420px}
+.plist{max-height:260px;overflow:auto;padding:0 12px 8px}
+.pitem{border:2px solid #1b2a3f;background:#0c1728;padding:7px 9px;margin-bottom:5px;cursor:pointer;font-size:11px;display:flex;gap:8px}
+.pitem:hover{border-color:var(--gold)}
+.pitem.sel{border-color:var(--gold);background:#1c1a0c}
+.pitem b{color:var(--gold);font-weight:400}
+.prev{padding:10px 12px;border-top:2px solid var(--line);font-size:11px;text-transform:none;display:none}
+.prev.on{display:block}
+.prev .k{color:var(--mist);font-size:9px;text-transform:uppercase;letter-spacing:.12em;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0b1220;border:2px solid var(--gold);color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .15s}
+.toast.on{opacity:1}
+</style></head>
+<body>
+<div class="hud">
+  <button class="btn" onclick="location.href='/index.html'">← GAME</button>
+  <button class="btn" id="mCreate">CREATE</button>
+  <button class="btn" id="mPost">POST</button>
+  <button class="btn" id="mLink">LINK</button>
+  <button class="btn" id="mStarts">STARTS</button>
+  <button class="btn" id="mReload">RELOAD</button>
+  <span class="spacer"></span><span class="hint" id="hint">CREATE opens a registration form</span>
+</div>
+<div class="scroll" id="scroll"><div class="wrap"><canvas id="map"></canvas></div></div>
+<div class="side">
+  <h4>PLACED <span id="cntPlaced">0</span></h4><div id="listPlaced"></div>
+  <h4 style="margin-top:12px">UNPLACED <span id="cntPool">0</span></h4><div id="listPool"></div>
+  <h4 style="margin-top:12px">STARTS <span id="cntStarts">0</span></h4><div id="listStarts"></div>
+  <h4 style="margin-top:12px">LINKS <span id="cntLinks">0</span></h4><div id="listLinks"></div>
+  <h4 style="margin-top:12px">REWARDS</h4>
+  <div style="display:flex;gap:4px;align-items:center;margin-bottom:6px">
+    <select id="cfgCh" class="btn" style="flex:1">
+      <option value="1">CH1</option><option value="2">CH2</option><option value="3">CH3</option>
+      <option value="4">CH4</option><option value="5">CH5</option><option value="6">CH6</option><option value="7">CH7</option>
+    </select>
+    <input id="cfgStep" class="btn" style="width:56px;text-align:center" value="3">
+    <button class="btn" id="cfgSave">SET</button>
+  </div>
+  <div class="hint" id="cfgHint">1 chest per N marks</div>
+  <h4 style="margin-top:12px">RULES</h4>
+  <div class="hint">First stele: on a start.<br>Manhattan ≥ 3, ≤ 8 from placed.<br>Links: Manhattan ≤ 8.</div>
+</div>
+
+<div class="veil" id="formVeil"><div class="form">
+  <div class="fh"><b id="fTitle">CREATE STELE</b><span id="fAt"></span></div>
+  <div class="fb">
+    <div class="f"><label>STELE ID</label><input id="fId" placeholder="e.g. S1"></div>
+    <div class="f"><label>PROBLEM IDS (max 6)</label><textarea id="fProblems" rows="3" placeholder="HA0001, HA0002"></textarea></div>
+    <div class="f"><label>DESCRIPTION (shown behind ?)</label><textarea id="fDesc" rows="3" placeholder="Short text, LaTeX allowed"></textarea></div>
+    <div class="err" id="fErr"></div>
+  </div>
+  <div class="ff">
+    <button class="btn danger" id="fDelete">DELETE</button>
+    <button class="btn" id="fCancel">CANCEL</button>
+    <button class="btn save" id="fSave">SAVE</button>
+  </div>
+</div></div>
+
+<div class="veil" id="pickVeil"><div class="form pick">
+  <div class="fh"><b>PLACE STELE</b><span id="pAt"></span></div>
+  <div class="plist" id="pList"></div>
+  <div class="prev" id="pPrev"></div>
+  <div class="ff" style="padding-top:10px"><button class="btn" id="pCancel">CANCEL</button><button class="btn save" id="pApply">APPLY</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="/assets/map/common.js"></script>
+<script>
+const G = window.GP, PX = 3;
+const cv = document.getElementById('map');
+cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
+const g = G.makeCtx(cv, PX);
+
+let S = { steles: [], starts: [], links: [] };
+const BUSY = new Set();
+function busy(key) { if (BUSY.has(key)) return true; BUSY.add(key); return false; }
+function unbusy(key) { BUSY.delete(key); }
+let mode = 'create', linkFrom = null, pickCell = null, pickId = null, editId = null;
+
+const md = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const placed = () => S.steles.filter(s => s.x !== null && s.x !== undefined);
+
+function token() { try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; } }
+async function api(action, method, body) {
+  const t = token();
+  const r = await fetch('/api/game-db?action=' + action, {
+    method: method || 'GET',
+    headers: Object.assign({}, body ? { 'Content-Type': 'application/json' } : {}, t ? { Authorization: 'Bearer ' + t } : {}),
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (r.status === 401) showGate('SIGN IN REQUIRED', '/login');
+  if (r.status === 403) showGate('ADMIN ONLY', '/');
+  return { ok: r.ok, status: r.status, data: d || {} };
+}
+function showGate(text, href) {
+  let v = document.getElementById('gateVeil');
+  if (!v) {
+    v = document.createElement('div');
+    v.id = 'gateVeil';
+    v.style.cssText = 'position:fixed;inset:0;background:rgba(4,8,14,.9);display:grid;place-items:center;z-index:99';
+    v.innerHTML = '<div style="background:#111a29;border:2px solid #2f4260;padding:22px 26px;text-align:center;font:12px Consolas,monospace">' +
+      '<div id="gateText" style="color:#ffd43b;letter-spacing:.14em;margin-bottom:12px"></div>' +
+      '<a id="gateLink" style="color:#94a3b8">→ continue</a></div>';
+    document.body.appendChild(v);
+  }
+  document.getElementById('gateText').textContent = text;
+  document.getElementById('gateLink').setAttribute('href', href);
+  v.style.display = 'grid';
+}
+
+async function refresh() {
+  const r = await api('state');
+  if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [] };
+  draw();
+}
+
+function draw() {
+  g.clearRect(0, 0, cv.width, cv.height);
+  G.CHAPTERS.forEach((ch, i) => G.ground(g, ch.theme, i * G.CHW * G.T, 0, G.CHW, G.ROWS));
+  for (let x = 0; x <= G.COLS; x++) G.rect(g, x*G.T, 0, 1, G.ROWS*G.T, x % G.CHW === 0 ? 'rgba(255,212,59,.28)' : 'rgba(255,255,255,.05)');
+  for (let y = 0; y <= G.ROWS; y++) G.rect(g, 0, y*G.T, G.COLS*G.T, 1, 'rgba(255,255,255,.05)');
+
+  S.links.forEach(l => {
+    const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
+    if (A && B) G.pave(g, G.chapterOf(Math.min(A.x, B.x)).road, A, B);
+  });
+
+  S.starts.forEach(p => {
+    if (!placed().some(n => n.x === p.x && n.y === p.y)) G.plusMark(g, p.x*G.T, p.y*G.T);
+    if (mode === 'starts') {
+      g.strokeStyle = 'rgba(255,212,59,.55)'; g.lineWidth = PX;
+      g.strokeRect(p.x*G.T*PX + 2, p.y*G.T*PX + 2, G.T*PX - 4, G.T*PX - 4);
+    }
+  });
+
+  placed().forEach(n => G.stele(g, { x:n.x, y:n.y, label:n.id, problems:n.problems, solved:n.solved||0 }));
+  if (linkFrom) {
+    const n = placed().find(v => v.id === linkFrom);
+    if (n) { g.strokeStyle = '#ffd43b'; g.lineWidth = PX; g.strokeRect((n.x*G.T-4)*PX, (n.y*G.T-14)*PX, 24*PX, 36*PX); }
+  }
+  renderLists();
+}
+
+function rowActions(host, stele) {
+  const wrap = document.createElement('div'); wrap.className = 'act';
+  const edit = document.createElement('button'); edit.className = 'btn'; edit.textContent = 'EDIT';
+  edit.onclick = () => openForm(stele);
+  wrap.appendChild(edit);
+  host.appendChild(wrap);
+}
+function renderLinks() {
+  const host = document.getElementById('listLinks');
+  if (!host) return;
+  document.getElementById('cntLinks').textContent = S.links.length;
+  host.innerHTML = '';
+  if (!S.links.length) { host.innerHTML = '<div class="hint">no links</div>'; return; }
+  S.links.forEach(l => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<b>' + l.a + ' ↔ ' + l.b + '</b>';
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕';
+    del.onclick = async () => {
+      if (BUSY.has('unlink')) return;
+      BUSY.add('unlink');
+      try {
+        const r = await api('link', 'DELETE', { a: l.a, b: l.b });
+        if (r.ok) { S.links = S.links.filter(x => x !== l); draw(); }
+        toast(r.ok ? 'UNLINKED' : (r.data.error || 'UNLINK FAILED'));
+      } finally { BUSY.delete('unlink'); }
+    };
+    const w = document.createElement('div'); w.className = 'act'; w.appendChild(del); d.appendChild(w);
+    host.appendChild(d);
+  });
+}
+
+function renderLists() {
+  renderLinks();
+  const lp = document.getElementById('listPlaced'); lp.innerHTML = '';
+  placed().slice().sort((a,b) => a.x-b.x || a.y-b.y).forEach(n => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<b>' + n.id + '</b><small>(' + n.x + ',' + n.y + ')</small><small>' + (n.problems||[]).length + 'p</small>';
+    rowActions(d, n); lp.appendChild(d);
+  });
+  document.getElementById('cntPlaced').textContent = placed().length;
+
+  const lu = document.getElementById('listPool'); lu.innerHTML = '';
+  S.steles.filter(s => s.x === null || s.x === undefined).forEach(n => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<b>' + n.id + '</b><small>' + (n.problems||[]).length + 'p</small>';
+    rowActions(d, n); lu.appendChild(d);
+  });
+  document.getElementById('cntPool').textContent = S.steles.filter(s => s.x === null || s.x === undefined).length;
+
+  const ls = document.getElementById('listStarts'); ls.innerHTML = '';
+  S.starts.slice().sort((a,b) => a.x-b.x || a.y-b.y).forEach(p => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<b>+</b><small>(' + p.x + ',' + p.y + ')</small>';
+    const del = document.createElement('button'); del.className = 'btn'; del.textContent = '✕';
+    del.onclick = () => saveStarts(S.starts.filter(q => !(q.x === p.x && q.y === p.y)));
+    const w = document.createElement('div'); w.className = 'act'; w.appendChild(del); d.appendChild(w);
+    ls.appendChild(d);
+  });
+  document.getElementById('cntStarts').textContent = S.starts.length;
+}
+
+// ── 表单：创建 / 编辑 ──
+function openForm(stele) {
+  editId = stele ? stele.id : null;
+  document.getElementById('fTitle').textContent = stele ? 'EDIT STELE' : 'CREATE STELE';
+  document.getElementById('fAt').textContent = stele ? ('(' + stele.x + ',' + stele.y + ')') : 'NEW';
+  document.getElementById('fId').value = stele ? stele.id : '';
+  document.getElementById('fId').disabled = !!stele;
+  document.getElementById('fProblems').value = stele ? (stele.problems || []).join(', ') : '';
+  document.getElementById('fDesc').value = stele ? (stele.description || '') : '';
+  document.getElementById('fErr').textContent = '';
+  document.getElementById('fDelete').style.display = stele ? '' : 'none';
+  document.getElementById('formVeil').classList.add('on');
+  setTimeout(() => { if (!stele) document.getElementById('fId').focus(); }, 30);
+}
+
+document.getElementById('fSave').onclick = async () => {
+  if (busy('save')) return;
+  const saveBtn = document.getElementById('fSave');
+  saveBtn.disabled = true;
+  try { await doSave(); } finally { unbusy('save'); saveBtn.disabled = false; }
+};
+
+async function doSave() {
+  const id = document.getElementById('fId').value.trim();
+  const problems = document.getElementById('fProblems').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+  const description = document.getElementById('fDesc').value;
+  const err = document.getElementById('fErr');
+  if (!id) return (err.textContent = 'ID REQUIRED');
+  if (!problems.length) return (err.textContent = 'AT LEAST ONE PROBLEM ID');
+  if (problems.length > 6) return (err.textContent = 'MAX 6 PROBLEMS');
+  const r = editId
+    ? await api('update', 'PATCH', { id: editId, problems, description })
+    : await api('create', 'POST', { id, problems, description });
+  if (!r.ok) return (err.textContent = r.data.error || 'SAVE FAILED');
+  document.getElementById('formVeil').classList.remove('on');
+  if (!editId) S.steles.push(r.data.stele);
+  else {
+    const one = S.steles.find(x => x.id === id);
+    if (one) { one.problems = problems; one.description = description; }
+  }
+  toast(editId ? 'UPDATED ' + id : 'CREATED ' + id);
+  draw();
+};
+
+document.getElementById('fCancel').onclick = () => document.getElementById('formVeil').classList.remove('on');
+document.getElementById('fDelete').onclick = async () => {
+  if (busy('delete')) return;
+  const delBtn = document.getElementById('fDelete');
+  delBtn.disabled = true;
+  try {
+  if (!editId || !confirm('Delete stele ' + editId + '?')) return;
+  const r = await api('delete', 'DELETE', { id: editId });
+  document.getElementById('formVeil').classList.remove('on');
+  if (r.ok) {
+    S.steles = S.steles.filter(x => x.id !== editId);
+    S.links = S.links.filter(l => l.a !== editId && l.b !== editId);
+  }
+  toast(r.ok ? 'DELETED' : (r.data.error || 'DELETE FAILED'));
+  draw();
+  } finally { unbusy('delete'); delBtn.disabled = false; }
+};
+
+// ── 放置面板 ──
+function openPick(cell) {
+  pickCell = cell; pickId = null;
+  const pool = S.steles.filter(s => s.x === null || s.x === undefined);
+  document.getElementById('pAt').textContent = '(' + cell.x + ',' + cell.y + ')';
+  const list = document.getElementById('pList');
+  list.innerHTML = pool.length ? '' : '<div class="item">NO UNPLACED STELES — USE CREATE</div>';
+  document.getElementById('pPrev').classList.remove('on');
+  document.getElementById('pPrev').innerHTML = '';
+  pool.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'pitem';
+    d.innerHTML = '<b>' + s.id + '</b><span>' + (s.problems || []).length + ' problems</span>';
+    d.onclick = () => {
+      pickId = s.id;
+      list.querySelectorAll('.pitem').forEach(x => x.classList.remove('sel'));
+      d.classList.add('sel');
+      const prev = document.getElementById('pPrev');
+      prev.classList.add('on');
+      prev.innerHTML = '<div class="k">ID</div><div>' + s.id + '</div>' +
+        '<div class="k">PROBLEMS</div><div>' + (s.problems || []).join(', ') + '</div>' +
+        '<div class="k">DESCRIPTION</div><div>' + (s.description || '—') + '</div>';
+    };
+    list.appendChild(d);
+  });
+  document.getElementById('pickVeil').classList.add('on');
+}
+document.getElementById('pCancel').onclick = () => document.getElementById('pickVeil').classList.remove('on');
+document.getElementById('pApply').onclick = async () => {
+  if (busy('apply')) return;
+  const applyBtn = document.getElementById('pApply');
+  applyBtn.disabled = true;
+  try {
+  if (!pickId) return toast('PICK A STELE');
+  const r = await api('place', 'POST', { id: pickId, x: pickCell.x, y: pickCell.y });
+  if (!r.ok) return toast(r.data.error || 'PLACE FAILED');
+  const target = S.steles.find(x => x.id === pickId);
+  if (target) { target.x = pickCell.x; target.y = pickCell.y; }
+  document.getElementById('pickVeil').classList.remove('on');
+  toast('PLACED ' + pickId);
+  draw();
+  } finally { unbusy('apply'); applyBtn.disabled = false; }
+};
+
+// ── 地图点击 ──
+function tile(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: Math.floor((e.clientX - r.left) / (G.T*PX)), y: Math.floor((e.clientY - r.top) / (G.T*PX)) };
+}
+const steleAt = (x, y) => placed().find(n => n.x === x && n.y === y);
+
+cv.addEventListener('click', async e => {
+  if (busy('map')) return;
+  try { await onMapClick(e); } finally { unbusy('map'); }
+});
+
+async function onMapClick(e) {
+  const { x, y } = tile(e), hit = steleAt(x, y);
+
+  if (mode === 'starts') {
+    if (x < 0 || y < 0 || x >= G.COLS || y >= G.ROWS) return toast('OUT OF BOUNDS');
+    if (hit) return toast('OCCUPIED BY ' + hit.id);
+    const idx = S.starts.findIndex(p => p.x === x && p.y === y);
+    const next = idx >= 0 ? S.starts.filter((_, i) => i !== idx) : S.starts.concat([{ x, y }]);
+    return saveStarts(next);
+  }
+
+  if (mode === 'link') {
+    if (!hit) return toast('PICK A PLACED STELE');
+    if (!linkFrom) { linkFrom = hit.id; draw(); return toast('SOURCE ' + hit.id); }
+    const from = linkFrom;
+    const existing = S.links.find(l => (l.a === from && l.b === hit.id) || (l.a === hit.id && l.b === from));
+    linkFrom = null;
+    if (existing) {
+      const r = await api('link', 'DELETE', { a: from, b: hit.id });
+      if (r.ok) S.links = S.links.filter(l => l !== existing);
+      toast(r.ok ? 'UNLINKED' : (r.data.error || 'UNLINK FAILED'));
+      return draw();
+    }
+    const r = await api('link', 'POST', { a: from, b: hit.id });
+    if (r.ok) S.links.push({ a: from, b: hit.id });
+    toast(r.ok ? 'LINKED' : (r.data.error || 'LINK FAILED'));
+    return draw();
+  }
+
+  if (mode === 'post') {
+    if (hit) return openForm(hit);
+    return openPick({ x, y });
+  }
+
+  // create 模式：点已放置石碑 = 编辑，不删除
+  if (hit) return openForm(hit);
+  toast('USE POST TO PLACE, CREATE TO REGISTER');
+}
+
+async function saveStarts(points) {
+  const r = await api('starts', 'PUT', { points });
+  if (!r.ok) return toast(r.data.error || 'START FAILED');
+  S.starts = points.slice();
+  draw();
+  toast('STARTS SAVED');
+}
+
+document.getElementById('mCreate').onclick = () => { mode = 'create'; linkFrom = null; sync(); openForm(null); };
+document.getElementById('mPost').onclick = () => { mode = 'post'; linkFrom = null; sync(); };
+document.getElementById('mLink').onclick = () => { mode = 'link'; linkFrom = null; sync(); };
+document.getElementById('mStarts').onclick = () => { mode = 'starts'; linkFrom = null; sync(); };
+document.getElementById('mReload').onclick = () => refresh();
+function sync() {
+  document.getElementById('mCreate').classList.toggle('on', mode === 'create');
+  document.getElementById('mPost').classList.toggle('on', mode === 'post');
+  document.getElementById('mLink').classList.toggle('on', mode === 'link');
+  document.getElementById('mStarts').classList.toggle('on', mode === 'starts');
+  document.getElementById('hint').textContent =
+    mode === 'create' ? 'Click a stele to edit · CREATE opens the form'
+    : mode === 'post' ? 'Click an empty tile to place an unplaced stele'
+    : mode === 'link' ? 'Click two steles: link, or unlink if joined (≤ 8)'
+    : 'Click ground to add a start, click a start to remove';
+  draw();
+}
+let tt;
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1600); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('formVeil').classList.remove('on');
+    document.getElementById('pickVeil').classList.remove('on');
+    linkFrom = null; draw();
+  }
+});
+
+document.getElementById('cfgSave').onclick = async () => {
+  if (busy('cfg')) return;
+  const cfgBtn = document.getElementById('cfgSave');
+  cfgBtn.disabled = true;
+  try {
+  const chapter = Number(document.getElementById('cfgCh').value);
+  const step = Number(document.getElementById('cfgStep').value) || 3;
+  const r = await api('config', 'PUT', { chapter, step });
+  if (r.ok) {
+    const one = S.config.find(c => c.chapter === chapter);
+    if (one) one.step = step; else S.config.push({ chapter, step });
+  }
+  toast(r.ok ? ('CH' + chapter + ': 1 CHEST / ' + step + ' MARKS') : (r.data.error || 'CONFIG FAILED'));
+  draw();
+  } finally { unbusy('cfg'); cfgBtn.disabled = false; }
+};
+async function loadConfig() {
+  const r = await api('config');
+  if (!r.ok) return;
+  const list = r.data.config || [];
+  const ch = Number(document.getElementById('cfgCh').value);
+  const one = list.find((c) => c.chapter === ch);
+  document.getElementById('cfgStep').value = (one && one.step) || 3;
+  document.getElementById('cfgHint').textContent = '1 chest per N marks — saved to DB';
+}
+document.getElementById('cfgCh').onchange = loadConfig;
+
+refresh().then(loadConfig); sync();
+</script></body></html>
