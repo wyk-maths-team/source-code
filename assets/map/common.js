@@ -153,53 +153,78 @@ window.GP = (function () {
   }
 
   function stele(g, n) {
-    // 水平居中：底座 16px 正好铺满一格，主体 14px 左右各留 1px
-    const x = n.x * T, y = n.y * T - 2;
-    const mk = marks(n.solved||0, (n.problems||[]).length);
-    const perfect = mk === 3, locked = !!n.locked;
+    // 16x16：环形基座 + 宝珠，头顶三颗星表示进度
+    const x = n.x * T, y = n.y * T;
+    const progress = (typeof n.solved === 'number' ? n.solved : 0);
+    const total = (n.problems || []).length || 1;
+    const mk = Math.min(3, Math.ceil(3 * Math.max(0, Math.min(progress, total)) / total));
+    const locked = !!n.locked;
+    const perfect = mk === 3 && !locked;
 
-    const steel   = locked ? '#333b49' : (perfect ? P.goldD : P.steel);
-    const steelHi = locked ? '#4a5464' : (perfect ? P.gold  : P.steelHi);
-    const stone   = locked ? '#39414f' : (perfect ? '#4a5468' : P.stone);
-    const stoneHi = locked ? '#525c6e' : (perfect ? P.gold  : P.stoneHi);
-    const plate   = locked ? '#202836' : P.stoneDk;
+    rect(g, x+2, y+15, 12, 1, locked ? '#5c4a10' : '#6f6047');
+    rect(g, x+1, y+14, 14, 1, locked ? '#8a6f18' : '#b9a37a');
+    rect(g, x+2, y+13, 12, 1, locked ? '#c9a227' : '#d8c9a6');
+    rect(g, x+4, y+12, 8, 1, locked ? '#e0bb3c' : '#efe2c8');
+    rect(g, x+4, y+11, 8, 1, 'rgba(0,0,0,.25)');
 
-    rect(g, x, y+18, 16, 2, 'rgba(0,0,0,.42)');
-    rect(g, x, y+15, 16, 4, steel);
-    rect(g, x, y+15, 16, 1, steelHi);
-    rect(g, x+1, y+4, 14, 11, stone);
-    rect(g, x+1, y+4, 14, 1, stoneHi);
-    rect(g, x+14, y+4, 1, 11, '#2a3140');
-    rect(g, x+2, y+3, 12, 1, locked ? '#3f4756' : '#4b5468');
-    rect(g, x+3, y+5, 10, 4, plate);
+    const rim  = locked ? '#14171d' : '#0b1a30';
+    const body = locked ? '#2c323c' : '#1f4a86';
+    const dark = locked ? '#20242c' : '#16325c';
+    const hi   = locked ? '#8d97a6' : '#6aa8ff';
+    const spk  = locked ? '#e6ecf5' : '#dbe9ff';
+    const cx = x + 8, cy = y + 6;
 
-    const lbl = String(n.label).slice(0, 2);
-    glyph(g, lbl, x + 4 + (2 - lbl.length) * 2, y + 6, locked ? '#8792a6' : P.paper);
-    scratches(g, x+2, y+12, locked ? 0 : mk);
+    for (let dy = -5; dy <= 5; dy++) {
+      const w = Math.round(Math.sqrt(Math.max(0, 25 - dy*dy)));
+      if (!w) continue;
+      rect(g, cx - w, cy + dy, w * 2, 1, body);
+      rect(g, cx - w, cy + dy, w, 1, dark);
+      rect(g, cx + w - 1, cy + dy, 1, 1, rim);
+      rect(g, cx - w, cy + dy, 1, 1, rim);
+    }
+    rect(g, cx - 3, cy - 3, 3, 2, hi);
+    rect(g, cx - 4, cy - 2, 1, 1, hi);
+    rect(g, cx - 2, cy - 4, 1, 1, spk);
+    rect(g, cx + 2, cy + 3, 2, 1, hi);
 
-    if (perfect && !locked) {
-      rect(g, x+1, y+2, 14, 1, P.gold); rect(g, x+1, y+3, 14, 1, P.goldD);
-      rect(g, x+1, y+4, 1, 11, P.gold); rect(g, x+14, y+4, 1, 11, P.gold);
+    const lbl = String(n.label).replace(/^\D+/, '').slice(0, 2) || String(n.label).slice(0, 2);
+    if (lbl) {
+      rect(g, cx - 4, cy + 1, 8, 5, 'rgba(4,8,14,.45)');
+      glyph(g, lbl, cx - Math.floor((lbl.length * 4 - 1) / 2), cy + 1, locked ? '#c7d0e0' : '#ffffff');
+    }
+
+    if (perfect) {
+      rect(g, x+1, y+14, 14, 1, '#ffd45e');
+      rect(g, x+2, y+13, 12, 1, '#ffe9a8');
+    }
+
+    const star = ['00100','01110','11111','01110','01010'];
+    const xs = [x + 1, x + 6, x + 11];
+    for (let i = 0; i < 3; i++) {
+      const on = i < mk;
+      const fill = on ? '#ffd45e' : 'rgba(8,14,24,.28)';
+      const top  = on ? '#fff3b0' : fill;
+      const edge = on ? 'rgba(4,8,14,.45)' : 'rgba(190,200,215,.55)';
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 5; k++) {
+        if (star[r][k] !== '1') continue;
+        for (let dr = -1; dr <= 1; dr++) for (let dk = -1; dk <= 1; dk++) {
+          const rr = r + dr, kk = k + dk;
+          const solid = rr >= 0 && rr < 5 && kk >= 0 && kk < 5 && star[rr][kk] === '1';
+          if (!solid) rect(g, xs[i] + kk, y - 6 + rr, 1, 1, edge);
+        }
+      }
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 5; k++) {
+        if (star[r][k] === '1') rect(g, xs[i] + k, y - 6 + r, 1, 1, (r <= 1 && k === 2) ? top : fill);
+      }
     }
 
     if (locked) {
-      // 暗化 + 斜纹
-      rect(g, x, y+2, 16, 18, 'rgba(6,10,18,.5)');
-      for (let i = 0; i < 5; i++) rect(g, x + i*4, y+17 - i*3, 3, 1, 'rgba(140,152,172,.22)');
-      // 明显的大锁：挂在石碑上方
-      const lx = x + 3, ly = y - 8;
-      rect(g, lx+2, ly, 6, 1, '#8e99ad');
-      rect(g, lx+1, ly+1, 1, 3, '#8e99ad'); rect(g, lx+8, ly+1, 1, 3, '#8e99ad');
-      rect(g, lx, ly+4, 10, 7, '#c9a227');
-      rect(g, lx, ly+4, 10, 1, '#ffd45e');
-      rect(g, lx, ly+10, 10, 1, '#8a6f18');
-      rect(g, lx+4, ly+6, 2, 3, '#3a2c05');
-      rect(g, lx+4, ly+9, 2, 1, '#3a2c05');
-      // 格子四角标记，强调“这个格子被锁住”
-      rect(g, x-1, y+1, 3, 1, '#c9a227'); rect(g, x-1, y+1, 1, 3, '#c9a227');
-      rect(g, x+14, y+1, 3, 1, '#c9a227'); rect(g, x+16, y+1, 1, 3, '#c9a227');
-      rect(g, x-1, y+17, 3, 1, '#c9a227'); rect(g, x-1, y+15, 1, 3, '#c9a227');
-      rect(g, x+14, y+17, 3, 1, '#c9a227'); rect(g, x+16, y+15, 1, 3, '#c9a227');
+      const lx = x + 12, ly = y + 2;
+      rect(g, lx + 1, ly, 3, 1, '#e0bb3c');
+      rect(g, lx, ly + 1, 1, 1, '#e0bb3c'); rect(g, lx + 4, ly + 1, 1, 1, '#e0bb3c');
+      rect(g, lx, ly + 2, 5, 4, '#c9a227');
+      rect(g, lx, ly + 2, 5, 1, '#ffd45e');
+      rect(g, lx + 2, ly + 3, 1, 1, '#3a2c05');
     }
   }
 
