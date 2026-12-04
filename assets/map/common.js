@@ -376,18 +376,18 @@ window.GP = (function () {
   }
 
   // ── 地形特征 ──
-  function river(g, x0, w, yMid, amp) {
-    var T = 16;
-    for (var x = 0; x < w; x++) {
-      var yy = yMid + Math.sin((x + x0) * 0.045) * amp + Math.sin((x + x0) * 0.011) * amp * 1.6;
-      // 岸
-      rect(g, x0 + x, yy - 4, 1, 2, '#3f6b3a');
-      // 水体
-      rect(g, x0 + x, yy - 2, 1, 16, '#2b6fa8');
-      rect(g, x0 + x, yy + 2, 1, 10, '#245c8e');
-      // 波纹
-      if ((x + Math.floor(x0)) % 9 === 0) rect(g, x0 + x, yy + 3, 3, 1, 'rgba(150,215,255,.55)');
-      if ((x + Math.floor(x0)) % 13 === 4) rect(g, x0 + x, yy + 8, 2, 1, 'rgba(150,215,255,.35)');
+  // 竖向河流：从地图顶部流到底部（只穿过自己那一章）
+  function river(g, x0, w, h, amp) {
+    var cx = x0 + w * 0.52;
+    for (var y = 0; y < h; y++) {
+      var x = cx + Math.sin(y * 0.018) * amp + Math.sin(y * 0.0065 + 1.7) * amp * 1.5;
+      rect(g, x - 15, y, 2, 1, '#4a7a3c');            // 左岸
+      rect(g, x - 13, y, 26, 1, '#2b6fa8');           // 水面
+      rect(g, x - 9, y, 18, 1, '#245c8e');            // 深水
+      rect(g, x + 13, y, 3, 1, '#4a7a3c');            // 右岸
+      rect(g, x - 15, y, 30, 1, 'rgba(0,0,0,0)');
+      if (y % 9 === 0) rect(g, x - 7, y, 9, 1, 'rgba(150,215,255,.55)');
+      if (y % 14 === 5) rect(g, x + 1, y, 5, 1, 'rgba(150,215,255,.35)');
     }
   }
 

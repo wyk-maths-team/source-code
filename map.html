@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='c0aaa3b1';</script><meta charset="utf-8">
+<script>window.__BUILD_V='d6f2e419';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
@@ -439,7 +439,7 @@ function draw() {
   for (var i = 1; i < G.CHAPTERS.length; i++) {
     G.rect(g, i * G.CHW * G.T - 1, 0, 2, G.ROWS * G.T, 'rgba(0,0,0,.35)');
   }
-  G.river(g, 0, G.CHW * G.T, 5.4 * G.T, 11);
+  G.river(g, 0, G.CHW * G.T, G.ROWS * G.T, 20);
   G.cracks(g, 3 * G.CHW * G.T, G.CHW * G.T, 0, G.ROWS * G.T, 9137);
   G.cracks(g, 4 * G.CHW * G.T, G.CHW * G.T, 0, G.ROWS * G.T, 4471);
 
