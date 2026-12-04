@@ -645,6 +645,29 @@ function drawBig(n) {
   p(5, 18, 3, 2, '#2d6b38');
 }
 
+function stageOf(k, n) {
+  if (!n || k <= 0) return 0;
+  if (k >= n) return 4;
+  if (n === 1) return 0;
+  var T = {
+    2: [2],
+    3: [1, 2],
+    4: [1, 2, 3],
+    5: [1, 2, 2, 3],
+    6: [1, 2, 2, 3, 3]
+  };
+  var t = T[n];
+  if (t) return t[Math.min(k, t.length) - 1];
+  return 1 + Math.floor(3 * k / n);
+}
+
+function mixHex(a, b, k) {
+  k = Math.max(0, Math.min(1, k));
+  var pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
+  var pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
+  return 'rgb(' + Math.round(pa[0] + (pb[0] - pa[0]) * k) + ',' + Math.round(pa[1] + (pb[1] - pa[1]) * k) + ',' + Math.round(pa[2] + (pb[2] - pa[2]) * k) + ')';
+}
+
 var ballLoop = { raf: 0, popPid: null, popAt: 0 };
 
 function openStele(n) {
@@ -674,56 +697,204 @@ function openStele(n) {
 
   function paint(t) {
     var clearedList = Array.isArray(n.cleared) ? n.cleared : list.slice(0, n.solved || 0);
-    document.getElementById('dCount').textContent = clearedList.length + ' / ' + list.length;
+    var done = clearedList.length, tot = list.length || 1;
+    var st = Math.min(1, done / tot);
+    var stage = stageOf(done, tot);
+    document.getElementById('dCount').textContent = done + ' / ' + list.length;
     c.clearRect(0, 0, W, H);
 
-    // 底座
-    c.fillStyle = 'rgba(0,0,0,.35)';
-    c.beginPath(); c.ellipse(cx, cy + R + 34, R * 0.78, 16, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#b9a37a';
-    c.beginPath(); c.ellipse(cx, cy + R + 16, R * 0.72, 24, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#d8c9a6';
-    c.beginPath(); c.ellipse(cx, cy + R + 8, R * 0.72, 22, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#6f6047';
-    c.beginPath(); c.ellipse(cx, cy + R + 26, R * 0.72, 18, 0, 0, Math.PI * 2); c.fill();
+    // 外层光晕
+    var auraR = R * (1.26 + st * 0.55);
+    var aura = c.createRadialGradient(cx, cy, R * 0.5, cx, cy, auraR);
+    aura.addColorStop(0, 'rgba(255,212,94,' + (0.012 + st * 0.3).toFixed(3) + ')');
+    aura.addColorStop(1, 'rgba(255,212,94,0)');
+    c.fillStyle = aura;
+    c.beginPath(); c.arc(cx, cy, auraR, 0, 6.2832); c.fill();
+
+    // 满级光柱
+    if (stage === 4) {
+      var beam = c.createLinearGradient(cx, 0, cx, cy - R * 0.4);
+      beam.addColorStop(0, 'rgba(255,240,190,0)');
+      beam.addColorStop(1, 'rgba(255,240,190,.30)');
+      c.fillStyle = beam;
+      c.beginPath(); c.moveTo(cx - 22, 0); c.lineTo(cx + 22, 0); c.lineTo(cx + 54, cy - R * 0.4); c.lineTo(cx - 54, cy - R * 0.4); c.closePath(); c.fill();
+    }
+
+    // 满级：球后金色光环
+    if (stage === 4) {
+      var halo = c.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.5);
+      halo.addColorStop(0, 'rgba(255,214,120,.22)');
+      halo.addColorStop(1, 'rgba(255,214,120,0)');
+      c.fillStyle = halo;
+      c.beginPath(); c.arc(cx, cy, R * 1.5, 0, 6.2832); c.fill();
+      c.globalAlpha = 0.5;
+      c.lineWidth = 2; c.strokeStyle = 'rgba(255,226,150,.75)';
+      c.beginPath(); c.arc(cx, cy, R + 18, 0, 6.2832); c.stroke();
+      c.globalAlpha = 1;
+    }
+
+    // ── 底座：三层石阶，半径均大于球体 ──
+    var bY = cy + R - 18;
+    c.fillStyle = 'rgba(0,0,0,.45)';
+    c.beginPath(); c.ellipse(cx, bY + 62, R * 1.38, 22, 0, 0, Math.PI * 2); c.fill();
+
+    c.fillStyle = '#221d29';
+    c.beginPath(); c.ellipse(cx, bY + 62, R * 1.34, 34, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = mixHex('#2c2533', '#3a3220', st);
+    c.beginPath(); c.ellipse(cx, bY + 50, R * 1.30, 32, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = mixHex('#3b3345', '#54452a', st);
+    c.beginPath(); c.ellipse(cx, bY + 34, R * 1.25, 30, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = mixHex('#4c4358', '#6b5733', st);
+    c.beginPath(); c.ellipse(cx, bY + 18, R * 1.19, 28, 0, 0, Math.PI * 2); c.fill();
+
+    // 顶沿
+    c.fillStyle = mixHex('#6d6478', '#9a7c44', st);
+    c.beginPath(); c.ellipse(cx, bY, R * 1.14, 26, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = mixHex('#8a8090', '#c9a25a', st);
+    c.beginPath(); c.ellipse(cx, bY - 4, R * 1.14, 22, 0, 0, Math.PI * 2); c.fill();
+
+    // 顶沿金环
+    c.lineWidth = 2;
+    c.strokeStyle = mixHex('rgba(190,175,140,.35)', 'rgba(255,220,130,.95)', st);
+    c.beginPath(); c.ellipse(cx, bY - 4, R * 1.14, 22, 0, 0, Math.PI * 2); c.stroke();
+
+    // 中层装饰金线
+    c.lineWidth = 1.4;
+    c.globalAlpha = 0.45 + st * 0.4;
+    c.strokeStyle = mixHex('#b7a077', '#ffd45e', st);
+    c.beginPath(); c.ellipse(cx, bY + 34, R * 1.25, 30, 0, 0.15, Math.PI - 0.15); c.stroke();
+    c.globalAlpha = 1;
 
     // 球体
     var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
     g1.addColorStop(0, '#ffffff');
-    g1.addColorStop(.28, '#c7e4ff');
-    g1.addColorStop(.62, '#5fa4ef');
-    g1.addColorStop(1, '#12305c');
+    g1.addColorStop(0.26, mixHex('#8fa3bb', '#f6feff', st));
+    g1.addColorStop(0.62, mixHex('#2f4665', '#4fb2e6', st));
+    g1.addColorStop(1, mixHex('#0f1d33', '#0c3550', st));
     c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = g1; c.fill();
-    c.lineWidth = 3; c.strokeStyle = 'rgba(8,20,42,.85)'; c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.9)';
-    c.beginPath(); c.ellipse(cx - R * 0.36, cy - R * 0.42, R * 0.16, R * 0.11, -0.5, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.5)';
-    c.beginPath(); c.ellipse(cx - R * 0.18, cy - R * 0.5, R * 0.07, R * 0.05, -0.5, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 3;
+    c.strokeStyle = stage === 4 ? '#ffe9a8' : (st > 0 ? 'rgba(130,195,240,.8)' : 'rgba(8,20,42,.9)');
+    c.stroke();
 
-    pts.forEach(function (q, i) {
-      var done = clearedList.indexOf(q.pid) >= 0;
+    // 底座前唇（压在球体下缘）
+    c.lineWidth = 7;
+    c.strokeStyle = mixHex('#8a8090', '#c9a25a', st);
+    c.beginPath(); c.ellipse(cx, bY - 4, R * 1.14, 22, 0, 0.05, Math.PI - 0.05); c.stroke();
+    c.lineWidth = 2;
+    c.strokeStyle = mixHex('rgba(190,175,140,.30)', 'rgba(255,220,130,.9)', st);
+    c.beginPath(); c.ellipse(cx, bY - 1, R * 1.14, 22, 0, 0.05, Math.PI - 0.05); c.stroke();
+
+    // 底座宝石 ×3
+    for (var gi = 0; gi < 3; gi++) {
+      var gx = cx + (gi - 1) * 62, gy = bY + 40;
+      var litG = done >= Math.round((gi + 1) * tot / 3);
+      c.fillStyle = litG ? '#ffd45e' : '#2e2836';
+      c.beginPath(); c.moveTo(gx, gy - 7); c.lineTo(gx + 7, gy); c.lineTo(gx, gy + 7); c.lineTo(gx - 7, gy); c.closePath(); c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = litG ? '#fff3b0' : 'rgba(140,130,110,.45)';
+      c.stroke();
+      if (litG) {
+        c.globalAlpha = .3; c.fillStyle = '#ffd45e';
+        c.beginPath(); c.arc(gx, gy, 12, 0, 6.28); c.fill(); c.globalAlpha = 1;
+      }
+    }
+
+    // 内部星云
+    for (var s2 = 0; s2 < 3; s2++) {
+      var ang2 = t * 0.00018 * (s2 + 1) + s2 * 2.1;
+      var nx = cx + Math.cos(ang2) * R * 0.34, ny = cy + Math.sin(ang2 * 1.2) * R * 0.3;
+      var ng = c.createRadialGradient(nx, ny, 1, nx, ny, R * (0.5 + s2 * 0.12));
+      ng.addColorStop(0, 'rgba(160,220,255,' + (0.03 + st * 0.22).toFixed(3) + ')');
+      ng.addColorStop(1, 'rgba(160,220,255,0)');
+      c.fillStyle = ng; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    }
+
+    // 上升光尘
+    var motes = Math.round(st * 26);
+    for (var mi = 0; mi < motes; mi++) {
+      var mAng = mi * 2.399 + t * 0.00035;
+      var mRad = R * (0.16 + ((mi * 7) % 17) / 17 * 0.7);
+      var rise = ((t * 0.02 + mi * 37) % 220) / 220;
+      var mx = cx + Math.cos(mAng) * mRad;
+      var my = cy + R * 0.85 - rise * R * 1.7;
+      c.globalAlpha = Math.sin(Math.PI * rise) * (0.4 + st * 0.6);
+      c.fillStyle = stage >= 3 ? '#ffe9a8' : '#bfe9ff';
+      c.fillRect(mx, my, 2, 2);
+      c.globalAlpha = 1;
+    }
+
+    // 能量环
+    if (stage >= 2) {
+      var sp1 = t * 0.0022;
+      c.lineWidth = 3; c.strokeStyle = 'rgba(180,240,255,.92)';
+      c.beginPath(); c.arc(cx, cy, R * 0.62, sp1, sp1 + 2.1); c.stroke();
+      c.beginPath(); c.arc(cx, cy, R * 0.62, sp1 + Math.PI, sp1 + Math.PI + 2.1); c.stroke();
+    }
+    if (stage >= 3) {
+      var sp2 = -t * 0.0031;
+      c.lineWidth = 2.2; c.strokeStyle = 'rgba(255,230,160,.95)';
+      c.beginPath(); c.arc(cx, cy, R * 0.8, sp2, sp2 + 1.5); c.stroke();
+      c.beginPath(); c.arc(cx, cy, R * 0.8, sp2 + Math.PI, sp2 + Math.PI + 1.5); c.stroke();
+      for (var si = 0; si < 6; si++) {
+        var sa = sp2 * 1.6 + si * 1.047;
+        c.globalAlpha = .85; c.fillStyle = '#fff3b0';
+        c.fillRect(cx + Math.cos(sa) * R * 0.8 - 1, cy + Math.sin(sa) * R * 0.8 - 1, 3, 3);
+        c.globalAlpha = 1;
+      }
+    }
+
+    // 满级环绕火花
+    if (stage === 4) {
+      for (var fi = 0; fi < 12; fi++) {
+        var fa = t * 0.0011 + fi * 0.5236;
+        var fr = R + 16 + Math.sin(t * 0.002 + fi) * 6;
+        c.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 0.002 + fi));
+        c.fillStyle = fi % 2 ? '#fff3b0' : '#ffd45e';
+        c.fillRect(cx + Math.cos(fa) * fr - 1, cy + Math.sin(fa) * fr - 1, 3, 3);
+        c.globalAlpha = 1;
+      }
+    }
+
+    // 表面裂纹（未满时可见，随进度淡出）
+    if (st < 0.999) {
+      c.globalAlpha = 0.5 * (1 - st);
+      c.strokeStyle = '#0b1220'; c.lineWidth = 1.2;
+      [[-0.55, -0.5], [0.42, -0.34], [-0.24, 0.38], [0.58, 0.44]].forEach(function (d, k) {
+        var x0 = cx + d[0] * R * 0.72, y0 = cy + d[1] * R * 0.72;
+        c.beginPath(); c.moveTo(x0, y0);
+        for (var q = 0; q < 4; q++) { x0 += (k % 2 ? 7 : -6); y0 += 9; c.lineTo(x0, y0); }
+        c.stroke();
+      });
+      c.globalAlpha = 1;
+    }
+
+    // 符文刻度
+    for (var ri = 0; ri < 6; ri++) {
+      var ra = (150 + ri * 48) * Math.PI / 180;
+      var rx = cx + Math.cos(ra) * (R + 13), ry = cy + Math.sin(ra) * (R + 13);
+      var litTick = ri < done;
+      c.fillStyle = litTick ? '#ffd45e' : 'rgba(120,150,190,.35)';
+      var sz = litTick ? 5 : 4;
+      c.fillRect(rx - sz / 2, ry - sz / 2, sz, sz);
+    }
+
+    // 题点
+    pts.forEach(function (q, idx) {
+      var isDone = clearedList.indexOf(q.pid) >= 0;
       var pop = (ballLoop.popPid === q.pid && t - ballLoop.popAt < 700)
         ? 1 + 0.55 * (1 - (t - ballLoop.popAt) / 700) : 1;
-      var rad = 14 * pop;
-
-      if (done) {
-        // 光晕
+      if (isDone) {
         var glow = c.createRadialGradient(q.x, q.y, 2, q.x, q.y, 40);
         glow.addColorStop(0, 'rgba(255,212,94,.55)');
         glow.addColorStop(1, 'rgba(255,212,94,0)');
         c.fillStyle = glow;
         c.beginPath(); c.arc(q.x, q.y, 40, 0, Math.PI * 2); c.fill();
-
-        // 旋转金环（两段反向）
         var sp = t * 0.0045;
-        c.lineWidth = 3;
-        c.strokeStyle = '#ffd45e';
+        c.lineWidth = 3; c.strokeStyle = '#ffd45e';
         c.beginPath(); c.arc(q.x, q.y, 21 * pop, sp, sp + 1.75); c.stroke();
         c.beginPath(); c.arc(q.x, q.y, 21 * pop, sp + Math.PI, sp + Math.PI + 1.75); c.stroke();
-        c.lineWidth = 1.6;
-        c.strokeStyle = 'rgba(255,243,176,.85)';
+        c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,243,176,.85)';
         c.beginPath(); c.arc(q.x, q.y, 26 * pop, -sp * 1.5, -sp * 1.5 + 1.1); c.stroke();
-
         c.beginPath(); c.arc(q.x, q.y, 15 * pop, 0, Math.PI * 2);
         c.fillStyle = '#ffd45e'; c.fill();
         c.lineWidth = 2.5; c.strokeStyle = '#fff3b0'; c.stroke();
@@ -734,11 +905,10 @@ function openStele(n) {
         c.fillStyle = '#0e1a2c'; c.fill();
         c.lineWidth = 2.5; c.strokeStyle = 'rgba(150,175,210,.85)'; c.stroke();
       }
-
-      c.fillStyle = done ? '#3a2505' : '#cfe0ff';
+      c.fillStyle = isDone ? '#3a2505' : '#cfe0ff';
       c.font = 'bold ' + Math.round(14 * pop) + 'px Consolas, monospace';
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(String(i + 1), q.x, q.y + 1);
+      c.fillText(String(idx + 1), q.x, q.y + 1);
     });
   }
 
@@ -756,7 +926,6 @@ function openStele(n) {
     cv2.style.cursor = near ? 'pointer' : 'default';
   };
 
-  // 逐帧动画：只要弹层还开着就转金环
   cancelAnimationFrame(ballLoop.raf);
   function loop(t) {
     if (!document.getElementById('steleVeil').classList.contains('on')) { ballLoop.raf = 0; return; }
@@ -765,7 +934,6 @@ function openStele(n) {
   }
   ballLoop.raf = requestAnimationFrame(loop);
 
-  // 描述
   var host = document.getElementById('dRows');
   host.innerHTML = '';
   if (n.description) {
