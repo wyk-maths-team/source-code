@@ -327,6 +327,10 @@
       "destination": "/api/game-page"
     },
     {
+      "source": "/hall",
+      "destination": "/hall.html"
+    },
+    {
       "source": "/map",
       "destination": "/map.html"
     },
