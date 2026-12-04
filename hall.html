@@ -39,8 +39,10 @@ body{display:grid;place-items:center}
 
   // 两座拱门传送门，坐在岛上
   var doors = [
-    { id: 'HA', x: 168, base: 232, w: 74, h: 104, a: '#8b6bff', b: '#d9ccff', href: '/map#HA', locked: false, hover: 0 },
-    { id: 'MO', x: 278, base: 232, w: 74, h: 104, a: '#2fd3b0', b: '#b8ffe9', href: '', locked: true, hover: 0 }
+    { id: 'HA', x: 168, base: 232, w: 74, h: 104, a: '#8b6bff', b: '#d9ccff', href: '/map#HA', locked: false, hover: 0,
+      deep: '#120a2e', mid: '#3a1f7a', spark: '#efe9ff' },
+    { id: 'MO', x: 278, base: 232, w: 74, h: 104, a: '#2fd3b0', b: '#b8ffe9', href: '', locked: true, hover: 0,
+      deep: '#04140f', mid: '#0d3a2e', spark: '#d6fff2' }
   ];
 
   function fit() {
@@ -103,30 +105,86 @@ body{display:grid;place-items:center}
     doorPath(x, base, w, h);
     ctx.fillStyle = d.locked ? '#0d131b' : '#080518'; ctx.fill();
 
-    // 光晕：门内裁剪后画旋转弧
+    // ── 门内异象 ──
     ctx.save();
     doorPath(x, base, w, h); ctx.clip();
     var cx = x + w / 2, cy = base - (h - w / 2), R = w / 2;
+    var dt = reduce ? 0 : t;
     var speed = d.locked ? 0 : (reduce ? 0 : 0.6 + d.hover * 3.4);
+
+    var bg = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * 1.5);
+    bg.addColorStop(0, d.mid); bg.addColorStop(.55, d.deep); bg.addColorStop(1, '#04030a');
+    ctx.fillStyle = bg; ctx.fillRect(x, base - h, w, h);
+
+    for (var n = 0; n < 3; n++) {
+      var ang0 = n * 2.1 + dt * 0.00012 * (n + 1);
+      var nx = cx + Math.cos(ang0) * R * 0.35, ny = cy + Math.sin(ang0 * 1.3) * R * 0.32;
+      var ng = ctx.createRadialGradient(nx, ny, 1, nx, ny, R * (0.55 + n * 0.1));
+      ng.addColorStop(0, d.a); ng.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = d.locked ? 0.1 : (0.2 + n * 0.05);
+      ctx.fillStyle = ng; ctx.fillRect(x, base - h, w, h);
+      ctx.globalAlpha = 1;
+    }
+
+    for (var s = 0; s < 46; s++) {
+      var hx = (s * 73 % 97) / 97, hy = (s * 41 % 89) / 89;
+      var px0 = x + 4 + hx * (w - 8);
+      var py0 = base - h + 6 + hy * (h - 12) + Math.sin(dt * 0.0004 + s) * 1.6;
+      var tw = 0.35 + 0.65 * Math.abs(Math.sin(dt * 0.0012 + s * 1.7));
+      ctx.globalAlpha = d.locked ? 0.12 : tw * 0.9;
+      px(px0, py0, s % 7 === 0 ? 2 : 1, s % 7 === 0 ? 2 : 1, s % 5 === 0 ? d.spark : d.b);
+      ctx.globalAlpha = 1;
+    }
+
+    if (!d.locked) {
+      for (var k = 0; k < 72; k++) {
+        var th = k * 0.30 + dt * 0.00035 * (1 + d.hover * 2.4);
+        var rr = 2 + k * 0.42;
+        var sx = cx + Math.cos(th) * rr;
+        var sy = cy + Math.sin(th) * rr * 0.92;
+        ctx.globalAlpha = 0.25 + (k / 72) * 0.65;
+        px(sx, sy, rr > R * 0.55 ? 2 : 3, rr > R * 0.55 ? 2 : 3, k % 4 === 0 ? d.spark : d.a);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    if (!d.locked && !reduce) {
+      var cyc = ((dt + (d.id === 'MO' ? 1700 : 0)) % 4200) / 4200;
+      if (cyc < 0.32) {
+        var q = cyc / 0.32;
+        var mx = x + 8 + q * (w - 6), my = base - h + 10 + q * (h * 0.5);
+        ctx.globalAlpha = 1 - q;
+        px(mx, my, 7, 1, d.spark);
+        px(mx + 7, my, 3, 1, d.b);
+        ctx.globalAlpha = 1;
+      }
+    }
+
     for (var i = 0; i < 3; i++) {
       var rad = R * (0.42 + i * 0.24);
-      var a0 = t * 0.001 * speed * (1 + i * 0.35) + i * 2.1;
+      var a0 = dt * 0.001 * speed * (1 + i * 0.35) + i * 2.1;
       ctx.beginPath();
       ctx.arc(cx, cy, rad, a0, a0 + 1.9);
       ctx.lineWidth = 4 - i;
       ctx.strokeStyle = i === 1 ? d.b : d.a;
-      ctx.globalAlpha = d.locked ? 0.18 : (0.55 + i * 0.15);
+      ctx.globalAlpha = d.locked ? 0.15 : (0.45 + i * 0.15);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    // 中心辉光
+
     if (!d.locked) {
-      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * (0.55 + d.hover * 0.15));
-      g.addColorStop(0, 'rgba(255,255,255,.95)');
-      g.addColorStop(.45, d.a);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.fillRect(x, base - h, w, h);
+      var gg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * (0.55 + d.hover * 0.15));
+      gg.addColorStop(0, 'rgba(255,255,255,.95)');
+      gg.addColorStop(.45, d.a);
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = gg; ctx.fillRect(x, base - h, w, h);
+      ctx.globalAlpha = 1;
     }
+
+    var vg = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.05);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = vg; ctx.fillRect(x, base - h, w, h);
     ctx.restore();
 
     if (d.locked) {

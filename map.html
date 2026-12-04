@@ -96,6 +96,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 <body>
 <div class="hud">
   <button class="btn qbtn" id="helpBtn">?</button>
+  <button class="btn" id="refreshBtn" title="Force reload (30s cooldown)">⟳</button>
   <button class="btn" id="adminBtn">ADMIN</button>
   <div class="who">GAME MAP<small>7 CHAPTERS</small></div>
   <div class="chips">
@@ -566,8 +567,30 @@ function doSubmit(goBtn) {
     .catch(function () { msg.textContent = 'JUDGE FAILED'; });
 }
 
+var REFRESH_CD = 30000;
+var refreshAt = 0;
+try { refreshAt = Number(sessionStorage.getItem('mapRefreshAt') || 0) || 0; } catch (e) {}
+
+function tickRefresh() {
+  var btn = document.getElementById('refreshBtn');
+  if (!btn) return;
+  var left = Math.ceil((refreshAt - Date.now()) / 1000);
+  if (left > 0) { btn.disabled = true; btn.textContent = '⟳ ' + left; }
+  else { btn.disabled = false; btn.textContent = '⟳'; }
+}
+
 function bind() {
   document.getElementById('adminBtn').onclick = function () { location.href = '/map-admin'; };
+  document.getElementById('refreshBtn').onclick = function () {
+    if (Date.now() < refreshAt) return;
+    refreshAt = Date.now() + REFRESH_CD;
+    try { sessionStorage.setItem('mapRefreshAt', String(refreshAt)); } catch (e) {}
+    tickRefresh();
+    toast('RELOADING…');
+    refresh().then(function () { toast('MAP RELOADED'); });
+  };
+  tickRefresh();
+  setInterval(tickRefresh, 250);
   document.getElementById('helpBtn').onclick = function () {
     var v = document.getElementById('helpVeil');
     v.classList.add('on');
