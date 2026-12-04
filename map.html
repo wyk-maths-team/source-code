@@ -11,6 +11,8 @@ html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;background:var(--ink);color:var(--paper);
 font:12px/1.5 Consolas,ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
 canvas{display:block;image-rendering:pixelated}
+#mapbox{position:relative;height:100%}
+#map{height:100%;width:auto}
 .btn{border:2px solid var(--line2);background:var(--panel2);color:var(--mist);padding:3px 8px;
 font:10px Consolas,monospace;cursor:pointer}
 .btn:hover{border-color:var(--gold);color:var(--gold)}
@@ -25,7 +27,7 @@ font:10px Consolas,monospace;cursor:pointer}
 .chip{border:2px solid #1b2a3f;padding:2px 8px;font-size:9px;color:var(--mist);cursor:pointer;white-space:nowrap;background:none}
 .chip.on{border-color:var(--gold);color:var(--gold)}
 .scroll{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;background:#05080f;position:relative}
-.wrap{padding:8px}
+.wrap{height:100%;display:flex;align-items:stretch;padding:0 8px}
 .staged{position:relative}
 .hot{position:absolute;border:2px solid transparent;cursor:pointer}
 .hot:hover{border-color:var(--gold)}
@@ -148,8 +150,24 @@ function busy(k) { if (BUSY.has(k)) return true; BUSY.add(k); return false; }
 function unbusy(k) { BUSY.delete(k); }
 
 var cv = document.getElementById('map');
-cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
-var g = G.makeCtx(cv, PX);
+var g = null;
+
+// 画布内部固定 3 倍渲染，尺寸交给 CSS（保持宽高比、铺满高度）
+var PXCSS = 3;   // 每个格子实际占用的 CSS 像素
+function fitScale() {
+  PX = 3;
+  if (cv.width !== G.COLS * G.T * PX) {
+    cv.width = G.COLS * G.T * PX;
+    cv.height = G.ROWS * G.T * PX;
+  }
+  var r = cv.getBoundingClientRect();
+  PXCSS = r.height / (G.ROWS * G.T);
+  if (!isFinite(PXCSS) || PXCSS < 0.5) PXCSS = 3;
+  g = G.makeCtx(cv, PX);
+  return true;
+}
+
+fitScale();
 function placed() { return S.steles.filter(function (s) { return s.x !== null && s.x !== undefined; }); }
 function chapterOfX(x) { return Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1)); }
 function hasMark(n) { return (n.solved || 0) >= 1; }
@@ -213,6 +231,7 @@ function refresh() {
 }
 
 function draw() {
+  if (!g) fitScale();
   G.CHAPTERS.forEach(function (ch, i) { G.ground(g, ch.theme, i * G.CHW * G.T, 0, G.CHW, G.ROWS); });
   for (var i = 1; i < G.CHAPTERS.length; i++) {
     G.rect(g, i * G.CHW * G.T - 1, 0, 2, G.ROWS * G.T, 'rgba(0,0,0,.35)');
@@ -250,10 +269,10 @@ function hotspots() {
   placed().forEach(function (n) {
     var d = document.createElement('div');
     d.className = 'hot';
-    d.style.left = (n.x * G.T) * PX + 'px';
-    d.style.top = (n.y * G.T - 10) * PX + 'px';
-    d.style.width = 16 * PX + 'px';
-    d.style.height = 30 * PX + 'px';
+    d.style.left = (n.x * G.T) * PXCSS + 'px';
+    d.style.top = (n.y * G.T - 10) * PXCSS + 'px';
+    d.style.width = 16 * PXCSS + 'px';
+    d.style.height = 30 * PXCSS + 'px';
     if (isUnlocked(n)) d.onclick = function () { openStele(n); };
     else { d.style.cursor = 'not-allowed'; d.onclick = function () { toast('LOCKED · CLEAR PREVIOUS STELE'); }; }
     host.appendChild(d);
@@ -263,7 +282,7 @@ function hotspots() {
 function drawReward() {
   var sl = document.getElementById('scroll');
   var mid = sl.scrollLeft + sl.clientWidth / 2;
-  var ch = chapterOfX(Math.floor(mid / (G.T * PX)));
+  var ch = chapterOfX(Math.floor(mid / (G.T * PXCSS)));
   var chap = G.CHAPTERS[ch - 1];
   var cfg = chapterCfg(ch);
   var ths = cfg.thresholds, rewards = cfg.rewards;
@@ -528,12 +547,20 @@ function bind() {
     b.onclick = function () {
       Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (x) { x.classList.remove('on'); });
       b.classList.add('on');
-      document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PX - 8;
+      document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PXCSS - 8;
       drawReward();
     };
     rail.appendChild(b);
   });
   document.getElementById('scroll').addEventListener('scroll', function () { drawReward(); }, { passive: true });
+
+  var rz = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(rz);
+    rz = setTimeout(function () {
+      if (fitScale()) { draw(); hotspots(); drawReward(); }
+    }, 80);
+  });
 }
 
 var toastTimer = null;
@@ -546,6 +573,9 @@ function toast(m) {
 
 bind();
 refresh();
+requestAnimationFrame(function () {
+  fitScale(); draw(); hotspots(); drawReward();
+});
 })();
 </script>
 </body></html>
