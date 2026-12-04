@@ -310,6 +310,71 @@ window.GP = (function () {
     }
   }
 
+  function bush(g, th, x, y) {
+    const t = THEMES[th].tree;
+    rect(g, x + 3, y + 9, 10, 5, t[1]);
+    rect(g, x + 4, y + 7, 8, 3, t[0]);
+    rect(g, x + 5, y + 6, 6, 2, t[1]);
+    rect(g, x + 6, y + 8, 1, 1, '#e74c3c');
+    rect(g, x + 10, y + 10, 1, 1, '#e74c3c');
+  }
+
+  function deadTree(g, th, x, y) {
+    rect(g, x + 7, y + 4, 2, 11, '#5c5148');
+    rect(g, x + 7, y + 4, 1, 11, '#7b6e60');
+    rect(g, x + 4, y + 6, 3, 1, '#5c5148');
+    rect(g, x + 3, y + 4, 1, 3, '#5c5148');
+    rect(g, x + 9, y + 8, 3, 1, '#5c5148');
+    rect(g, x + 11, y + 6, 1, 3, '#5c5148');
+    rect(g, x + 5, y + 15, 7, 1, 'rgba(0,0,0,.25)');
+  }
+
+  function sign(g, th, x, y) {
+    rect(g, x + 7, y + 8, 2, 8, '#6b4a2f');
+    rect(g, x + 3, y + 5, 11, 5, '#a8834f');
+    rect(g, x + 3, y + 5, 11, 1, '#c9a267');
+    rect(g, x + 5, y + 7, 6, 1, '#5c452a');
+    rect(g, x + 5, y + 8, 4, 1, '#5c452a');
+  }
+
+  function campfire(g, th, x, y) {
+    rect(g, x + 2, y + 12, 12, 2, '#7b6e60');
+    rect(g, x + 4, y + 13, 2, 1, '#5c5148');
+    rect(g, x + 10, y + 13, 2, 1, '#5c5148');
+    rect(g, x + 6, y + 8, 4, 5, '#e8622c');
+    rect(g, x + 7, y + 6, 2, 4, '#ffb347');
+    rect(g, x + 7, y + 7, 1, 2, '#fff3b0');
+    rect(g, x + 4, y + 10, 8, 1, '#8a6a42');
+    g.globalAlpha = 0.2; rect(g, x + 3, y + 4, 10, 10, '#ffb347'); g.globalAlpha = 1;
+  }
+
+  function skull(g, th, x, y) {
+    rect(g, x + 5, y + 8, 6, 5, '#e8e2d0');
+    rect(g, x + 6, y + 6, 4, 2, '#e8e2d0');
+    rect(g, x + 6, y + 9, 1, 2, '#2b2b2b');
+    rect(g, x + 9, y + 9, 1, 2, '#2b2b2b');
+    rect(g, x + 7, y + 12, 2, 1, '#cfc7b4');
+  }
+
+  function pumpkin(g, th, x, y) {
+    rect(g, x + 4, y + 8, 8, 6, '#e8842c');
+    rect(g, x + 3, y + 9, 10, 4, '#f59a3e');
+    rect(g, x + 6, y + 9, 1, 4, '#c96a1c');
+    rect(g, x + 9, y + 9, 1, 4, '#c96a1c');
+    rect(g, x + 7, y + 6, 2, 2, '#4f7a2a');
+    rect(g, x + 6, y + 10, 1, 1, '#3a2505');
+    rect(g, x + 9, y + 10, 1, 1, '#3a2505');
+  }
+
+  function haystack(g, th, x, y) {
+    rect(g, x + 4, y + 9, 9, 5, '#d8b25a');
+    rect(g, x + 5, y + 7, 7, 3, '#e8c76a');
+    rect(g, x + 6, y + 6, 5, 2, '#f0d581');
+    rect(g, x + 5, y + 11, 7, 1, '#b8933f');
+    rect(g, x + 7, y + 7, 1, 2, '#b8933f');
+    rect(g, x + 9, y + 8, 1, 2, '#b8933f');
+  }
+
   function prop(g, th, x, y, r) {
     switch (r) {
       case 7:  tree(g, th, x, y, 0); break;
@@ -324,6 +389,13 @@ window.GP = (function () {
       case 73: stump(g, th, x, y); break;
       case 79: crystal(g, th, x, y); break;
       case 83: reed(g, th, x, y); break;
+      case 89: bush(g, th, x, y); break;
+      case 91: deadTree(g, th, x, y); break;
+      case 97: sign(g, th, x, y); break;
+      case 101: campfire(g, th, x, y); break;
+      case 103: skull(g, th, x, y); break;
+      case 107: pumpkin(g, th, x, y); break;
+      case 109: haystack(g, th, x, y); break;
       default: break;
     }
   }

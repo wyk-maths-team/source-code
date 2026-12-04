@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='40eca9dd';</script><meta charset="utf-8">
+<script>window.__BUILD_V='277b8c2f';</script><meta charset="utf-8">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
@@ -310,7 +310,7 @@ function draw() {
       for (var tx = 0; tx < G.CHW; tx++) {
         var gx = ci * G.CHW + tx;
         if (placed().some(function (n) { return n.x === gx && n.y === ty; })) continue;
-        var r = seed(gx, ty, ci) % 97, px = gx * G.T, py = ty * G.T;
+        var r = seed(gx, ty, ci) % 121, px = gx * G.T, py = ty * G.T;
         G.prop(g, ch.theme, px, py, r);
       }
     }
@@ -606,30 +606,123 @@ function openCard(stele, pid, cleared) {
   });
 }
 
+function tokenHeader() {
+  var t = '';
+  try { t = localStorage.getItem('auth_token') || ''; } catch (e) {}
+  return t ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t } : { 'Content-Type': 'application/json' };
+}
+
+function shatterCard() {
+  var el = document.getElementById('cardEl');
+  var veil = document.getElementById('cardVeil');
+  if (!el || !veil) return;
+  var r = el.getBoundingClientRect();
+  var cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(r.width));
+  cv.height = Math.max(1, Math.round(r.height));
+  cv.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height +
+    'px;z-index:70;pointer-events:none;image-rendering:pixelated';
+  document.body.appendChild(cv);
+  var c = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var cols = ['#0b1320', '#0f2a1a', '#1d4a2c', '#3f9b4c', '#7fd88f', '#ffd45e', '#e8f0ff'];
+  var shards = [], nx = 10, ny = 7;
+  for (var i = 0; i < nx; i++) for (var j = 0; j < ny; j++) {
+    shards.push({
+      x: (i + 0.5) * W / nx, y: (j + 0.5) * H / ny,
+      w: W / nx * (0.72 + Math.random() * 0.26), h: H / ny * (0.72 + Math.random() * 0.26),
+      vx: (Math.random() - 0.5) * 220, vy: -90 - Math.random() * 140,
+      rot: (Math.random() - 0.5) * 0.8, vr: (Math.random() - 0.5) * 7,
+      col: cols[(i * 3 + j) % cols.length]
+    });
+  }
+  el.style.transition = 'transform .6s cubic-bezier(.4,0,.95,.5), opacity .6s';
+  el.style.transform = 'translateY(62vh) rotate(8deg) scale(.86)';
+  el.style.opacity = '0';
+  var t0 = performance.now();
+  function tick(t) {
+    var k = Math.min(1, (t - t0) / 900);
+    var dt = k * 0.95;
+    c.clearRect(0, 0, W, H);
+    shards.forEach(function (s) {
+      var x = s.x + s.vx * dt;
+      var y = s.y + s.vy * dt + 1100 * dt * dt;
+      c.save();
+      c.translate(x, y); c.rotate(s.rot + s.vr * dt);
+      c.globalAlpha = 1 - k * k;
+      c.fillStyle = s.col;
+      c.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+      c.restore();
+    });
+    if (k < 1) { requestAnimationFrame(tick); return; }
+    if (cv.parentNode) cv.parentNode.removeChild(cv);
+    veil.classList.remove('on');
+    el.style.transition = ''; el.style.transform = ''; el.style.opacity = '';
+    el.classList.remove('pass');
+    var inp = document.getElementById('cardInput');
+    if (inp) { inp.value = ''; inp.disabled = false; }
+    var go = document.getElementById('cardGo');
+    if (go) go.textContent = 'SUBMIT';
+    var msg = document.getElementById('cardMsg');
+    if (msg) msg.textContent = '';
+  }
+  requestAnimationFrame(tick);
+}
+
 function doSubmit(goBtn) {
   if (!currentProblem) return Promise.resolve();
   if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
   var answer = document.getElementById('cardInput').value.trim();
   if (!answer) { toast('TYPE AN ANSWER'); return Promise.resolve(); }
   var msg = document.getElementById('cardMsg');
-  msg.textContent = 'JUDGING…';
-  return api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid, answer: answer })
-    .then(function (adv) {
-      if (adv.data && adv.data.passed) {
-        document.getElementById('cardEl').classList.add('pass');
-        document.getElementById('cardInput').disabled = true;
-        goBtn.textContent = 'DONE';
-        msg.textContent = 'ACCEPTED · STELE ' + adv.data.solved + ' / ' + adv.data.total;
-        currentProblem.stele.solved = adv.data.solved;
-        syncHud(); draw(); hotspots(); drawReward();
-        if (current) openStele(current);
-        toast('PROBLEM CLEARED');
-      } else {
-        msg.textContent = String((adv.data && adv.data.error) || 'NOT CORRECT').slice(0, 90);
-        document.getElementById('cardEl').classList.remove('pass');
+  msg.textContent = 'SUBMITTING…';
+  var pid = currentProblem.pid, sid = currentProblem.stele.id;
+  var stele = currentProblem.stele;
+
+  // 1) 原版提交接口：submissions / userstats / 竞赛 / 成就 按正式流程入库
+  return fetch('/api/submit', {
+    method: 'POST',
+    headers: tokenHeader(),
+    body: JSON.stringify({ problemId: pid, answer: answer, type: 'text' })
+  })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { s: r.status, d: d }; }); })
+    .then(function (res) {
+      var d = res.d || {};
+      if (d.status !== 'AC') {
+        msg.textContent = d.comment || d.message || (res.s === 429 ? 'TOO MANY SUBMISSIONS' : 'NOT CORRECT');
+        return null;
       }
+      // 2) AC：立刻本地记账 + 碎裂，石碑同步放后台
+      if (!stele.cleared) stele.cleared = (stele.problems || []).slice(0, stele.solved || 0);
+      if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
+      stele.solved = stele.cleared.length;
+      syncHud(); draw(); drawReward();
+      shatterCard();
+      toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
+
+      api('solve', 'POST', { id: sid, problemId: pid, answer: answer }).then(function (adv) {
+        if (adv.data && adv.data.passed) {
+          if (adv.data.cleared) stele.cleared = adv.data.cleared;
+          stele.solved = adv.data.solved;
+          syncHud(); draw(); drawReward();
+        }
+      }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
+      return null;
     })
-    .catch(function () { msg.textContent = 'JUDGE FAILED'; });
+    .catch(function () {
+      // 提交接口异常：退回服务端判题，保证不会卡住玩家
+      return api('solve', 'POST', { id: sid, problemId: pid, answer: answer }).then(function (adv) {
+        if (adv.data && adv.data.passed) {
+          if (!stele.cleared) stele.cleared = [];
+          if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
+          stele.solved = adv.data.solved;
+          syncHud(); draw(); drawReward();
+          shatterCard();
+        } else {
+          msg.textContent = (adv.data && adv.data.error) || 'SUBMIT FAILED';
+        }
+      });
+    });
 }
 
 var REFRESH_CD = 30000;
