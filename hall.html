@@ -1,20 +1,31 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='7c21b19c';</script><meta charset="utf-8">
+<script>window.__BUILD_V='d938d56b';</script><meta charset="utf-8">
 <meta name="requires-auth" content="true">
 <title>CAMPAIGN</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden;background:linear-gradient(#0b1026 0%,#16203f 45%,#243356 70%,#2c3d61 100%)}
+html,body{height:100%;overflow:hidden;background:linear-gradient(#0b1026 0%,#16203f 45%,#243356 72%,#2c3d61 100%)}
 body{display:grid;place-items:center}
-#scene{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:default}
-.hud{position:fixed;top:10px;right:14px;font:10px Consolas,ui-monospace,monospace;color:#94a3b8;letter-spacing:.14em;text-transform:uppercase;display:flex;gap:14px;align-items:center}
+#scene{display:block;image-rendering:pixelated}
+.bar{position:fixed;top:10px;left:12px;display:flex;gap:10px;align-items:center;
+ font:10px Consolas,ui-monospace,monospace;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase}
+.face{width:26px;height:26px;background:#1c2438;border:2px solid #3d4a63;display:grid;place-items:center;color:#cfe0ff;font-size:12px}
+.who{display:flex;flex-direction:column;line-height:1.4}
+.who b{color:#e8f0ff;font-weight:400;letter-spacing:.1em}
+.who small{color:#6f7d95}
+.hud{position:fixed;top:10px;right:14px;display:flex;gap:14px;align-items:center;
+ font:10px Consolas,ui-monospace,monospace;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase}
 .hud img{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
 .hud b{color:#bfe6ff;font-weight:400}
 .hud a{color:#94a3b8;text-decoration:none}
 .hud a:hover{color:#ffd45e}
 </style></head>
 <body>
-<canvas id="scene" width="480" height="270"></canvas>
+<canvas id="scene" width="520" height="300"></canvas>
+<div class="bar">
+  <div class="face" id="face">?</div>
+  <div class="who"><b id="who">—</b><small>RATING <span id="rate">0</span></small></div>
+</div>
 <div class="hud">
   <span><img src="/assets/img/ys.png" alt=""><b id="tok">0</b></span>
   <a href="/map#HA">MAP</a>
@@ -22,14 +33,14 @@ body{display:grid;place-items:center}
 <script>
 (function () {
   'use strict';
-  var cv = document.getElementById('scene');
-  var ctx = cv.getContext('2d');
-  var VW = 480, VH = 270;
+  var cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+  var VW = 520, VH = 300;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var portals = [
-    { id: 'HA', x: 168, y: 138, r: 42, a: '#8b6bff', b: '#e0d6ff', href: '/map#HA', locked: false, spin: 0, hover: 0 },
-    { id: 'MO', x: 312, y: 138, r: 42, a: '#2fd3b0', b: '#b8ffe9', href: '', locked: true, spin: 0, hover: 0 }
+  // 两座拱门传送门，坐在岛上
+  var doors = [
+    { id: 'HA', x: 168, base: 232, w: 74, h: 104, a: '#8b6bff', b: '#d9ccff', href: '/map#HA', locked: false, hover: 0 },
+    { id: 'MO', x: 278, base: 232, w: 74, h: 104, a: '#2fd3b0', b: '#b8ffe9', href: '', locked: true, hover: 0 }
   ];
 
   function fit() {
@@ -37,180 +48,168 @@ body{display:grid;place-items:center}
     cv.style.width = (VW * s) + 'px';
     cv.style.height = (VH * s) + 'px';
   }
-  fit();
-  window.addEventListener('resize', fit);
+  fit(); window.addEventListener('resize', fit);
 
   function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w | 0, h | 0); }
 
-  // ── 天空 ──
   function sky() {
     var bands = ['#0b1026', '#101833', '#16203f', '#1c2a4d', '#243356', '#2c3d61'];
-    for (var i = 0; i < bands.length; i++) {
-      px(0, i * 45, VW, 46, bands[i]);
-    }
-    // 星点
-    var stars = [[20,18],[70,40],[120,12],[200,26],[260,14],[330,34],[400,16],[450,44],[36,72],[150,58],[290,60],[430,70]];
-    stars.forEach(function (s, i) {
-      px(s[0], s[1], i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? 'rgba(220,235,255,.55)' : 'rgba(180,200,255,.35)');
-    });
+    for (var i = 0; i < bands.length; i++) px(0, i * 50, VW, 51, bands[i]);
+    var stars = [[24,20],[74,44],[126,16],[206,30],[268,18],[338,38],[408,20],[458,48],[40,76],[158,62],[296,66],[436,76]];
+    stars.forEach(function (s, i) { px(s[0], s[1], i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? 'rgba(220,235,255,.55)' : 'rgba(180,200,255,.35)'); });
   }
 
-  // ── 浮空岛 ──
   function island() {
-    var cx = VW / 2, top = 176;
-    // 草地
-    for (var dx = -130; dx <= 130; dx++) {
-      var h = Math.round(10 * Math.sqrt(Math.max(0, 1 - Math.pow(dx / 132, 2))));
-      px(cx + dx, top - h, 1, h + 1, '#3f9b4c');
-      px(cx + dx, top - h, 1, 2, '#63c46f');
+    var cx = VW / 2, top = 232, half = 190;
+    // 草皮
+    for (var dx = -half; dx <= half; dx++) {
+      var hh = Math.round(13 * Math.sqrt(Math.max(0, 1 - Math.pow(dx / (half + 2), 2))));
+      px(cx + dx, top - hh, 1, hh + 2, '#3f9b4c');
+      px(cx + dx, top - hh, 1, 2, '#63c46f');
     }
-    px(cx - 128, top, 256, 5, '#4a7a3c');
-    // 泥土层
-    for (var i = 0; i < 22; i++) {
-      var half = Math.round(126 - i * 5.2 - Math.abs(Math.sin(i * 1.7)) * 4);
-      if (half <= 0) break;
-      px(cx - half, top + 5 + i, half * 2, 1, i < 8 ? '#6b4a2f' : i < 15 ? '#573a25' : '#432c1c');
+    px(cx - half + 6, top, (half - 6) * 2, 6, '#4a7a3c');
+    // 泥土
+    for (var i = 0; i < 26; i++) {
+      var w = Math.round((half - 4) - i * 6.6 - Math.abs(Math.sin(i * 1.6)) * 6);
+      if (w <= 0) break;
+      px(cx - w, top + 6 + i, w * 2, 1, i < 9 ? '#6b4a2f' : i < 17 ? '#573a25' : '#432c1c');
     }
-    // 底部石块
-    for (var k = 0; k < 5; k++) {
-      px(cx - 30 + k * 12, top + 28, 6, 6 + (k % 2) * 4, '#3a2a1e');
-    }
-    // 小草
-    for (var g = 0; g < 26; g++) {
-      var gx = cx - 120 + g * 9.6, gy = top - 6 - (g % 3);
-      px(gx, gy, 1, 4, '#2f7a3c');
-    }
+    // 底部石根
+    for (var k = 0; k < 7; k++) px(cx - 46 + k * 14, top + 32, 7, 7 + (k % 3) * 5, '#3a2a1e');
+    // 草
+    for (var g = 0; g < 34; g++) px(cx - 176 + g * 10.4, top - 8 - (g % 3) * 2, 1, 4, '#2f7a3c');
     // 岛下阴影
-    px(cx - 70, top + 46, 140, 3, 'rgba(0,0,0,.35)');
+    ctx.globalAlpha = .3; ctx.beginPath(); ctx.ellipse(cx, top + 52, 120, 6, 0, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1;
   }
 
-  // ── 传送门 ──
-  function ring(p, t) {
-    var R = p.r;
-    // 石框：外圈实心再挖掉内圈
-    ctx.beginPath(); ctx.arc(p.x, p.y, R + 5, 0, Math.PI * 2);
-    ctx.fillStyle = p.locked ? '#39424f' : '#6f6879'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y, R + 2, 0, Math.PI * 2);
-    ctx.fillStyle = p.locked ? '#4f5a6b' : '#a79db4'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y, R - 3, 0, Math.PI * 2);
-    ctx.fillStyle = p.locked ? '#0d131b' : '#0a0718'; ctx.fill();
+  function doorPath(x, base, w, h) {
+    var r = w / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.lineTo(x, base - (h - r));
+    ctx.arc(x + r, base - (h - r), r, Math.PI, 0);
+    ctx.lineTo(x + w, base);
+    ctx.closePath();
+  }
 
-    // 地面投影
-    ctx.globalAlpha = 0.28;
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + R + 4, R * 0.72, 5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#000'; ctx.fill();
-    ctx.globalAlpha = 1;
+  function drawDoor(d, t) {
+    var x = d.x, base = d.base, w = d.w, h = d.h;
+    // 门框
+    doorPath(x - 6, base, w + 12, h + 6);
+    ctx.fillStyle = d.locked ? '#39424f' : '#6f6879'; ctx.fill();
+    doorPath(x - 3, base, w + 6, h + 3);
+    ctx.fillStyle = d.locked ? '#4f5a6b' : '#a79db4'; ctx.fill();
+    // 门内
+    doorPath(x, base, w, h);
+    ctx.fillStyle = d.locked ? '#0d131b' : '#080518'; ctx.fill();
 
-    // 漩涡：沿螺旋撒点，随时间旋转
-    var speed = p.locked ? 0 : (reduce ? 0 : 0.9 + p.hover * 5.5);
-    var spin = p.locked ? 0.6 : t * speed * 0.001;
-    var N = 78;
-    for (var k = 0; k < N; k++) {
-      var frac = k / N;
-      var ang = spin * (1 + frac * 0.6) + frac * 12.6;
-      var rad = (R - 4) * (0.12 + frac * 0.9);
-      var x = p.x + Math.cos(ang) * rad;
-      var y = p.y + Math.sin(ang) * rad * 0.98;
-      var mix = (k % 3 === 0) ? p.b : p.a;
-      ctx.globalAlpha = p.locked ? 0.3 : (0.55 + frac * 0.45);
-      var sz = frac < 0.35 ? 2 : (frac < 0.7 ? 3 : 4);
-      px(x, y, sz, sz, mix);
+    // 光晕：门内裁剪后画旋转弧
+    ctx.save();
+    doorPath(x, base, w, h); ctx.clip();
+    var cx = x + w / 2, cy = base - (h - w / 2), R = w / 2;
+    var speed = d.locked ? 0 : (reduce ? 0 : 0.6 + d.hover * 3.4);
+    for (var i = 0; i < 3; i++) {
+      var rad = R * (0.42 + i * 0.24);
+      var a0 = t * 0.001 * speed * (1 + i * 0.35) + i * 2.1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, a0, a0 + 1.9);
+      ctx.lineWidth = 4 - i;
+      ctx.strokeStyle = i === 1 ? d.b : d.a;
+      ctx.globalAlpha = d.locked ? 0.18 : (0.55 + i * 0.15);
+      ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    // 核心
-    if (!p.locked) {
-      var pulse = 2 + Math.sin(t * 0.004) * 1.4 + p.hover * 2;
-      ctx.globalAlpha = 0.35;
-      px(p.x - pulse * 3, p.y - pulse * 3, pulse * 6, pulse * 6, p.b);
-      ctx.globalAlpha = 0.75;
-      px(p.x - pulse * 1.6, p.y - pulse * 1.6, pulse * 3.2, pulse * 3.2, p.b);
-      ctx.globalAlpha = 1;
-      px(p.x - pulse, p.y - pulse, pulse * 2, pulse * 2, '#ffffff');
-    } else {
+    // 中心辉光
+    if (!d.locked) {
+      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * (0.55 + d.hover * 0.15));
+      g.addColorStop(0, 'rgba(255,255,255,.95)');
+      g.addColorStop(.45, d.a);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(x, base - h, w, h);
+    }
+    ctx.restore();
+
+    if (d.locked) {
       // 锁
-      px(p.x - 3, p.y - 6, 6, 5, '#c9a227');
-      px(p.x - 3, p.y - 6, 6, 1, '#ffd45e');
-      px(p.x - 2, p.y - 9, 4, 3, '#c9a227');
-      px(p.x - 1, p.y - 4, 2, 2, '#3a2c05');
+      px(x + w / 2 - 4, base - 46, 8, 7, '#c9a227');
+      px(x + w / 2 - 4, base - 46, 8, 1, '#ffd45e');
+      px(x + w / 2 - 3, base - 50, 6, 4, '#c9a227');
+      px(x + w / 2 - 1, base - 43, 2, 3, '#3a2c05');
     }
+    // 门槛
+    px(x - 8, base, w + 16, 3, d.locked ? '#2f3743' : '#8a8296');
   }
 
-  // ── 标题小牌 ──
-  var GLYPH = { C:['111','100','100','100','111'], A:['111','101','111','101','101'], M:['101','111','111','101','101'],
+  // 标题
+  var GLY = { C:['111','100','100','100','111'], A:['111','101','111','101','101'], M:['101','111','111','101','101'],
     P:['111','101','111','100','100'], I:['111','010','010','010','111'], G:['111','100','101','101','111'], N:['101','111','111','111','101'] };
   function title() {
     var word = 'CAMPAIGN', w = word.length * 4 - 1, x0 = VW / 2 - w / 2;
-    px(VW / 2 - w / 2 - 10, 34, w + 20, 16, '#8a5a12');
-    px(VW / 2 - w / 2 - 9, 35, w + 18, 14, '#e0a83f');
-    px(VW / 2 - w / 2 - 9, 35, w + 18, 2, '#ffe6a8');
+    px(x0 - 12, 40, w + 24, 18, '#8a5a12');
+    px(x0 - 11, 41, w + 22, 16, '#e0a83f');
+    px(x0 - 11, 41, w + 22, 2, '#ffe6a8');
     for (var i = 0; i < word.length; i++) {
-      var m = GLYPH[word[i]];
-      for (var r = 0; r < 5; r++) for (var k = 0; k < 3; k++) {
-        if (m[r][k] === '1') px(x0 + i * 4 + k, 40 + r, 1, 1, '#3a2505');
-      }
+      var m = GLY[word[i]];
+      for (var r = 0; r < 5; r++) for (var k = 0; k < 3; k++) if (m[r][k] === '1') px(x0 + i * 4 + k, 47 + r, 1, 1, '#3a2505');
     }
   }
 
-  // ── 点击喷色 ──
   var burst = null;
   function drawBurst(t) {
     if (!burst) return;
-    var k = (t - burst.t0) / 620;
-    if (k >= 1) return;
-    var radius = 20 + k * 460;
-    ctx.globalAlpha = Math.min(1, 1 - k * 0.35);
-    for (var i = 0; i < 26; i++) {
-      var a = (i / 26) * Math.PI * 2;
-      px(burst.x + Math.cos(a) * radius, burst.y + Math.sin(a) * radius, 10 + k * 14, 10 + k * 14, burst.c);
+    var k = (t - burst.t0) / 620; if (k >= 1) return;
+    var radius = 20 + k * 480;
+    ctx.globalAlpha = Math.min(1, 1 - k * 0.3);
+    for (var i = 0; i < 30; i++) {
+      var a = (i / 30) * Math.PI * 2;
+      px(burst.x + Math.cos(a) * radius, burst.y + Math.sin(a) * radius, 10 + k * 16, 10 + k * 16, burst.c);
     }
     ctx.globalAlpha = 1;
   }
 
-  // ── 交互 ──
-  var mouse = { x: -1, y: -1 };
   function toVirtual(e) {
     var r = cv.getBoundingClientRect();
     return { x: (e.clientX - r.left) / (r.width / VW), y: (e.clientY - r.top) / (r.height / VH) };
   }
+  function hitDoor(v, d) {
+    return v.x > d.x - 8 && v.x < d.x + d.w + 8 && v.y > d.base - d.h - 8 && v.y < d.base + 6;
+  }
   cv.addEventListener('mousemove', function (e) {
-    var v = toVirtual(e);
-    mouse = v;
-    portals.forEach(function (p) {
-      var d = Math.hypot(v.x - p.x, v.y - p.y);
-      p.hover = d < p.r + 10 ? 1 : 0;
-    });
-    cv.style.cursor = portals.some(function (p) { return p.hover && !p.locked; }) ? 'pointer' : 'default';
+    var v = toVirtual(e), over = false;
+    doors.forEach(function (d) { d.hover = (!d.locked && hitDoor(v, d)) ? 1 : 0; if (d.hover) over = true; });
+    cv.style.cursor = over ? 'pointer' : 'default';
   });
-  cv.addEventListener('mouseleave', function () { mouse = { x: -1, y: -1 }; portals.forEach(function (p) { p.hover = 0; }); });
+  cv.addEventListener('mouseleave', function () { doors.forEach(function (d) { d.hover = 0; }); });
   cv.addEventListener('click', function (e) {
     var v = toVirtual(e);
-    for (var i = 0; i < portals.length; i++) {
-      var p = portals[i];
-      if (p.locked) continue;
-      if (Math.hypot(v.x - p.x, v.y - p.y) < p.r + 10) {
-        burst = { x: p.x, y: p.y, c: p.a, t0: performance.now() };
-        setTimeout(function () { location.href = p.href; }, 620);
-        return;
-      }
-    }
+    doors.forEach(function (d) {
+      if (d.locked || !hitDoor(v, d)) return;
+      burst = { x: d.x + d.w / 2, y: d.base - d.h / 2, c: d.a, t0: performance.now() };
+      setTimeout(function () { location.href = d.href; }, 620);
+    });
   });
 
   function frame(t) {
-    sky();
-    island();
-    title();
-    portals.forEach(function (p) { ring(p, t); });
+    sky(); island(); title();
+    doors.forEach(function (d) { drawDoor(d, t); });
     drawBurst(t);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  // 余额
+  // 资料
   var token = '';
   try { token = localStorage.getItem('auth_token') || ''; } catch (e) {}
   fetch('/api/game-db?action=state', { headers: token ? { Authorization: 'Bearer ' + token } : {} })
     .then(function (r) { if (r.status === 401) { location.href = '/login'; return null; } return r.json(); })
-    .then(function (d) { if (d) document.getElementById('tok').textContent = (d.token || 0).toLocaleString('en-US'); })
+    .then(function (d) {
+      if (!d) return;
+      var name = (d.user && d.user.username) || 'PLAYER';
+      document.getElementById('who').textContent = name;
+      document.getElementById('face').textContent = name.slice(0, 1).toUpperCase();
+      document.getElementById('rate').textContent = (d.rating || 0).toLocaleString('en-US');
+      document.getElementById('tok').textContent = (d.token || 0).toLocaleString('en-US');
+    })
     .catch(function () {});
 })();
 </script>

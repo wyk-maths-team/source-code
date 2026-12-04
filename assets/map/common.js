@@ -152,12 +152,18 @@ window.GP = (function () {
     }
   }
 
+  // 星级：未通关最多 2 星，通关才是 3 星
+  function starsOf(solved, total) {
+    var t = total || 0, s = solved || 0;
+    if (!t || s <= 0) return 0;
+    if (s >= t) return 3;
+    return Math.min(2, Math.ceil(3 * s / t));
+  }
+
   function stele(g, n) {
     // 16x16：环形基座 + 宝珠，头顶三颗星表示进度
     const x = n.x * T, y = n.y * T;
-    const progress = (typeof n.solved === 'number' ? n.solved : 0);
-    const total = (n.problems || []).length || 1;
-    const mk = Math.min(3, Math.ceil(3 * Math.max(0, Math.min(progress, total)) / total));
+    const mk = starsOf(n.solved || 0, (n.problems || []).length);
     const locked = !!n.locked;
     const perfect = mk === 3 && !locked;
 
@@ -266,7 +272,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, CHAPTERS, THEMES, P, KEY,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };
