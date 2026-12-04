@@ -250,9 +250,13 @@ async function handler(req,res){
 
     const docs=await steles.find({x:{$ne:null}},{projection:{_id:0}}).toArray();
     // 只认星数：每碑 0..3 星，满题才 3 星
-    const stars=docs.filter(s=>chapterOfX(s.x)===chapter)
-      .reduce((n,s)=>n+starsOf((s.cleared||[]).length,(s.problems||[]).length),0);
-    if(stars<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH STARS',stars:stars,need:thresholds[index]});
+    // 与 state 用同一套归一化：老数据没有 cleared 时按前 solved 个补
+    const stars=docs.filter(s=>chapterOfX(s.x)===chapter).reduce(function(n,s){
+      const list=s.problems||[];
+      const cleared=Array.isArray(s.cleared)?s.cleared:list.slice(0, Math.min(s.solved||0, list.length));
+      return n+starsOf(cleared.length,list.length);
+    },0);
+    if(stars<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH STARS',stars:stars,need:thresholds[index],chapter:chapter});
 
     const key={chapter,index,user:who};
     if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
