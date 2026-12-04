@@ -7,13 +7,20 @@
 html,body{height:100%;overflow:hidden;background:linear-gradient(#0b1026 0%,#16203f 45%,#243356 72%,#2c3d61 100%)}
 body{display:grid;place-items:center}
 #scene{display:block;image-rendering:pixelated}
-.bar{position:fixed;top:10px;left:12px;display:flex;gap:10px;align-items:center;
- font:10px Consolas,ui-monospace,monospace;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase}
-.face{width:26px;height:26px;background:#1c2438;border:2px solid #3d4a63;display:grid;place-items:center;color:#cfe0ff;font-size:12px}
-.who{display:flex;flex-direction:column;line-height:1.4}
-.who b{color:#e8f0ff;font-weight:400;letter-spacing:.1em}
-.who small{color:#6f7d95}
-.hud{position:fixed;top:10px;right:14px;display:flex;gap:14px;align-items:center;
+.chips{position:fixed;top:10px;right:14px;display:flex;gap:10px;align-items:center;
+ font:10px Consolas,ui-monospace,monospace;color:#dbe6f5;letter-spacing:.1em;text-transform:uppercase}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:2px solid #33445f;background:#0f1a2b;
+ box-shadow:inset 0 0 0 1px #070d17,0 2px 0 #05080f}
+.chip b{color:#ffd45e;font-weight:400}
+.chip.tok b{color:#bfe6ff}
+.chip.rate em{font-style:normal;color:#ffd45e}
+.chip .face{width:15px;height:15px;background:#1c2438;border:2px solid #3d4a63;display:grid;place-items:center;
+ font-size:9px;color:#cfe0ff;line-height:1}
+.chip.who b{color:#e8f0ff;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.map{color:#94a3b8;text-decoration:none}
+.chip.map:hover{color:#ffd45e;border-color:#ffd45e}
+.chip .gem{width:13px;height:13px;image-rendering:auto}
+.hud{position:fixed;top:10px;right:auto;left:14px;display:flex;gap:14px;align-items:center;
  font:10px Consolas,ui-monospace,monospace;color:#94a3b8;letter-spacing:.12em;text-transform:uppercase}
 .hud img{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
 .hud b{color:#bfe6ff;font-weight:400}
@@ -22,13 +29,11 @@ body{display:grid;place-items:center}
 </style></head>
 <body>
 <canvas id="scene" width="520" height="300"></canvas>
-<div class="bar">
-  <div class="face" id="face">?</div>
-  <div class="who"><b id="who">—</b><small>RATING <span id="rate">0</span></small></div>
-</div>
-<div class="hud">
-  <span><img src="/assets/img/ys.png" alt=""><b id="tok">0</b></span>
-  <a href="/map#HA">MAP</a>
+<div class="chips">
+  <span class="chip who"><i class="face" id="face">?</i><b id="who">—</b></span>
+  <span class="chip tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="tok">0</b></span>
+  <span class="chip rate"><em>★</em><b id="rate">0</b></span>
+  <a class="chip map" href="/map#HA">MAP</a>
 </div>
 <script>
 (function () {
