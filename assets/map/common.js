@@ -247,6 +247,87 @@ window.GP = (function () {
   }
 
 
+  // ── 装饰物 ──
+  function flower(g, th, x, y, v) {
+    const T2 = THEMES[th];
+    const stem = T2.tree[0];
+    rect(g, x + 7, y + 10, 1, 5, stem);
+    const petal = v ? '#ffd45e' : '#f7a1c4';
+    const core = v ? '#fff3b0' : '#ffe6f0';
+    rect(g, x + 5, y + 8, 2, 2, petal); rect(g, x + 9, y + 8, 2, 2, petal);
+    rect(g, x + 7, y + 6, 2, 2, petal); rect(g, x + 7, y + 11, 2, 2, petal);
+    rect(g, x + 7, y + 8, 2, 2, core);
+    rect(g, x + 4, y + 12, 1, 3, stem); rect(g, x + 11, y + 12, 1, 2, stem);
+  }
+
+  function mushroom(g, th, x, y) {
+    rect(g, x + 7, y + 10, 2, 5, '#e8dcc0');
+    rect(g, x + 5, y + 7, 6, 3, '#c0392b');
+    rect(g, x + 5, y + 7, 6, 1, '#e74c3c');
+    rect(g, x + 6, y + 8, 1, 1, '#ffe6e0'); rect(g, x + 9, y + 9, 1, 1, '#ffe6e0');
+  }
+
+  function fence(g, th, x, y) {
+    const wood = '#8a6a42', dark = '#5c452a';
+    rect(g, x + 2, y + 9, 12, 1, wood);
+    rect(g, x + 2, y + 12, 12, 1, dark);
+    for (let i = 0; i < 3; i++) {
+      rect(g, x + 3 + i * 5, y + 6, 2, 9, wood);
+      rect(g, x + 3 + i * 5, y + 6, 2, 1, '#a8834f');
+    }
+  }
+
+  function lantern(g, th, x, y) {
+    rect(g, x + 7, y + 4, 1, 3, '#5c452a');
+    rect(g, x + 5, y + 7, 5, 6, '#3a2c1c');
+    rect(g, x + 6, y + 8, 3, 4, '#ffd45e');
+    rect(g, x + 7, y + 9, 1, 2, '#fff3b0');
+    rect(g, x + 6, y + 13, 3, 1, '#5c452a');
+    g.globalAlpha = 0.18; rect(g, x + 3, y + 5, 9, 10, '#ffd45e'); g.globalAlpha = 1;
+  }
+
+  function stump(g, th, x, y) {
+    rect(g, x + 4, y + 9, 7, 5, '#6b4a2f');
+    rect(g, x + 4, y + 9, 7, 1, '#a8834f');
+    rect(g, x + 5, y + 10, 5, 2, '#8a6a42');
+    rect(g, x + 2, y + 13, 11, 1, 'rgba(0,0,0,.25)');
+  }
+
+  function crystal(g, th, x, y) {
+    const glow = th >= 5 ? '#9b7bff' : '#6ee7ff';
+    rect(g, x + 6, y + 5, 3, 9, 'rgba(20,30,60,.6)');
+    rect(g, x + 6, y + 6, 3, 7, glow);
+    rect(g, x + 7, y + 6, 1, 5, '#ffffff');
+    rect(g, x + 4, y + 11, 7, 2, 'rgba(0,0,0,.25)');
+    g.globalAlpha = 0.16; rect(g, x + 3, y + 4, 10, 12, glow); g.globalAlpha = 1;
+  }
+
+  function reed(g, th, x, y) {
+    for (let i = 0; i < 4; i++) {
+      const h = 5 + (i % 3) * 2;
+      rect(g, x + 4 + i * 3, y + 15 - h, 1, h, '#5f8f4a');
+      rect(g, x + 4 + i * 3, y + 15 - h, 1, 2, '#8fbf6a');
+    }
+  }
+
+  function prop(g, th, x, y, r) {
+    switch (r) {
+      case 7:  tree(g, th, x, y, 0); break;
+      case 19: tree(g, th, x, y, 1); break;
+      case 31: tree(g, th, x, y, 2); break;
+      case 43: rock(g, th, x, y); break;
+      case 53: flower(g, th, x, y, 0); break;
+      case 59: flower(g, th, x, y, 1); break;
+      case 61: mushroom(g, th, x, y); break;
+      case 67: fence(g, th, x, y); break;
+      case 71: lantern(g, th, x, y); break;
+      case 73: stump(g, th, x, y); break;
+      case 79: crystal(g, th, x, y); break;
+      case 83: reed(g, th, x, y); break;
+      default: break;
+    }
+  }
+
   function tree(g, theme, x, y, variant) {
     const th = THEMES[theme], t = th.tree, tr = th.trunk;
     rect(g, x+6, y+11, 3, 5, tr);
@@ -272,7 +353,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, starsOf, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, prop, CHAPTERS, THEMES, P, KEY,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };

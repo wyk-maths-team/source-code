@@ -18,6 +18,8 @@ const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='gam
 const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const cleanIds=v=>(Array.isArray(v)?v:String(v||'').split(/[,\n]/)).map(s=>String(s).trim()).filter(Boolean).slice(0,6);
 const cleanId=v=>String(v||'').trim().slice(0,24);
+const starsOf=(solved,total)=>{ const t=total||0,n=solved||0; if(!t||n<=0) return 0; if(n>=t) return 3; return Math.min(2, Math.ceil(3*n/t)); };
+const chapterOfX=x=>Math.floor(x/18)+1;
 const DEFAULTS=[{x:1,y:5},{x:2,y:5},{x:1,y:6},{x:2,y:6}];
 
 // 题面清洗：去掉脚本与事件属性，保留排版标签
@@ -244,8 +246,10 @@ async function handler(req,res){
     if(index<0||index>=thresholds.length) return json(400,{ok:false,error:'BAD CHEST'});
 
     const docs=await steles.find({x:{$ne:null}},{projection:{_id:0}}).toArray();
-    const marks=docs.filter(s=>Math.floor(s.x/18)+1===chapter).reduce((n,s)=>n+(s.solved||0),0);
-    if(marks<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH MARKS'});
+    // 只认星数：每碑 0..3 星，满题才 3 星
+    const stars=docs.filter(s=>chapterOfX(s.x)===chapter)
+      .reduce((n,s)=>n+starsOf((s.cleared||[]).length,(s.problems||[]).length),0);
+    if(stars<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH STARS',stars:stars,need:thresholds[index]});
 
     const key={chapter,index,user:who};
     if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
@@ -256,7 +260,7 @@ async function handler(req,res){
       const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
       await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
     }
-    return json(200,{ok:true,chapter,index,reward,threshold:thresholds[index]});
+    return json(200,{ok:true,chapter,index,reward,threshold:thresholds[index],stars:stars});
   }
 
   return json(404,{ok:false,error:'NO ACTION'});
