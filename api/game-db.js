@@ -11,7 +11,7 @@
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
-import { addTokens } from '../lib/wallet.js';
+import { addTokens, totalTokens } from '../lib/wallet.js';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims';
 const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -53,14 +53,16 @@ async function handler(req,res){
 
   if(req.method==='GET'&&action==='state'){
     if(!needUser()) return;
-    const [docs,pts,ls,cfgs,mine]=await Promise.all([
+    const [docs,pts,ls,cfgs,mine,me]=await Promise.all([
       steles.find({},{projection:{_id:0}}).sort({createdAt:1}).toArray(),
       startPoints(),
       links.find({},{projection:{_id:0}}).toArray(),
       cfg.find({},{projection:{_id:0}}).toArray(),
       claims.find({user:who},{projection:{_id:0}}).toArray(),
+      db.collection('users').findOne({username:who},{projection:{token:1}}),
     ]);
-    return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,user:{username:who,role:user.role}});
+    return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
+      token: totalTokens(me && me.token), user:{username:who,role:user.role}});
   }
 
   // 真题面
@@ -157,7 +159,7 @@ async function handler(req,res){
     const [A,B]=await Promise.all([steles.findOne({id:a}),steles.findOne({id:b})]);
     if(!A||!B) return json(404,{ok:false,error:'NOT FOUND'});
     if(A.x===null||B.x===null) return json(400,{ok:false,error:'PLACE BOTH FIRST'});
-    if(manhattan(A,B)>8) return json(400,{ok:false,error:'TOO LONG — MAX 8 (MANHATTAN)'});
+    if(manhattan(A,B)>15) return json(400,{ok:false,error:'TOO LONG — MAX 8 (MANHATTAN)'});
     if(await links.findOne({$or:[{a,b},{a:b,b:a}]})) return json(409,{ok:false,error:'ALREADY LINKED'});
     await links.insertOne({a,b,createdAt:Date.now()});
     return json(200,{ok:true});

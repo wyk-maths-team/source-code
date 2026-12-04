@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head>
+<script>window.__BUILD_V='7c21b19c';</script><meta charset="utf-8">
+<meta name="requires-auth" content="true">
+<title>CAMPAIGN · SELECT MAP</title>
+<style>
+:root{--ink:#070b12;--gold:#ffd45e;--mist:#94a3b8;--paper:#ffe9c9}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(1200px 700px at 50% 45%,#121a2c 0%,#070b12 60%,#04060b 100%);
+ color:var(--paper);font:12px/1.5 Consolas,ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding-top:20px}
+.title{margin-bottom:18px;position:relative;padding:10px 34px;font-size:15px;letter-spacing:.3em;color:#2a1b06;
+ background:linear-gradient(#f7d98a,#e0a83f);border:2px solid #8a5a12;border-radius:4px;
+ box-shadow:0 3px 0 #5a3a08,0 0 24px rgba(255,200,90,.35)}
+.title:before,.title:after{content:'';position:absolute;top:50%;width:26px;height:2px;background:#8a5a12}
+.title:before{right:100%;margin-right:10px}.title:after{left:100%;margin-left:10px}
+.hint{color:var(--mist);font-size:10px;letter-spacing:.2em}
+.stage{display:flex;gap:clamp(40px,6vw,110px);align-items:center;justify-content:center}
+.portal{position:relative;width:clamp(200px,26vw,340px);aspect-ratio:1;border-radius:50%;text-decoration:none;
+ filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));cursor:pointer}
+.portal .frame{position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(from 200deg,#3c3a52,#8a8296,#2c2a3a,#8a8296,#3c3a52);
+ padding:10px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
+.portal .well{position:absolute;inset:10px;border-radius:50%;background:#05070d;overflow:hidden}
+.portal .swirl{position:absolute;inset:-18%;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 0 14%,#000 34%);mask:radial-gradient(circle,transparent 0 14%,#000 34%);
+ background:conic-gradient(from 0deg,transparent 0 12%,var(--c1) 28%,transparent 46%,var(--c2) 66%,transparent 84%);
+ filter:blur(14px);opacity:.95;animation:spin var(--spin) linear infinite}
+.portal .swirl.s2{inset:-6%;background:conic-gradient(from 120deg,transparent 0 20%,var(--c2) 44%,transparent 62%,var(--c1) 80%,transparent 96%);
+ filter:blur(7px);opacity:.8;animation:spin calc(var(--spin) * .62) linear infinite reverse}
+.portal .core{position:absolute;inset:0;border-radius:50%;
+ background:radial-gradient(circle at 50% 50%,#fff 0 6%,var(--c1) 22%,transparent 62%);opacity:.85;
+ animation:pulse 3.4s ease-in-out infinite}
+.portal .name{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font-size:13px;letter-spacing:.32em;color:var(--paper);opacity:.9}
+.portal .sub{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);font-size:9px;color:var(--mist);letter-spacing:.22em;white-space:nowrap}
+.portal:hover .swirl{--spin:.9s;opacity:1}
+.portal:hover .swirl.s2{--spin:.55s}
+.portal:hover{filter:drop-shadow(0 18px 34px rgba(0,0,0,.6)) brightness(1.18)}
+.portal.locked{cursor:not-allowed;filter:grayscale(.25) brightness(.55) saturate(.7)}
+.portal.locked .swirl{animation-play-state:paused}
+.portal.locked .lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#c9d2e4}
+.p-ha{--c1:#7b5cff;--c2:#b98bff;--spin:6s}
+.p-mo{--c1:#2fd3b0;--c2:#7ef0c8;--spin:7s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:.6;transform:scale(.94)}50%{opacity:.95;transform:scale(1.04)}}
+/* 点击喷色 */
+.burst{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0}
+.burst.on{animation:burst .62s ease-out forwards}
+@keyframes burst{0%{opacity:0;background:radial-gradient(circle at var(--bx) var(--by),var(--bc) 0 0%,transparent 0%)}
+ 25%{opacity:1}
+ 100%{opacity:1;background:radial-gradient(circle at var(--bx) var(--by),var(--bc) 0 120%,transparent 140%)}}
+.hud{position:fixed;top:12px;right:16px;display:flex;gap:16px;align-items:center;font-size:10px;color:var(--mist)}
+.hud b{color:#bfe6ff;font-weight:400}
+.hud img{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.hud a{color:var(--mist);text-decoration:none;border-bottom:1px dashed #33405a}
+@media (prefers-reduced-motion:reduce){.swirl,.core{animation:none}}
+</style></head>
+<body>
+<div class="hud">
+  <span><img src="/assets/img/ys.png" alt=""><b id="tok">0</b> 原石</span>
+  <a href="/map#HA">MAP →</a>
+</div>
+<div class="wrap">
+  <div class="title">CAMPAIGN</div>
+  <div class="stage">
+    <a class="portal p-ha" data-map="HA" href="/map#HA" aria-label="Enter HA campaign">
+      <span class="frame"></span>
+      <span class="well"><span class="swirl"></span><span class="swirl s2"></span><span class="core"></span></span>
+      <span class="name">HA</span>
+      <span class="sub">CAMPAIGN · 7 CHAPTERS</span>
+    </a>
+    <a class="portal p-mo locked" aria-disabled="true" aria-label="MO campaign locked">
+      <span class="frame"></span>
+      <span class="well"><span class="swirl"></span><span class="swirl s2"></span><span class="core"></span></span>
+      <span class="lock">🔒</span>
+      <span class="name">MO</span>
+      <span class="sub">LOCKED · COMING SOON</span>
+    </a>
+  </div>
+  <div class="hint">CLICK A PORTAL TO ENTER</div>
+</div>
+<div class="burst" id="burst"></div>
+
+<script>
+(function () {
+  'use strict';
+  function token() { try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; } }
+
+  fetch('/api/game-db?action=state', { headers: token() ? { Authorization: 'Bearer ' + token() } : {} })
+    .then(function (r) {
+      if (r.status === 401) { location.href = '/login'; return null; }
+      return r.json();
+    })
+    .then(function (d) {
+      if (!d) return;
+      var el = document.getElementById('tok');
+      if (el) el.textContent = (d.token || 0).toLocaleString('en-US');
+    })
+    .catch(function () {});
+
+  var burst = document.getElementById('burst');
+  Array.prototype.forEach.call(document.querySelectorAll('.portal'), function (p) {
+    p.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (p.classList.contains('locked')) return;
+      var r = p.getBoundingClientRect();
+      var color = getComputedStyle(p).getPropertyValue('--c1').trim() || '#7b5cff';
+      burst.style.setProperty('--bx', (r.left + r.width / 2) + 'px');
+      burst.style.setProperty('--by', (r.top + r.height / 2) + 'px');
+      burst.style.setProperty('--bc', color);
+      burst.classList.add('on');
+      p.style.transform = 'scale(1.04)';
+      setTimeout(function () { location.href = p.getAttribute('href'); }, 620);
+    });
+  });
+})();
+</script>
+</body></html>

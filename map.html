@@ -23,6 +23,9 @@ font:10px Consolas,monospace;cursor:pointer}
 .chips{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:10px;color:var(--mist)}
 .chips b{color:var(--gold);font-weight:400;margin-right:4px}
 .net{color:#6ee7a0;font-size:9px}
+.chips .tok{display:inline-flex;align-items:center;gap:4px;color:var(--mist)}
+.chips .tok b{color:#bfe6ff}
+.chips .gem{display:block;width:13px;height:13px;image-rendering:auto}
 .rail{display:flex;gap:4px;padding:5px 10px;background:var(--panel2);border-bottom:2px solid var(--line);overflow-x:auto}
 .chip{border:2px solid #1b2a3f;padding:2px 8px;font-size:9px;color:var(--mist);cursor:pointer;white-space:nowrap;background:none}
 .chip.on{border-color:var(--gold);color:var(--gold)}
@@ -31,6 +34,8 @@ font:10px Consolas,monospace;cursor:pointer}
 .staged{position:relative}
 .hot{position:absolute;border:2px solid transparent;cursor:pointer}
 .hot:hover{border-color:var(--gold)}
+.hot.hall{border-color:transparent;border-radius:6px}
+.hot.hall:hover{border-color:#9a8bff;box-shadow:0 0 14px rgba(140,120,255,.5)}
 .reward{flex:0 0 84px;background:var(--panel);border-top:2px solid var(--line);display:flex;align-items:center;
 gap:14px;padding:0 14px;position:relative;z-index:2}
 .reward .now{font-size:10px;color:var(--mist);min-width:150px}
@@ -95,6 +100,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   <div class="who">GAME MAP<small>7 CHAPTERS</small></div>
   <div class="chips">
     <span><b id="cNodes">0</b>STELES</span><span><b id="cMarks">0</b>MARKS</span>
+    <span class="tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b>原石</span>
     <span><b>2690</b>RATING</span><span class="net">ONLINE</span>
   </div>
 </div>
@@ -220,6 +226,8 @@ function api(action, method, body) {
 function showSignin() { var v = document.getElementById('signinVeil'); if (v) v.classList.add('on'); }
 
 function syncHud() {
+  var tk = document.getElementById('cTok');
+  if (tk) tk.textContent = (S.token || 0).toLocaleString('en-US');
   document.getElementById('cNodes').textContent = placed().length;
   document.getElementById('cMarks').textContent = placed().reduce(function (a, s) { return a + (s.solved || 0); }, 0);
 }
@@ -229,11 +237,43 @@ function refresh() {
     if (r.ok) {
       S = {
         steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
-        config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null
+        config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null,
+        token: r.data.token || 0
       };
     }
     draw(); hotspots(); drawReward(); syncHud();
   });
+}
+
+function drawHallPortal() {
+  var S = 2 * G.T, ox = 0, oy = 0, cx = ox + S / 2, cy = oy + S / 2;
+  var R = 13;
+  // 外圈石框
+  for (var dy = -R - 2; dy <= R + 2; dy++) {
+    var w = Math.round(Math.sqrt(Math.max(0, (R + 2) * (R + 2) - dy * dy)));
+    if (!w) continue;
+    if (Math.abs(dy) >= R - 1) {
+      G.rect(g, cx - w, cy + dy, w * 2, 1, '#6b5a3a');
+      G.rect(g, cx - w, cy + dy, w, 1, '#8a7449');
+    }
+  }
+  // 内部漩涡
+  for (var d2 = -R; d2 <= R; d2++) {
+    var w2 = Math.round(Math.sqrt(Math.max(0, R * R - d2 * d2)));
+    if (!w2) continue;
+    var col = d2 < -6 ? '#2b2a6b' : d2 < 0 ? '#4b3fae' : d2 < 6 ? '#6a5cff' : '#8f86ff';
+    G.rect(g, cx - w2, cy + d2, w2 * 2, 1, col);
+  }
+  // 旋臂
+  var arms = [[-6,-6,3],[2,-7,2],[-7,2,2],[5,5,3],[-3,6,2],[6,-2,2]];
+  arms.forEach(function (a, i) {
+    G.rect(g, cx + a[0], cy + a[1], a[2], 1, i % 2 ? '#cfc7ff' : '#eae6ff');
+  });
+  // 中心亮核
+  G.rect(g, cx - 2, cy - 2, 4, 4, '#ffffff');
+  G.rect(g, cx - 1, cy - 1, 2, 2, '#ffffff');
+  // 外发光
+  G.rect(g, cx - 1, cy - R - 3, 2, 2, 'rgba(150,130,255,.5)');
 }
 
 function draw() {
@@ -261,6 +301,8 @@ function draw() {
       }
     }
   });
+  drawHallPortal();
+
   S.starts.forEach(function (p) {
     if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
   });
@@ -272,6 +314,16 @@ function draw() {
 function hotspots() {
   var host = document.getElementById('hits');
   host.innerHTML = '';
+  var hall = document.createElement('div');
+  hall.className = 'hot hall';
+  hall.style.left = '0px';
+  hall.style.top = '0px';
+  hall.style.width = (2 * G.T) * PXCSS + 'px';
+  hall.style.height = (2 * G.T) * PXCSS + 'px';
+  hall.title = 'RETURN TO HALL';
+  hall.onclick = function () { location.href = '/hall'; };
+  host.appendChild(hall);
+
   placed().forEach(function (n) {
     var d = document.createElement('div');
     d.className = 'hot';
@@ -297,7 +349,7 @@ function drawReward() {
   var maxMarks = Math.max(last, marks, 12);
 
   document.getElementById('rNow').innerHTML = 'CHAPTER ' + ch + '<b>' + chap.name + '</b>';
-  document.getElementById('rStep').textContent = 'CHESTS AT ' + ths.join(' / ');
+  document.getElementById('rStep').textContent = '';
   document.getElementById('rFill').style.width = Math.min(100, marks / maxMarks * 100) + '%';
 
   var track = document.getElementById('rTrack');
