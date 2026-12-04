@@ -474,84 +474,125 @@ function drawBig(n) {
   p(5, 18, 3, 2, '#2d6b38');
 }
 
+var ballLoop = { raf: 0, popPid: null, popAt: 0 };
+
 function openStele(n) {
   if (!isUnlocked(n)) { toast('LOCKED · CLEAR PREVIOUS STELE'); return; }
   current = n;
-  var list = n.problems || [];
-  var cleared = Array.isArray(n.cleared) ? n.cleared.slice() : list.slice(0, n.solved || 0);
   document.getElementById('steleVeil').classList.add('on');
   document.getElementById('dTitle').textContent = 'STELE ' + n.id;
-  document.getElementById('dCount').textContent = cleared.length + ' / ' + list.length;
 
   var cv2 = document.getElementById('bigStele');
   var W = 460, H = 470;
   cv2.width = W; cv2.height = H;
   var c = cv2.getContext('2d');
-  c.clearRect(0, 0, W, H);
-
   var cx = W / 2, cy = H * 0.54, R = 150;
-
-  // 底座
-  c.fillStyle = 'rgba(0,0,0,.35)';
-  c.beginPath(); c.ellipse(cx, cy + R + 34, R * 0.78, 16, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#b9a37a';
-  c.beginPath(); c.ellipse(cx, cy + R + 16, R * 0.72, 24, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#d8c9a6';
-  c.beginPath(); c.ellipse(cx, cy + R + 8, R * 0.72, 22, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#6f6047';
-  c.beginPath(); c.ellipse(cx, cy + R + 26, R * 0.72, 18, 0, 0, Math.PI * 2); c.fill();
-
-  // 球体
-  var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-  g1.addColorStop(0, '#ffffff');
-  g1.addColorStop(.28, '#c7e4ff');
-  g1.addColorStop(.62, '#5fa4ef');
-  g1.addColorStop(1, '#12305c');
-  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = g1; c.fill();
-  c.lineWidth = 3; c.strokeStyle = 'rgba(8,20,42,.85)'; c.stroke();
-  // 高光与反光
-  c.fillStyle = 'rgba(255,255,255,.9)';
-  c.beginPath(); c.ellipse(cx - R * 0.36, cy - R * 0.42, R * 0.16, R * 0.11, -0.5, 0, Math.PI * 2); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.5)';
-  c.beginPath(); c.ellipse(cx - R * 0.18, cy - R * 0.5, R * 0.07, R * 0.05, -0.5, 0, Math.PI * 2); c.fill();
-
-  // 圆周上的题点：从 160° 到 380°（绕顶部），均分
+  var list = n.problems || [];
   var A0 = 160, A1 = 380, N = list.length;
+
   var pts = [];
   for (var i = 0; i < N; i++) {
     var ang = (N === 1 ? 270 : A0 + (A1 - A0) * i / (N - 1)) * Math.PI / 180;
-    var px = cx + Math.cos(ang) * R, py = cy + Math.sin(ang) * R;
-    var done = cleared.indexOf(list[i]) >= 0;
-    pts.push({ x: px, y: py, pid: list[i], done: done, r: 17 });
-    c.beginPath(); c.arc(px, py, 20, 0, Math.PI * 2);
-    c.fillStyle = done ? 'rgba(255,212,94,.28)' : 'rgba(10,18,32,.55)';
-    c.fill();
-    c.beginPath(); c.arc(px, py, 14, 0, Math.PI * 2);
-    c.fillStyle = done ? '#ffd45e' : '#0e1a2c';
-    c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = done ? '#fff3b0' : 'rgba(150,175,210,.85)'; c.stroke();
-    c.fillStyle = done ? '#3a2505' : '#cfe0ff';
-    c.font = 'bold 14px Consolas, monospace';
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(String(i + 1), px, py + 1);
+    pts.push({ x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R, pid: list[i], r: 17 });
   }
 
-  // 交互
-  var hover = -1;
-  cv2.onmousemove = function (e) {
-    var r = cv2.getBoundingClientRect();
-    var mx = (e.clientX - r.left) * (W / r.width), my = (e.clientY - r.top) * (H / r.height);
-    var found = -1;
-    pts.forEach(function (q, i) { if (Math.hypot(mx - q.x, my - q.y) <= q.r + 4) found = i; });
-    if (found !== hover) { hover = found; cv2.style.cursor = found >= 0 ? 'pointer' : 'default'; }
-  };
+  function isCleared(pid) {
+    var cl = Array.isArray(n.cleared) ? n.cleared : list.slice(0, n.solved || 0);
+    return cl.indexOf(pid) >= 0;
+  }
+
+  function paint(t) {
+    var clearedList = Array.isArray(n.cleared) ? n.cleared : list.slice(0, n.solved || 0);
+    document.getElementById('dCount').textContent = clearedList.length + ' / ' + list.length;
+    c.clearRect(0, 0, W, H);
+
+    // 底座
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    c.beginPath(); c.ellipse(cx, cy + R + 34, R * 0.78, 16, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#b9a37a';
+    c.beginPath(); c.ellipse(cx, cy + R + 16, R * 0.72, 24, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#d8c9a6';
+    c.beginPath(); c.ellipse(cx, cy + R + 8, R * 0.72, 22, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#6f6047';
+    c.beginPath(); c.ellipse(cx, cy + R + 26, R * 0.72, 18, 0, 0, Math.PI * 2); c.fill();
+
+    // 球体
+    var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    g1.addColorStop(0, '#ffffff');
+    g1.addColorStop(.28, '#c7e4ff');
+    g1.addColorStop(.62, '#5fa4ef');
+    g1.addColorStop(1, '#12305c');
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = g1; c.fill();
+    c.lineWidth = 3; c.strokeStyle = 'rgba(8,20,42,.85)'; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.9)';
+    c.beginPath(); c.ellipse(cx - R * 0.36, cy - R * 0.42, R * 0.16, R * 0.11, -0.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    c.beginPath(); c.ellipse(cx - R * 0.18, cy - R * 0.5, R * 0.07, R * 0.05, -0.5, 0, Math.PI * 2); c.fill();
+
+    pts.forEach(function (q, i) {
+      var done = clearedList.indexOf(q.pid) >= 0;
+      var pop = (ballLoop.popPid === q.pid && t - ballLoop.popAt < 700)
+        ? 1 + 0.55 * (1 - (t - ballLoop.popAt) / 700) : 1;
+      var rad = 14 * pop;
+
+      if (done) {
+        // 光晕
+        var glow = c.createRadialGradient(q.x, q.y, 2, q.x, q.y, 40);
+        glow.addColorStop(0, 'rgba(255,212,94,.55)');
+        glow.addColorStop(1, 'rgba(255,212,94,0)');
+        c.fillStyle = glow;
+        c.beginPath(); c.arc(q.x, q.y, 40, 0, Math.PI * 2); c.fill();
+
+        // 旋转金环（两段反向）
+        var sp = t * 0.0045;
+        c.lineWidth = 3;
+        c.strokeStyle = '#ffd45e';
+        c.beginPath(); c.arc(q.x, q.y, 21 * pop, sp, sp + 1.75); c.stroke();
+        c.beginPath(); c.arc(q.x, q.y, 21 * pop, sp + Math.PI, sp + Math.PI + 1.75); c.stroke();
+        c.lineWidth = 1.6;
+        c.strokeStyle = 'rgba(255,243,176,.85)';
+        c.beginPath(); c.arc(q.x, q.y, 26 * pop, -sp * 1.5, -sp * 1.5 + 1.1); c.stroke();
+
+        c.beginPath(); c.arc(q.x, q.y, 15 * pop, 0, Math.PI * 2);
+        c.fillStyle = '#ffd45e'; c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = '#fff3b0'; c.stroke();
+      } else {
+        c.beginPath(); c.arc(q.x, q.y, 20, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(10,18,32,.55)'; c.fill();
+        c.beginPath(); c.arc(q.x, q.y, 14, 0, Math.PI * 2);
+        c.fillStyle = '#0e1a2c'; c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = 'rgba(150,175,210,.85)'; c.stroke();
+      }
+
+      c.fillStyle = done ? '#3a2505' : '#cfe0ff';
+      c.font = 'bold ' + Math.round(14 * pop) + 'px Consolas, monospace';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(String(i + 1), q.x, q.y + 1);
+    });
+  }
+
   cv2.onclick = function (e) {
     var r = cv2.getBoundingClientRect();
     var mx = (e.clientX - r.left) * (W / r.width), my = (e.clientY - r.top) * (H / r.height);
     pts.forEach(function (q) {
-      if (Math.hypot(mx - q.x, my - q.y) <= q.r + 4) openCard(n, q.pid, q.done);
+      if (Math.hypot(mx - q.x, my - q.y) <= 22) openCard(n, q.pid, isCleared(q.pid));
     });
   };
+  cv2.onmousemove = function (e) {
+    var r = cv2.getBoundingClientRect();
+    var mx = (e.clientX - r.left) * (W / r.width), my = (e.clientY - r.top) * (H / r.height);
+    var near = pts.some(function (q) { return Math.hypot(mx - q.x, my - q.y) <= 22; });
+    cv2.style.cursor = near ? 'pointer' : 'default';
+  };
+
+  // 逐帧动画：只要弹层还开着就转金环
+  cancelAnimationFrame(ballLoop.raf);
+  function loop(t) {
+    if (!document.getElementById('steleVeil').classList.contains('on')) { ballLoop.raf = 0; return; }
+    paint(t || performance.now());
+    ballLoop.raf = requestAnimationFrame(loop);
+  }
+  ballLoop.raf = requestAnimationFrame(loop);
 
   // 描述
   var host = document.getElementById('dRows');
@@ -696,7 +737,8 @@ function doSubmit(goBtn) {
       if (!stele.cleared) stele.cleared = (stele.problems || []).slice(0, stele.solved || 0);
       if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
       stele.solved = stele.cleared.length;
-      syncHud(); draw(); drawReward();
+      ballLoop.popPid = pid; ballLoop.popAt = performance.now();
+      syncHud(); draw(); hotspots(); drawReward();
       shatterCard();
       toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
 
@@ -704,7 +746,7 @@ function doSubmit(goBtn) {
         if (adv.data && adv.data.passed) {
           if (adv.data.cleared) stele.cleared = adv.data.cleared;
           stele.solved = adv.data.solved;
-          syncHud(); draw(); drawReward();
+          syncHud(); draw(); hotspots(); drawReward();
         }
       }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
       return null;
@@ -716,7 +758,8 @@ function doSubmit(goBtn) {
           if (!stele.cleared) stele.cleared = [];
           if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
           stele.solved = adv.data.solved;
-          syncHud(); draw(); drawReward();
+          ballLoop.popPid = pid; ballLoop.popAt = performance.now();
+          syncHud(); draw(); hotspots(); drawReward();
           shatterCard();
         } else {
           msg.textContent = (adv.data && adv.data.error) || 'SUBMIT FAILED';
