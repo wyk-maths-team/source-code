@@ -375,6 +375,41 @@ window.GP = (function () {
     rect(g, x + 9, y + 8, 1, 2, '#b8933f');
   }
 
+  // ── 地形特征 ──
+  function river(g, x0, w, yMid, amp) {
+    var T = 16;
+    for (var x = 0; x < w; x++) {
+      var yy = yMid + Math.sin((x + x0) * 0.045) * amp + Math.sin((x + x0) * 0.011) * amp * 1.6;
+      // 岸
+      rect(g, x0 + x, yy - 4, 1, 2, '#3f6b3a');
+      // 水体
+      rect(g, x0 + x, yy - 2, 1, 16, '#2b6fa8');
+      rect(g, x0 + x, yy + 2, 1, 10, '#245c8e');
+      // 波纹
+      if ((x + Math.floor(x0)) % 9 === 0) rect(g, x0 + x, yy + 3, 3, 1, 'rgba(150,215,255,.55)');
+      if ((x + Math.floor(x0)) % 13 === 4) rect(g, x0 + x, yy + 8, 2, 1, 'rgba(150,215,255,.35)');
+    }
+  }
+
+  function cracks(g, x0, w, y0, h, seed) {
+    var n = 6;
+    for (var k = 0; k < n; k++) {
+      var sx = x0 + 16 + ((seed * (k + 3) * 37) % (w - 32));
+      var sy = y0 + 10 + ((seed * (k + 5) * 53) % Math.max(20, h - 90));
+      var px = sx, py = sy;
+      for (var s = 0; s < 30; s++) {
+        var dx = ((seed >> (s % 9)) & 1) ? 2 : -2;
+        px += dx; py += 2;
+        rect(g, px, py, 1, 2, '#0a0512');
+        if (s % 3 === 0) rect(g, px + (dx > 0 ? 1 : -1), py, 1, 1, 'rgba(165,105,255,.85)');
+        if (s % 9 === 4) rect(g, px + (dx > 0 ? -3 : 2), py + 3, 1, 3, '#0a0512');
+      }
+      g.globalAlpha = 0.13;
+      rect(g, sx - 14, sy - 6, 30, 68, '#9b5bff');
+      g.globalAlpha = 1;
+    }
+  }
+
   function prop(g, th, x, y, r) {
     switch (r) {
       case 7:  tree(g, th, x, y, 0); break;
@@ -425,7 +460,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, starsOf, prop, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, prop, river, cracks, CHAPTERS, THEMES, P, KEY,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };
