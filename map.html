@@ -28,13 +28,24 @@ font:10px Consolas,monospace;cursor:pointer}
 .chips{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:10px;color:var(--mist)}
 .chips b{color:var(--gold);font-weight:400;margin-right:4px}
 .net{color:#6ee7a0;font-size:9px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:2px solid #33445f;background:#0f1a2b;
+box-shadow:inset 0 0 0 1px #070d17,0 2px 0 #05080f;color:#dbe6f5;letter-spacing:.1em}
+.chip b{color:#ffd45e;font-weight:400}
+.chip.tok b{color:#bfe6ff}
+.chip.rate em{font-style:normal;color:#ffd45e;margin-right:1px}
+.chip .face{width:15px;height:15px;background:#1c2438;border:2px solid #3d4a63;display:grid;place-items:center;
+font-size:9px;color:#cfe0ff;line-height:1}
+.chip.who b{color:#e8f0ff;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips .tok{display:inline-flex;align-items:center;gap:4px;color:var(--mist)}
 .chips .tok b{color:#bfe6ff}
 .chips .gem{display:block;width:13px;height:13px;image-rendering:auto}
 .rail{display:flex;gap:4px;padding:5px 10px;background:var(--panel2);border-bottom:2px solid var(--line);overflow-x:auto}
 .chip{border:2px solid #1b2a3f;padding:2px 8px;font-size:9px;color:var(--mist);cursor:pointer;white-space:nowrap;background:none}
 .chip.on{border-color:var(--gold);color:var(--gold)}
-.scroll{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;background:#05080f;position:relative}
+.scroll{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;background:#05080f;position:relative;scrollbar-width:none;-ms-overflow-style:none}
+.scroll::-webkit-scrollbar{height:0;width:0}
+.rail{scrollbar-width:none}
+.rail::-webkit-scrollbar{height:0}
 .wrap{height:100%;display:flex;align-items:stretch;padding:0 8px}
 .staged{position:relative}
 .hot{position:absolute;border:2px solid transparent;cursor:pointer}
@@ -105,9 +116,9 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   <button class="btn" id="adminBtn">ADMIN</button>
   <div class="who">GAME MAP<small>7 CHAPTERS</small></div>
   <div class="chips">
-    <span><b id="cNodes">0</b>STELES</span><span><b id="cMarks">0</b>MARKS</span>
-    <span class="tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b></span>
-    <span><b>2690</b>RATING</span><span class="net">ONLINE</span>
+    <span class="chip who"><i class="face" id="cFace">?</i><b id="cUser">—</b></span>
+    <span class="chip tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b></span>
+    <span class="chip rate"><em>★</em><b id="cRate">0</b></span>
   </div>
 </div>
 <div class="rail" id="rail"></div>
@@ -240,8 +251,12 @@ function showSignin() { var v = document.getElementById('signinVeil'); if (v) v.
 function syncHud() {
   var tk = document.getElementById('cTok');
   if (tk) tk.textContent = (S.token || 0).toLocaleString('en-US');
-  document.getElementById('cNodes').textContent = placed().length;
-  document.getElementById('cMarks').textContent = placed().reduce(function (a, s) { return a + (s.solved || 0); }, 0);
+  var ne = document.getElementById('cNodes'); if (ne) ne.textContent = placed().length;
+  var me2 = document.getElementById('cMarks'); if (me2) me2.textContent = placed().reduce(function (a, s) { return a + (s.solved || 0); }, 0);
+  var un = (S.user && S.user.username) || 'PLAYER';
+  var ue = document.getElementById('cUser'); if (ue) ue.textContent = un;
+  var fe = document.getElementById('cFace'); if (fe) fe.textContent = un.slice(0, 1).toUpperCase();
+  var re = document.getElementById('cRate'); if (re) re.textContent = (S.rating || 0).toLocaleString('en-US');
   var ab = document.getElementById('adminBtn');
   if (ab) {
     var role = (S.user && S.user.role) || '';
@@ -255,7 +270,7 @@ function refresh() {
       S = {
         steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
         config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null,
-        token: r.data.token || 0
+        token: r.data.token || 0, rating: r.data.rating || 0
       };
     }
     draw(); hotspots(); drawReward(); syncHud();
@@ -780,6 +795,23 @@ function tickRefresh() {
   else { btn.disabled = false; btn.textContent = '⟳'; }
 }
 
+// 滚轮/拖拽平移（无滚动条）
+function bindPan() {
+  var sc = document.getElementById('scroll');
+  if (!sc || sc.__panBound) return;
+  sc.__panBound = true;
+  sc.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
+  var down = false, sx = 0, sl = 0;
+  sc.addEventListener('pointerdown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.hot')) return;
+    down = true; sx = e.clientX; sl = sc.scrollLeft; sc.style.cursor = 'grabbing';
+  });
+  window.addEventListener('pointermove', function (e) { if (down) { sc.scrollLeft = sl - (e.clientX - sx); } });
+  window.addEventListener('pointerup', function () { if (down) { down = false; sc.style.cursor = ''; drawReward(); } });
+}
+
 function bind() {
   document.getElementById('adminBtn').onclick = function () { location.href = '/map-admin'; };
   document.getElementById('refreshBtn').onclick = function () {
@@ -792,6 +824,7 @@ function bind() {
   };
   tickRefresh();
   setInterval(tickRefresh, 250);
+  bindPan();
   document.getElementById('helpBtn').onclick = function () {
     var v = document.getElementById('helpVeil');
     v.classList.add('on');

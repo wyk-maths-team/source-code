@@ -13,6 +13,7 @@ import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
 import { addTokens, totalTokens } from '../lib/wallet.js';
 import { judge } from '../lib/submission.js';
+import { getUserRating } from '../lib/userRating.js';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims';
 const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -69,8 +70,10 @@ async function handler(req,res){
       if(!Array.isArray(x.cleared)) x.cleared=list.slice(0, Math.min(x.solved||0, list.length));
       x.solved=(x.cleared||[]).length;
     });
+    let rating=0;
+    try { const rr=await getUserRating(db,who); rating=Math.round(rr.rating||0); } catch(e) {}
     return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
-      token: totalTokens(me && me.token), rating: (me && me.rating) || 0, user:{username:who,role:user.role}});
+      token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role}});
   }
 
   // 真题面
