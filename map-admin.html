@@ -566,5 +566,9 @@ function loadConfig() {
 }
 document.getElementById('cfgCh').onchange = loadConfig;
 
-refresh().then(loadConfig); sync();
+// 先做管理员自检，非管理员直接挡住
+api('admin-check').then(function (r) {
+  if (!r.ok) { showGate('ADMIN ONLY', '/map'); return; }
+  refresh().then(loadConfig); sync();
+});
 </script></body></html>

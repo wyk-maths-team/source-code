@@ -62,6 +62,11 @@ async function handler(req,res){
       claims.find({user:who},{projection:{_id:0}}).toArray(),
       db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
     ]);
+    docs.forEach(function(x){
+      var list=x.problems||[];
+      if(!Array.isArray(x.cleared)) x.cleared=list.slice(0, Math.min(x.solved||0, list.length));
+      x.solved=(x.cleared||[]).length;
+    });
     return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
       token: totalTokens(me && me.token), rating: (me && me.rating) || 0, user:{username:who,role:user.role}});
   }
@@ -83,7 +88,7 @@ async function handler(req,res){
     if(!id) return json(400,{ok:false,error:'ID REQUIRED'});
     if(!pids.length) return json(400,{ok:false,error:'AT LEAST ONE PROBLEM ID'});
     if(await steles.findOne({id})) return json(409,{ok:false,error:'ID '+id+' ALREADY EXISTS'});
-    const doc={id,problems:pids,description,x:null,y:null,solved:0,createdAt:Date.now(),updatedAt:Date.now()};
+    const doc={id,problems:pids,description,x:null,y:null,solved:0,cleared:[],createdAt:Date.now(),updatedAt:Date.now()};
     await steles.insertOne(doc);
     return json(200,{ok:true,stele:doc});
   }
@@ -171,29 +176,30 @@ async function handler(req,res){
     return json(r.deletedCount?200:404,{ok:!!r.deletedCount});
   }
 
-  // 判题已由 /api/submit 完成，这里只核对 userstats 并推进进度
+  // 任意顺序作答
   if(req.method==='POST'&&action==='solve'){
     if(!needUser()) return;
     const id=cleanId(body.id),pid=String(body.problemId||'').trim();
     const doc=await steles.findOne({id});
     if(!doc) return json(404,{ok:false,error:'NOT FOUND'});
     const list=doc.problems||[];
-    const idx=list.indexOf(pid);
-    if(idx<0) return json(404,{ok:false,error:'PROBLEM NOT IN THIS STELE'});
-    if(idx<(doc.solved||0)) return json(200,{ok:true,passed:true,alreadyCleared:true,solved:doc.solved||0,total:list.length});
-    if(idx!==(doc.solved||0)) return json(409,{ok:false,error:'OUT OF ORDER',passed:false});
-    // 当场判题：不读 userstats，必须自己解出来
+    if(list.indexOf(pid)<0) return json(404,{ok:false,error:'PROBLEM NOT IN THIS STELE'});
+
+    const cleared=Array.isArray(doc.cleared)?doc.cleared.slice():list.slice(0, Math.min(doc.solved||0, list.length));
+    if(cleared.indexOf(pid)>=0) return json(200,{ok:true,passed:true,alreadyCleared:true,solved:cleared.length,total:list.length});
+
     const answer=String(body.answer==null?'':body.answer);
     if(!answer.trim()) return json(400,{ok:false,error:'ANSWER REQUIRED',passed:false});
     const prob=await problems.findOne({id:pid});
     if(!prob) return json(404,{ok:false,error:'PROBLEM NOT FOUND',passed:false});
     const jr=await judge({problem:prob,answer});
     const passed=!!jr.correct && !jr.systemError;
-    if(!passed) return json(200,{ok:true,passed:false,solved:doc.solved||0,total:list.length,
+    if(!passed) return json(200,{ok:true,passed:false,solved:cleared.length,total:list.length,
       error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
-    const next=Math.min(list.length,(doc.solved||0)+1);
-    await steles.updateOne({id},{$set:{solved:next,updatedAt:Date.now()}});
-    return json(200,{ok:true,passed:true,solved:next,total:list.length});
+
+    cleared.push(pid);
+    await steles.updateOne({id},{$set:{cleared:cleared,solved:cleared.length,updatedAt:Date.now()}});
+    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared});
   }
 
   if(req.method==='PUT'&&action==='config'){
@@ -215,6 +221,11 @@ async function handler(req,res){
     await cfg.updateOne({chapter},{$set:{chapter,steps,rewards,thresholds,updatedAt:Date.now()}},{upsert:true});
     return json(200,{ok:true,chapter,steps,rewards,thresholds});
   }
+  if(req.method==='GET'&&action==='admin-check'){
+    if(!needAdmin()) return;
+    return json(200,{ok:true,role:user.role});
+  }
+
   if(req.method==='GET'&&action==='config'){
     if(!needUser()) return;
     const all=await cfg.find({},{projection:{_id:0}}).toArray();
