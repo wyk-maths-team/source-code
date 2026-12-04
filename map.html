@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <script>window.__BUILD_V='277b8c2f';</script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
@@ -52,7 +53,9 @@ font-size:9px;color:#cfe0ff;line-height:1}
 .hot:hover{border-color:var(--gold)}
 .hot.hall{border-color:transparent;border-radius:6px}
 .hot.hall:hover{border-color:#9a8bff;box-shadow:0 0 14px rgba(140,120,255,.5)}
-.reward{flex:0 0 84px;background:var(--panel);border-top:2px solid var(--line);display:flex;align-items:center;
+.reward{position:relative;overflow:hidden;flex:0 0 84px;background:var(--panel);border-top:2px solid var(--line);display:flex;align-items:center;
+box-shadow:inset 0 10px 14px -10px #000,inset 0 -8px 12px -10px #000;
+--chc:#ffd45e
 gap:14px;padding:0 14px;position:relative;z-index:2}
 .reward .now{font-size:10px;color:var(--mist);min-width:150px}
 .reward .now b{display:block;color:var(--paper);font-size:12px;letter-spacing:.1em;margin-top:2px}
@@ -66,6 +69,21 @@ gap:14px;padding:0 14px;position:relative;z-index:2}
 .chest.locked{opacity:.45;cursor:not-allowed}
 .chest.opened small{color:#7ee29a}
 .stepctl{font-size:9px;color:var(--mist);text-align:right;min-width:120px}
+.reward::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,var(--chc),transparent);opacity:.55}
+.reward .sweep{position:absolute;top:0;bottom:0;left:-55%;width:45%;pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(255,212,94,.22),transparent)}
+.reward .ghost{position:absolute;right:10px;bottom:-14px;font:700 64px/1 Consolas,monospace;letter-spacing:-.06em;
+ color:var(--chc);opacity:0;pointer-events:none}
+.reward.swap .sweep{animation:chSweep .6s ease-out}
+.reward.swap .ghost{animation:chGhost .65s ease-out}
+.reward.swap .now{animation:chSlide .42s cubic-bezier(.2,.7,.2,1) both}
+.reward.swap .stepctl{animation:chSlide .42s .05s cubic-bezier(.2,.7,.2,1) both}
+.reward.swap .chest{animation:chChest .36s both}
+@keyframes chSweep{from{left:-55%}to{left:110%}}
+@keyframes chGhost{0%{opacity:.26;transform:translateY(10px) scale(.9)}100%{opacity:0;transform:translateY(-10px) scale(1.06)}}
+@keyframes chSlide{from{transform:translateX(-16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes chChest{from{transform:translateX(-50%) translateY(12px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
 .veil{position:fixed;inset:0;background:rgba(4,8,14,.82);display:none;place-items:center;z-index:20}
 .veil.on{display:grid}
 .panel{background:var(--panel);border:2px solid var(--line2);box-shadow:0 0 0 2px #05080f,0 8px 0 #05080f}
@@ -84,22 +102,22 @@ padding:8px 10px;background:#0c1728;border:2px solid #1b2a3f;cursor:pointer}
 .chip2.ok{border-color:#2f6b3c;color:#7ee29a}
 .chip2.lk{border-color:#5a2233;color:#ff9db0}
 .arw{text-align:right;color:var(--mist)}
-.desc{margin-top:14px;padding:14px 18px;border:2px solid #1b2a3f;background:#0c1728;font-size:15px;
+.desc{margin-top:16px;padding:16px 20px;border:2px solid #1b2a3f;background:#0c1728;font-size:17px;
 line-height:1.8;text-transform:none;color:#cfd7e6}
-.card{width:860px;max-height:94vh;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line2);position:relative;
+.card{width:1080px;max-height:95vh;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line2);position:relative;
 box-shadow:inset 0 0 0 2px var(--panel2),0 0 0 2px #060a12,0 6px 0 #05080f}
 .card.pass{border-color:#3f9b4c;background:#0f2a1a;box-shadow:inset 0 0 0 2px #0a1d12,0 0 0 2px #060a12,0 6px 0 #05080f}
-.card .ch{display:flex;justify-content:space-between;padding:14px 20px;border-bottom:2px solid var(--line);font-size:14px;letter-spacing:.18em;color:var(--mist)}
+.card .ch{display:flex;justify-content:space-between;padding:16px 24px;border-bottom:2px solid var(--line);font-size:16px;letter-spacing:.18em;color:var(--mist)}
 .card.pass .ch{border-bottom-color:#255c33;color:#9fe0b3}
-.card .cb{padding:24px 26px;text-transform:none;font-size:16px;line-height:2;overflow:auto;flex:1}
-.card .cf{display:flex;gap:12px;padding:16px 20px}
+.card .cb{padding:30px 34px;text-transform:none;font-size:20px;line-height:2.05;overflow:auto;flex:1}
+.card .cf{display:flex;gap:14px;padding:18px 24px}
 .card input{flex:1;background:#0b1320;border:2px solid var(--line2);color:var(--paper);
-font:16px Consolas,monospace;padding:14px 16px;text-transform:none;letter-spacing:.08em}
+font:20px Consolas,monospace;padding:16px 18px;text-transform:none;letter-spacing:.08em}
 .card.pass input{background:#0a1d12;border-color:#2f6b3c}
-.card .go{border:2px solid #b8860b;background:var(--gold);color:#241a02;padding:14px 22px;
-font:14px Consolas,monospace;letter-spacing:.16em;cursor:pointer}
+.card .go{border:2px solid #b8860b;background:var(--gold);color:#241a02;padding:16px 28px;
+font:17px Consolas,monospace;letter-spacing:.16em;cursor:pointer}
 .card.pass .go{background:#3f9b4c;border-color:#2f6b3c;color:#06130a}
-.card .msg{padding:0 20px 14px;font-size:10px;color:var(--mist)}
+.card .msg{padding:0 24px 16px;font-size:10px;color:var(--mist)}
 .card.pass .msg{color:#9fe0b3}
 .pname{font-size:11px;color:var(--mist);margin-bottom:8px;letter-spacing:.06em}
 .diff{color:var(--gold)}
@@ -110,6 +128,16 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 .toast.on{opacity:1}
 </style></head>
 <body>
+<script>
+(function () {
+  try { window.__noZoom = true; } catch (e) {}
+  window.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+})();
+</script>
 <div class="hud">
   <button class="btn qbtn" id="helpBtn">?</button>
   <button class="btn" id="refreshBtn" title="Force reload (30s cooldown)">⟳</button>
@@ -123,7 +151,9 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 </div>
 <div class="rail" id="rail"></div>
 <div class="scroll" id="scroll"><div class="wrap"><div id="mapbox"><canvas id="map"></canvas><div class="staged" id="hits" style="position:absolute;inset:0"></div></div></div></div>
-<div class="reward">
+<div class="reward" id="rBar">
+  <div class="sweep"></div>
+  <div class="ghost" id="rGhost">01</div>
   <div class="now" id="rNow">CHAPTER 1<b>MEADOW</b></div>
   <div class="track" id="rTrack"><div class="tline"></div><div class="tfill" id="rFill"></div></div>
   <div class="stepctl" id="rStep">1 CHEST / 3 MARKS</div>
@@ -366,10 +396,30 @@ function hotspots() {
   });
 }
 
+var CH_COLORS = ['#63c46f', '#e0a83f', '#a07bff', '#7fb0ff', '#2fd3b0', '#8fa3bd', '#c07bff'];
+var lastCh = 0, chFxTimer = 0;
+
+function playChapterFx(ch) {
+  var bar = document.getElementById('rBar');
+  if (!bar) return;
+  bar.style.setProperty('--chc', CH_COLORS[ch - 1] || '#ffd45e');
+  var ghost = document.getElementById('rGhost');
+  if (ghost) ghost.textContent = ('0' + ch).slice(-2);
+  bar.classList.remove('swap');
+  void bar.offsetWidth;
+  Array.prototype.forEach.call(bar.querySelectorAll('.chest'), function (el, i) {
+    el.style.animationDelay = (70 + i * 40) + 'ms';
+  });
+  bar.classList.add('swap');
+  clearTimeout(chFxTimer);
+  chFxTimer = setTimeout(function () { bar.classList.remove('swap'); }, 720);
+}
+
 function drawReward() {
   var sl = document.getElementById('scroll');
   var mid = sl.scrollLeft + sl.clientWidth / 2;
   var ch = chapterOfX(Math.floor(mid / (G.T * PXCSS)));
+  if (lastCh && lastCh !== ch) playChapterFx(ch);
   var chap = G.CHAPTERS[ch - 1];
   var cfg = chapterCfg(ch);
   var ths = cfg.thresholds, rewards = cfg.rewards;
@@ -384,6 +434,12 @@ function drawReward() {
 
   var track = document.getElementById('rTrack');
   Array.prototype.slice.call(track.querySelectorAll('.chest')).forEach(function (e) { e.remove(); });
+
+  if (!lastCh) {
+    var bar0 = document.getElementById('rBar');
+    if (bar0) bar0.style.setProperty('--chc', CH_COLORS[ch - 1] || '#ffd45e');
+  }
+  lastCh = ch;
 
   ths.forEach(function (need, idx) {
     var claimed = S.claims.some(function (c) { return c.chapter === ch && c.index === idx; });
