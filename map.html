@@ -57,7 +57,7 @@ gap:14px;padding:0 14px;position:relative;z-index:2}
 .px{width:18px;height:18px;border:2px solid var(--line2);background:var(--panel2);color:var(--mist);
 display:grid;place-items:center;font-size:10px;cursor:pointer;margin-left:auto}
 .hp{width:640px}.help{padding:14px 16px;text-transform:none;font-size:13px;line-height:1.9}
-.dp{width:860px;display:grid;grid-template-columns:280px 1fr}
+.dp{width:560px;display:block}
 .dl{padding:14px;display:grid;place-items:center;background:#0a1410;border-right:2px solid var(--line)}
 .dr{padding:10px}
 .row{display:grid;grid-template-columns:30px 100px 1fr 18px;gap:10px;align-items:center;
@@ -124,8 +124,8 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 </div></div>
 
 <div class="veil" id="steleVeil"><div class="panel dp">
-  <div class="ph" style="grid-column:1/-1"><span id="dTitle">STELE</span><span style="margin-left:auto" id="dCount"></span><button class="px" id="steleX">✕</button></div>
-  <div class="dl"><canvas id="bigStele" width="270" height="330"></canvas></div>
+  <div class="ph"><span id="dTitle">STELE</span><span style="margin-left:auto" id="dCount"></span><button class="px" id="steleX">✕</button></div>
+  <div class="dl"><canvas id="bigStele" width="460" height="470"></canvas></div>
   <div class="dr"><div id="dRows"></div></div>
 </div></div>
 
@@ -237,6 +237,11 @@ function syncHud() {
   if (tk) tk.textContent = (S.token || 0).toLocaleString('en-US');
   document.getElementById('cNodes').textContent = placed().length;
   document.getElementById('cMarks').textContent = placed().reduce(function (a, s) { return a + (s.solved || 0); }, 0);
+  var ab = document.getElementById('adminBtn');
+  if (ab) {
+    var role = (S.user && S.user.role) || '';
+    ab.style.display = (role === 'admin' || role === 'root') ? '' : 'none';
+  }
 }
 
 function refresh() {
@@ -470,27 +475,85 @@ function drawBig(n) {
 function openStele(n) {
   if (!isUnlocked(n)) { toast('LOCKED · CLEAR PREVIOUS STELE'); return; }
   current = n;
+  var list = n.problems || [];
+  var cleared = Array.isArray(n.cleared) ? n.cleared.slice() : list.slice(0, n.solved || 0);
   document.getElementById('steleVeil').classList.add('on');
   document.getElementById('dTitle').textContent = 'STELE ' + n.id;
-  document.getElementById('dCount').textContent = (n.solved || 0) + ' / ' + (n.problems || []).length;
-  drawBig(n);
+  document.getElementById('dCount').textContent = cleared.length + ' / ' + list.length;
+
+  var cv2 = document.getElementById('bigStele');
+  var W = 460, H = 470;
+  cv2.width = W; cv2.height = H;
+  var c = cv2.getContext('2d');
+  c.clearRect(0, 0, W, H);
+
+  var cx = W / 2, cy = H * 0.54, R = 150;
+
+  // 底座
+  c.fillStyle = 'rgba(0,0,0,.35)';
+  c.beginPath(); c.ellipse(cx, cy + R + 34, R * 0.78, 16, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#b9a37a';
+  c.beginPath(); c.ellipse(cx, cy + R + 16, R * 0.72, 24, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#d8c9a6';
+  c.beginPath(); c.ellipse(cx, cy + R + 8, R * 0.72, 22, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#6f6047';
+  c.beginPath(); c.ellipse(cx, cy + R + 26, R * 0.72, 18, 0, 0, Math.PI * 2); c.fill();
+
+  // 球体
+  var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+  g1.addColorStop(0, '#ffffff');
+  g1.addColorStop(.28, '#c7e4ff');
+  g1.addColorStop(.62, '#5fa4ef');
+  g1.addColorStop(1, '#12305c');
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = g1; c.fill();
+  c.lineWidth = 3; c.strokeStyle = 'rgba(8,20,42,.85)'; c.stroke();
+  // 高光与反光
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  c.beginPath(); c.ellipse(cx - R * 0.36, cy - R * 0.42, R * 0.16, R * 0.11, -0.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.5)';
+  c.beginPath(); c.ellipse(cx - R * 0.18, cy - R * 0.5, R * 0.07, R * 0.05, -0.5, 0, Math.PI * 2); c.fill();
+
+  // 圆周上的题点：从 160° 到 380°（绕顶部），均分
+  var A0 = 160, A1 = 380, N = list.length;
+  var pts = [];
+  for (var i = 0; i < N; i++) {
+    var ang = (N === 1 ? 270 : A0 + (A1 - A0) * i / (N - 1)) * Math.PI / 180;
+    var px = cx + Math.cos(ang) * R, py = cy + Math.sin(ang) * R;
+    var done = cleared.indexOf(list[i]) >= 0;
+    pts.push({ x: px, y: py, pid: list[i], done: done, r: 17 });
+    c.beginPath(); c.arc(px, py, 20, 0, Math.PI * 2);
+    c.fillStyle = done ? 'rgba(255,212,94,.28)' : 'rgba(10,18,32,.55)';
+    c.fill();
+    c.beginPath(); c.arc(px, py, 14, 0, Math.PI * 2);
+    c.fillStyle = done ? '#ffd45e' : '#0e1a2c';
+    c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = done ? '#fff3b0' : 'rgba(150,175,210,.85)'; c.stroke();
+    c.fillStyle = done ? '#3a2505' : '#cfe0ff';
+    c.font = 'bold 14px Consolas, monospace';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(i + 1), px, py + 1);
+  }
+
+  // 交互
+  var hover = -1;
+  cv2.onmousemove = function (e) {
+    var r = cv2.getBoundingClientRect();
+    var mx = (e.clientX - r.left) * (W / r.width), my = (e.clientY - r.top) * (H / r.height);
+    var found = -1;
+    pts.forEach(function (q, i) { if (Math.hypot(mx - q.x, my - q.y) <= q.r + 4) found = i; });
+    if (found !== hover) { hover = found; cv2.style.cursor = found >= 0 ? 'pointer' : 'default'; }
+  };
+  cv2.onclick = function (e) {
+    var r = cv2.getBoundingClientRect();
+    var mx = (e.clientX - r.left) * (W / r.width), my = (e.clientY - r.top) * (H / r.height);
+    pts.forEach(function (q) {
+      if (Math.hypot(mx - q.x, my - q.y) <= q.r + 4) openCard(n, q.pid, q.done);
+    });
+  };
+
+  // 描述
   var host = document.getElementById('dRows');
   host.innerHTML = '';
-  (n.problems || []).slice(0, 6).forEach(function (pid, i) {
-    var cleared = i < (n.solved || 0), locked = i > (n.solved || 0);
-    var row = document.createElement('div');
-    row.className = 'row' + (locked ? ' no' : '');
-    var idx = document.createElement('canvas'); drawText(idx, String(i + 1).padStart(2, '0'), 2, '#7e8ca3');
-    var idc = document.createElement('canvas'); drawText(idc, pid.toUpperCase(), 2, '#e9e2cf');
-    var chip = document.createElement('span');
-    chip.className = 'chip2' + (cleared ? ' ok' : (locked ? ' lk' : ''));
-    chip.textContent = cleared ? 'CLEARED' : (locked ? 'LOCKED' : 'OPEN');
-    var arw = document.createElement('span'); arw.className = 'arw'; arw.textContent = '→';
-    row.appendChild(idx); row.appendChild(idc); row.appendChild(chip); row.appendChild(arw);
-    if (cleared) row.onclick = function () { openCard(n, pid, true); };
-    else if (!locked) row.onclick = function () { openCard(n, pid, false); };
-    host.appendChild(row);
-  });
   if (n.description) {
     var d = document.createElement('div');
     d.className = 'desc';
