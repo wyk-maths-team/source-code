@@ -7,7 +7,12 @@
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--green:#3f9b4c;--red:#e11d48}
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden}
+html,body{height:100%;overflow:hidden;
+--cur-a:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAc0lEQVR42s3TMQqAUAgG4H9v6Qjd/ySdoGM0vaHNcAginun/lEhwUfwQQQDANC+CqlCsHSJl6AWWoXewBH2CabQHplALHEbfwCHUA2k0AlJoFAyjDBhCWdBFtblue3dQ61a6qLWJlf/4lhRI3ymCUnf6Kk5zh+YfgGb/8AAAAABJRU5ErkJggg==") 1 1, default;
+--cur-p:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAXklEQVR42mNgGAjw/0rcf4ZBDbgFFP5T1bAHK+z/U8VQmGEwTJGhyIaBIoUiQ9ENg2GyDMVq2O9npBkKS2c4DYNhHIbiTadUcSFNw5AmsUyTdEiTnEKTvDxCy0NSAADOyeEkclxbBAAAAABJRU5ErkJggg==") 9 9, pointer}
+html,body,
+#scroll,#map,#hud,.chips,.tabs,#rack,.reward{cursor:var(--cur-a)}
+.hot,.btn,button,a,.row,.chest.ready,input,.tabs button,.tab{cursor:var(--cur-p)!important}
 body{display:flex;flex-direction:column;background:var(--ink);color:var(--paper);
 font:12px/1.5 Consolas,ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
 canvas{display:block;image-rendering:pixelated}
@@ -68,22 +73,22 @@ padding:8px 10px;background:#0c1728;border:2px solid #1b2a3f;cursor:pointer}
 .chip2.ok{border-color:#2f6b3c;color:#7ee29a}
 .chip2.lk{border-color:#5a2233;color:#ff9db0}
 .arw{text-align:right;color:var(--mist)}
-.desc{margin-top:10px;padding:10px 12px;border:2px solid #1b2a3f;background:#0c1728;font-size:12px;
+.desc{margin-top:14px;padding:14px 18px;border:2px solid #1b2a3f;background:#0c1728;font-size:15px;
 line-height:1.8;text-transform:none;color:#cfd7e6}
-.card{width:470px;background:var(--panel);border:2px solid var(--line2);position:relative;
+.card{width:860px;max-height:94vh;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line2);position:relative;
 box-shadow:inset 0 0 0 2px var(--panel2),0 0 0 2px #060a12,0 6px 0 #05080f}
 .card.pass{border-color:#3f9b4c;background:#0f2a1a;box-shadow:inset 0 0 0 2px #0a1d12,0 0 0 2px #060a12,0 6px 0 #05080f}
-.card .ch{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:2px solid var(--line);font-size:11px;color:var(--mist)}
+.card .ch{display:flex;justify-content:space-between;padding:14px 20px;border-bottom:2px solid var(--line);font-size:14px;letter-spacing:.18em;color:var(--mist)}
 .card.pass .ch{border-bottom-color:#255c33;color:#9fe0b3}
-.card .cb{padding:12px;text-transform:none;font-size:12px;line-height:1.8}
-.card .cf{display:flex;gap:8px;padding:10px 12px}
+.card .cb{padding:24px 26px;text-transform:none;font-size:16px;line-height:2;overflow:auto;flex:1}
+.card .cf{display:flex;gap:12px;padding:16px 20px}
 .card input{flex:1;background:#0b1320;border:2px solid var(--line2);color:var(--paper);
-font:12px Consolas,monospace;padding:8px 10px;text-transform:none}
+font:16px Consolas,monospace;padding:14px 16px;text-transform:none;letter-spacing:.08em}
 .card.pass input{background:#0a1d12;border-color:#2f6b3c}
-.card .go{border:2px solid #b8860b;background:var(--gold);color:#241a02;padding:8px 14px;
-font:11px Consolas,monospace;letter-spacing:.14em;cursor:pointer}
+.card .go{border:2px solid #b8860b;background:var(--gold);color:#241a02;padding:14px 22px;
+font:14px Consolas,monospace;letter-spacing:.16em;cursor:pointer}
 .card.pass .go{background:#3f9b4c;border-color:#2f6b3c;color:#06130a}
-.card .msg{padding:0 12px 10px;font-size:10px;color:var(--mist)}
+.card .msg{padding:0 20px 14px;font-size:10px;color:var(--mist)}
 .card.pass .msg{color:#9fe0b3}
 .pname{font-size:11px;color:var(--mist);margin-bottom:8px;letter-spacing:.06em}
 .diff{color:var(--gold)}
