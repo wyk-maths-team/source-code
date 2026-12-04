@@ -12,6 +12,7 @@ import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
 import { addTokens, totalTokens } from '../lib/wallet.js';
+import { judge } from '../lib/submission.js';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims';
 const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -59,10 +60,10 @@ async function handler(req,res){
       links.find({},{projection:{_id:0}}).toArray(),
       cfg.find({},{projection:{_id:0}}).toArray(),
       claims.find({user:who},{projection:{_id:0}}).toArray(),
-      db.collection('users').findOne({username:who},{projection:{token:1}}),
+      db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
     ]);
     return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
-      token: totalTokens(me && me.token), user:{username:who,role:user.role}});
+      token: totalTokens(me && me.token), rating: (me && me.rating) || 0, user:{username:who,role:user.role}});
   }
 
   // 真题面
@@ -181,9 +182,15 @@ async function handler(req,res){
     if(idx<0) return json(404,{ok:false,error:'PROBLEM NOT IN THIS STELE'});
     if(idx<(doc.solved||0)) return json(200,{ok:true,passed:true,alreadyCleared:true,solved:doc.solved||0,total:list.length});
     if(idx!==(doc.solved||0)) return json(409,{ok:false,error:'OUT OF ORDER',passed:false});
-    const st=await stats.findOne({username:who},{projection:{states:1}});
-    const passed=st?.states?.[pid]==='passed';
-    if(!passed) return json(200,{ok:true,passed:false,solved:doc.solved||0,total:list.length,error:'NOT PASSED YET'});
+    // 当场判题：不读 userstats，必须自己解出来
+    const answer=String(body.answer==null?'':body.answer);
+    if(!answer.trim()) return json(400,{ok:false,error:'ANSWER REQUIRED',passed:false});
+    const prob=await problems.findOne({id:pid});
+    if(!prob) return json(404,{ok:false,error:'PROBLEM NOT FOUND',passed:false});
+    const jr=await judge({problem:prob,answer});
+    const passed=!!jr.correct && !jr.systemError;
+    if(!passed) return json(200,{ok:true,passed:false,solved:doc.solved||0,total:list.length,
+      error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
     const next=Math.min(list.length,(doc.solved||0)+1);
     await steles.updateOne({id},{$set:{solved:next,updatedAt:Date.now()}});
     return json(200,{ok:true,passed:true,solved:next,total:list.length});

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='7c21b19c';</script><meta charset="utf-8">
+<script>window.__BUILD_V='d938d56b';</script><meta charset="utf-8">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
@@ -100,7 +100,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   <div class="who">GAME MAP<small>7 CHAPTERS</small></div>
   <div class="chips">
     <span><b id="cNodes">0</b>STELES</span><span><b id="cMarks">0</b>MARKS</span>
-    <span class="tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b>原石</span>
+    <span class="tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b></span>
     <span><b>2690</b>RATING</span><span class="net">ONLINE</span>
   </div>
 </div>
@@ -202,6 +202,12 @@ function chapterCfg(n) {
   var thresholds = [], acc = 0;
   steps.forEach(function (s) { acc += s; thresholds.push(acc); });
   return { steps: steps, rewards: rewards, thresholds: thresholds };
+}
+function chapterStars(n) {
+  var list = placed().filter(function (s) { return chapterOfX(s.x) === n; });
+  var total = list.length * 3, got = 0;
+  list.forEach(function (s) { got += G.starsOf(s.solved || 0, (s.problems || []).length); });
+  return { got: got, total: total };
 }
 function chapterMarks(n) {
   return placed().filter(function (s) { return chapterOfX(s.x) === n; })
@@ -349,7 +355,8 @@ function drawReward() {
   var maxMarks = Math.max(last, marks, 12);
 
   document.getElementById('rNow').innerHTML = 'CHAPTER ' + ch + '<b>' + chap.name + '</b>';
-  document.getElementById('rStep').textContent = '';
+  var cs = chapterStars(ch);
+  document.getElementById('rStep').textContent = '★ ' + cs.got + ' / ' + cs.total;
   document.getElementById('rFill').style.width = Math.min(100, marks / maxMarks * 100) + '%';
 
   var track = document.getElementById('rTrack');
@@ -540,18 +547,8 @@ function doSubmit(goBtn) {
   if (!answer) { toast('TYPE AN ANSWER'); return Promise.resolve(); }
   var msg = document.getElementById('cardMsg');
   msg.textContent = 'JUDGING…';
-  var t = token();
-  var headers = { 'Content-Type': 'application/json' };
-  if (t) headers['Authorization'] = 'Bearer ' + t;
-  return fetch('/api/submit', {
-    method: 'POST', headers: headers,
-    body: JSON.stringify({ problemId: currentProblem.pid, answer: answer, type: 'text', image: '', pageDwellMs: 0 })
-  }).then(function (r) {
-    if (r.status === 401) { showSignin(); msg.textContent = 'SIGN IN REQUIRED'; return null; }
-    return r.json().catch(function () { return null; });
-  }).then(function (sub) {
-    if (sub === null && msg.textContent === 'SIGN IN REQUIRED') return null;
-    return api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid }).then(function (adv) {
+  return api('solve', 'POST', { id: currentProblem.stele.id, problemId: currentProblem.pid, answer: answer })
+    .then(function (adv) {
       if (adv.data && adv.data.passed) {
         document.getElementById('cardEl').classList.add('pass');
         document.getElementById('cardInput').disabled = true;
@@ -562,12 +559,11 @@ function doSubmit(goBtn) {
         if (current) openStele(current);
         toast('PROBLEM CLEARED');
       } else {
-        var why = (sub && (sub.message || sub.error)) || (adv.data && adv.data.error) || 'NOT CORRECT';
-        msg.textContent = String(why).slice(0, 120);
+        msg.textContent = String((adv.data && adv.data.error) || 'NOT CORRECT').slice(0, 90);
         document.getElementById('cardEl').classList.remove('pass');
       }
-    });
-  }).catch(function () { msg.textContent = 'JUDGE FAILED'; });
+    })
+    .catch(function () { msg.textContent = 'JUDGE FAILED'; });
 }
 
 function bind() {
