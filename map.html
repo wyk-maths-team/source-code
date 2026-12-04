@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='4967f968';</script><meta charset="utf-8">
+<script>window.__BUILD_V='7c21b19c';</script><meta charset="utf-8">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
@@ -163,6 +163,12 @@ function fitScale() {
   var r = cv.getBoundingClientRect();
   PXCSS = r.height / (G.ROWS * G.T);
   if (!isFinite(PXCSS) || PXCSS < 0.5) PXCSS = 3;
+
+  // 宽屏裁断：最多显示 1.75 章，右边留黑
+  var viewW = Math.min(window.innerWidth, 1.75 * G.CHW * G.T * PXCSS);
+  document.getElementById('scroll').style.width = Math.floor(viewW) + 'px';
+  var bar = document.querySelector('.reward');
+  if (bar) bar.style.width = Math.floor(viewW) + 'px';
   g = G.makeCtx(cv, PX);
   return true;
 }
