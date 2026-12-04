@@ -167,30 +167,42 @@ window.GP = (function () {
     rect(g, x+4, y+12, 8, 1, locked ? '#e0bb3c' : '#efe2c8');
     rect(g, x+4, y+11, 8, 1, 'rgba(0,0,0,.25)');
 
-    const rim  = locked ? '#14171d' : '#0b1a30';
-    const body = locked ? '#2c323c' : '#1f4a86';
-    const dark = locked ? '#20242c' : '#16325c';
-    const hi   = locked ? '#8d97a6' : '#6aa8ff';
-    const spk  = locked ? '#e6ecf5' : '#dbe9ff';
+    // 水晶球配色：上亮下深 + 边缘反光
+    const g1   = locked ? '#5a6474' : '#c7e4ff';   // 顶部亮面
+    const g2   = locked ? '#3a4354' : '#5fa4ef';   // 上半球
+    const g3   = locked ? '#262d3a' : '#1d4b8c';   // 下半球
+    const g4   = locked ? '#171c25' : '#12305c';   // 底部
+    const rim  = locked ? '#0d1016' : '#08142a';
+    const hi   = locked ? '#aab4c6' : '#ffffff';
+    const spk  = locked ? '#e6ecf5' : '#ffffff';
+    const glint= locked ? '#6f7c92' : '#9ed0ff';   // 底部反光
     const cx = x + 8, cy = y + 6;
 
     for (let dy = -5; dy <= 5; dy++) {
       const w = Math.round(Math.sqrt(Math.max(0, 25 - dy*dy)));
       if (!w) continue;
-      rect(g, cx - w, cy + dy, w * 2, 1, body);
-      rect(g, cx - w, cy + dy, w, 1, dark);
+      // 上亮下深三段渐变，模拟玻璃球
+      const col = dy <= -2 ? g1 : dy <= 1 ? g2 : dy <= 3 ? g3 : g4;
+      rect(g, cx - w, cy + dy, w * 2, 1, col);
+      // 左缘提亮、右缘压暗，做出体积
+      rect(g, cx - w, cy + dy, Math.max(1, Math.round(w * 0.45)), 1, dy <= 1 ? g1 : g2);
       rect(g, cx + w - 1, cy + dy, 1, 1, rim);
       rect(g, cx - w, cy + dy, 1, 1, rim);
     }
+    // 主高光（左上）与次级反光（右下）
     rect(g, cx - 3, cy - 3, 3, 2, hi);
-    rect(g, cx - 4, cy - 2, 1, 1, hi);
-    rect(g, cx - 2, cy - 4, 1, 1, spk);
-    rect(g, cx + 2, cy + 3, 2, 1, hi);
+    rect(g, cx - 4, cy - 2, 1, 2, hi);
+    rect(g, cx - 2, cy - 4, 2, 1, spk);
+    rect(g, cx + 1, cy + 3, 3, 1, glint);
+    rect(g, cx + 3, cy + 2, 1, 1, glint);
+    // 球下柔光
+    rect(g, cx - 3, cy + 6, 6, 1, locked ? 'rgba(120,130,150,.25)' : 'rgba(110,180,255,.25)');
 
     const lbl = String(n.label).replace(/^\D+/, '').slice(0, 2) || String(n.label).slice(0, 2);
     if (lbl) {
-      rect(g, cx - 4, cy + 1, 8, 5, 'rgba(4,8,14,.45)');
-      glyph(g, lbl, cx - Math.floor((lbl.length * 4 - 1) / 2), cy + 1, locked ? '#c7d0e0' : '#ffffff');
+      const lx0 = cx - Math.floor((lbl.length * 4 - 1) / 2), ly0 = cy + 1;
+      glyph(g, lbl, lx0 + 1, ly0 + 1, 'rgba(4,10,20,.55)');          // 暗描边
+      glyph(g, lbl, lx0, ly0, locked ? '#cfd8e6' : '#ffffff');        // 白字
     }
 
     if (perfect) {
