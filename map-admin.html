@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='1b2f7584';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='de05b689';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -63,6 +63,9 @@ canvas{display:block;image-rendering:pixelated}
     <button class="btn" id="dDirt">DIRT</button>
     <button class="btn" id="dStone">STONE</button>
     <button class="btn" id="dPlank">PLANK</button>
+    <button class="btn" id="dBrick">BRICK</button>
+    <button class="btn" id="dSand">SAND</button>
+    <button class="btn" id="dIce">ICE</button>
     <button class="btn" id="dWide">W+</button>
     <button class="btn" id="dNarrow">W-</button>
     <button class="btn" id="dUndo">UNDO</button>
@@ -489,7 +492,7 @@ window.addEventListener('mouseup', async () => {
       BUSY.add('draw');
       try {
         const r = await api('draw-add', 'POST', { strokes: [st] });
-        if (r.ok) { S.draw = r.strokes || S.draw.concat([st]); }
+        if (r.ok && Array.isArray(r.strokes)) S.draw = r.strokes; else if (r.ok) S.draw = S.draw.concat([st]);
         else toast(r.error || 'DRAW FAILED');
       } finally { BUSY.delete('draw'); }
     }
@@ -595,15 +598,24 @@ document.getElementById('mLink').onclick = () => { mode = 'link'; linkFrom = nul
 document.getElementById('mDrag').onclick = () => { mode = 'drag'; linkFrom = null; sync(); draw(); };
 document.getElementById('mStarts').onclick = () => { mode = 'starts'; linkFrom = null; sync(); };
 document.getElementById('mDraw').onclick = () => { mode = 'draw'; linkFrom = null; sync(); draw(); };
-['Dirt','Stone','Plank'].forEach(k => {
+['Dirt','Stone','Plank','Brick','Sand','Ice'].forEach(k => {
   document.getElementById('d' + k).onclick = () => { brush.s = k.toLowerCase(); sync(); draw(); };
 });
 document.getElementById('dWide').onclick = () => { brush.w = Math.min(3, Math.round((brush.w + 0.25) * 4) / 4); sync(); draw(); };
 document.getElementById('dNarrow').onclick = () => { brush.w = Math.max(0.25, Math.round((brush.w - 0.25) * 4) / 4); sync(); draw(); };
 document.getElementById('dUndo').onclick = async () => {
   if (BUSY.has('undo')) return; BUSY.add('undo');
-  try { const r = await api('draw-undo', 'POST', { n: 1 }); if (r.ok) { S.draw = r.strokes || []; draw(); } }
-  finally { BUSY.delete('undo'); }
+  try {
+    const last = (S.draw || [])[S.draw.length - 1];
+    const r = await api('draw-undo', 'POST', last && last.id ? { id: last.id } : { n: 1 });
+    if (r.ok && Array.isArray(r.strokes)) { S.draw = r.strokes; }
+    else {
+      // 出错时以服务端为准，避免误清空
+      const g = await api('draw', 'GET'); if (g.ok) S.draw = g.strokes || [];
+      toast('UNDO FAILED — RELOADED');
+    }
+    draw();
+  } finally { BUSY.delete('undo'); }
 };
 document.getElementById('dClear').onclick = async () => {
   if (BUSY.has('clear')) return;
@@ -622,8 +634,8 @@ function sync() {
   document.getElementById('mDraw').classList.toggle('on', mode === 'draw');
   const db = document.getElementById('drawBar');
   db.style.display = mode === 'draw' ? 'inline-flex' : 'none';
-  ['dDirt','dStone','dPlank'].forEach((id, i) => {
-    document.getElementById(id).classList.toggle('on', brush.s === ['dirt','stone','plank'][i]);
+  ['dDirt','dStone','dPlank','dBrick','dSand','dIce'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('on', brush.s === ['dirt','stone','plank','brick','sand','ice'][i]);
   });
   document.getElementById('dWide').textContent = 'W+';
   document.getElementById('dNarrow').textContent = 'W-';

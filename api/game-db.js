@@ -20,7 +20,7 @@ const cleanStroke=(st)=>{
   if(!st||typeof st!=='object'||!Array.isArray(st.p)) return null;
   const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
   if(p.length<2) return null;
-  const style=['dirt','stone','plank'].includes(st.s)?st.s:'dirt';
+  const style=['dirt','stone','plank','brick','sand','ice'].includes(st.s)?st.s:'dirt';
   const w=Math.max(0.25,Math.min(4,Math.round((Number(st.w)||0.5)*4)/4));
   return {p:p.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),s:style,w:w};
 };
@@ -126,7 +126,8 @@ async function handler(req,res){
   }
   if(req.method==='POST'&&action==='draw-add'){
     if(!needAdmin()) return;
-    const add=(Array.isArray(body.strokes)?body.strokes:[]).map(cleanStroke).filter(Boolean);
+    const add=(Array.isArray(body.strokes)?body.strokes:[]).map(cleanStroke).filter(Boolean)
+      .map((x,i)=>({id:'s'+Date.now().toString(36)+i, ...x}));
     if(!add.length) return json(400,{ok:false,error:'NO STROKES'});
     await drawCol.updateOne({key:'main'},{$setOnInsert:{key:'main'},$push:{strokes:{$each:add}}},{upsert:true});
     const d=await drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}});
@@ -136,10 +137,18 @@ async function handler(req,res){
     if(!needAdmin()) return;
     const d=await drawCol.findOne({key:'main'});
     const list=((d&&d.strokes)||[]).slice();
-    const n=Math.max(1,Math.min(20,Number(body.n)||1));
-    list.splice(Math.max(0,list.length-n),n);
+    const id=body.id?String(body.id):'';
+    let removed=0;
+    if(id){
+      const idx=list.findIndex(x=>x&&x.id===id);
+      if(idx>=0){ list.splice(idx,1); removed=1; }
+    } else {
+      const n=Math.max(1,Math.min(20,Number(body.n)||1));
+      removed=Math.min(n,list.length);
+      list.splice(Math.max(0,list.length-n),n);   // 兼容旧请求
+    }
     await drawCol.updateOne({key:'main'},{$set:{strokes:list}},{upsert:true});
-    return json(200,{ok:true,strokes:list});
+    return json(200,{ok:true,removed:removed,strokes:list});
   }
   if(req.method==='POST'&&action==='draw-clear'){
     if(!needAdmin()) return;
@@ -167,9 +176,6 @@ async function handler(req,res){
     if(!placed.length){
       if(!pts.some(p=>p.x===tx&&p.y===ty)) return json(400,{ok:false,error:'FIRST STELE MUST BE ON A START'});
     } else {
-      const d=placed.map(p=>manhattan(p,{x:tx,y:ty}));
-      if(d.some(v=>v<3)) return json(400,{ok:false,error:'TOO CLOSE — MIN 3 (MANHATTAN)'});
-      if(!d.some(v=>v<=8)) return json(400,{ok:false,error:'TOO FAR — MAX 8 (MANHATTAN)'});
     }
     await steles.updateOne({id},{$set:{x:tx,y:ty,updatedAt:Date.now()}});
     return json(200,{ok:true});
@@ -190,9 +196,6 @@ async function handler(req,res){
     if(doc.x===null||doc.x===undefined) return json(400,{ok:false,error:'NOT PLACED'});
     const others=await steles.find({x:{$ne:null},id:{$ne:id}},{projection:{_id:0}}).toArray();
     if(others.some(p=>p.x===tx&&p.y===ty)) return json(409,{ok:false,error:'TILE OCCUPIED'});
-    const d=others.map(p=>manhattan(p,{x:tx,y:ty}));
-    if(d.some(v=>v<3)) return json(400,{ok:false,error:'TOO CLOSE — MIN 3 (MANHATTAN)'});
-    if(d.length&&!d.some(v=>v<=8)) return json(400,{ok:false,error:'TOO FAR — MAX 8 (MANHATTAN)'});
     await steles.updateOne({id},{$set:{x:tx,y:ty,updatedAt:Date.now()}});
     return json(200,{ok:true});
   }
