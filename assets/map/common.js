@@ -138,6 +138,40 @@ window.GP = (function () {
     }
   }
 
+  // 手绘路：按格子坐标画粗线（stroke = {p:[[x,y],...], s:'dirt'|'stone'|'plank', w:格数})
+  const STROKE_COLORS = {
+    dirt:  { f:'#8a7452', d:'#5f4f37', l:'#a9926a' },
+    stone: { f:'#5a6274', d:'#3a4152', l:'#7d8798' },
+    plank: { f:'#6b543b', d:'#463629', l:'#8d7150' }
+  };
+  function paintStroke(g, st) {
+    if (!st || !Array.isArray(st.p) || st.p.length < 2) return;
+    const col = STROKE_COLORS[st.s] || STROKE_COLORS.dirt;
+    const w = Math.max(0.8, Math.min(8, Number(st.w) || 2));
+    const px = g.__px || 1;
+    const pts = st.p.map(q => [q[0] * T * px, q[1] * T * px]);
+    g.save();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    // 描边（暗）
+    g.strokeStyle = col.d;
+    g.lineWidth = w * T * px + Math.max(2, px * 1.5);
+    g.stroke();
+    // 路面
+    g.strokeStyle = col.f;
+    g.lineWidth = w * T * px;
+    g.stroke();
+    // 高光
+    g.globalAlpha = 0.45;
+    g.strokeStyle = col.l;
+    g.lineWidth = Math.max(1, w * T * px * 0.22);
+    g.stroke();
+    g.globalAlpha = 1;
+    g.restore();
+  }
+
   function pave(g, style, A, B) {
     const ax = Math.floor(A.x), ay = Math.floor(A.y), bx = Math.floor(B.x), by = Math.floor(B.y);
     const cells = [];
@@ -514,7 +548,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, terrainCanvas, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, terrainCanvas, paintStroke, CHAPTERS, THEMES, P, KEY,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };
