@@ -15,7 +15,16 @@ import { addTokens, totalTokens } from '../lib/wallet.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
 
-const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims';
+const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw';
+const cleanStroke=(st)=>{
+  if(!st||typeof st!=='object'||!Array.isArray(st.p)) return null;
+  const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
+  if(p.length<2) return null;
+  const style=['dirt','stone','plank'].includes(st.s)?st.s:'dirt';
+  const w=Math.max(2,Math.min(12,Math.round(Number(st.w)||5)));
+  return {p:p.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),s:style,w:w};
+};
+const okCoord=(v)=>Number.isFinite(v)&&v>=0&&Math.abs(v*2-Math.round(v*2))<1e-9;
 const manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const cleanIds=v=>(Array.isArray(v)?v:String(v||'').split(/[,\n]/)).map(s=>String(s).trim()).filter(Boolean).slice(0,6);
 const cleanId=v=>String(v||'').trim().slice(0,24);
@@ -38,6 +47,7 @@ async function handler(req,res){
   const db=await connectToDatabase();
   const steles=db.collection(S), startsCol=db.collection(ST), links=db.collection(L);
   const cfg=db.collection(C), claims=db.collection(K), stats=db.collection('userstats'), problems=db.collection('problems');
+  const drawCol=db.collection(D);
   const action=String(req.query.action||'');
   const body=(req.body&&typeof req.body==='object')?req.body:{};
   const json=(code,obj)=>res.status(code).json(obj);
@@ -57,13 +67,14 @@ async function handler(req,res){
 
   if(req.method==='GET'&&action==='state'){
     if(!needUser()) return;
-    const [docs,pts,ls,cfgs,mine,me]=await Promise.all([
+    const [docs,pts,ls,cfgs,mine,me,drawDoc]=await Promise.all([
       steles.find({},{projection:{_id:0}}).sort({createdAt:1}).toArray(),
       startPoints(),
       links.find({},{projection:{_id:0}}).toArray(),
       cfg.find({},{projection:{_id:0}}).toArray(),
       claims.find({user:who},{projection:{_id:0}}).toArray(),
       db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
+      drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}}),
     ]);
     docs.forEach(function(x){
       var list=x.problems||[];
@@ -73,6 +84,7 @@ async function handler(req,res){
     let rating=0;
     try { const rr=await getUserRating(db,who); rating=Math.round(rr.rating||0); } catch(e) {}
     return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
+      draw:((drawDoc&&drawDoc.strokes)||[]),
       token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role}});
   }
 
@@ -106,6 +118,35 @@ async function handler(req,res){
     const r=await steles.updateOne({id},{$set:set});
     return json(r.matchedCount?200:404,{ok:!!r.matchedCount});
   }
+  // ── 手绘路（DRAW）──
+  if(req.method==='GET'&&action==='draw'){
+    if(!needUser()) return;
+    const d=await drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}});
+    return json(200,{ok:true,strokes:(d&&d.strokes)||[]});
+  }
+  if(req.method==='POST'&&action==='draw-add'){
+    if(!needAdmin()) return;
+    const add=(Array.isArray(body.strokes)?body.strokes:[]).map(cleanStroke).filter(Boolean);
+    if(!add.length) return json(400,{ok:false,error:'NO STROKES'});
+    await drawCol.updateOne({key:'main'},{$setOnInsert:{key:'main'},$push:{strokes:{$each:add}}},{upsert:true});
+    const d=await drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}});
+    return json(200,{ok:true,strokes:(d&&d.strokes)||[]});
+  }
+  if(req.method==='POST'&&action==='draw-undo'){
+    if(!needAdmin()) return;
+    const d=await drawCol.findOne({key:'main'});
+    const list=((d&&d.strokes)||[]).slice();
+    const n=Math.max(1,Math.min(20,Number(body.n)||1));
+    list.splice(Math.max(0,list.length-n),n);
+    await drawCol.updateOne({key:'main'},{$set:{strokes:list}},{upsert:true});
+    return json(200,{ok:true,strokes:list});
+  }
+  if(req.method==='POST'&&action==='draw-clear'){
+    if(!needAdmin()) return;
+    await drawCol.updateOne({key:'main'},{$set:{strokes:[]}},{upsert:true});
+    return json(200,{ok:true,strokes:[]});
+  }
+
   if(req.method==='DELETE'&&action==='delete'){
     if(!needAdmin()) return;
     const id=cleanId(body.id);
@@ -116,7 +157,7 @@ async function handler(req,res){
   if(req.method==='POST'&&action==='place'){
     if(!needAdmin()) return;
     const id=cleanId(body.id),tx=Number(body.x),ty=Number(body.y);
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)) return json(400,{ok:false,error:'BAD COORDS'});
+    if(!okCoord(tx)||!okCoord(ty)) return json(400,{ok:false,error:'BAD COORDS'});
     const doc=await steles.findOne({id});
     if(!doc) return json(404,{ok:false,error:'NOT FOUND'});
     if(doc.x!==null&&doc.x!==undefined) return json(409,{ok:false,error:'ALREADY PLACED'});
@@ -143,7 +184,7 @@ async function handler(req,res){
   if(req.method==='POST'&&action==='move'){
     if(!needAdmin()) return;
     const id=cleanId(body.id),tx=Number(body.x),ty=Number(body.y);
-    if(!Number.isInteger(tx)||!Number.isInteger(ty)) return json(400,{ok:false,error:'BAD COORDS'});
+    if(!okCoord(tx)||!okCoord(ty)) return json(400,{ok:false,error:'BAD COORDS'});
     const doc=await steles.findOne({id});
     if(!doc) return json(404,{ok:false,error:'NOT FOUND'});
     if(doc.x===null||doc.x===undefined) return json(400,{ok:false,error:'NOT PLACED'});
@@ -170,7 +211,6 @@ async function handler(req,res){
     const [A,B]=await Promise.all([steles.findOne({id:a}),steles.findOne({id:b})]);
     if(!A||!B) return json(404,{ok:false,error:'NOT FOUND'});
     if(A.x===null||B.x===null) return json(400,{ok:false,error:'PLACE BOTH FIRST'});
-    if(manhattan(A,B)>15) return json(400,{ok:false,error:'TOO LONG — MAX 8 (MANHATTAN)'});
     if(await links.findOne({$or:[{a,b},{a:b,b:a}]})) return json(409,{ok:false,error:'ALREADY LINKED'});
     await links.insertOne({a,b,createdAt:Date.now()});
     return json(200,{ok:true});

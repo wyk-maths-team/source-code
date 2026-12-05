@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='bbcc16ae';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='3eb87cd3';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -58,6 +58,16 @@ canvas{display:block;image-rendering:pixelated}
   <button class="btn" id="mLink">LINK</button>
   <button class="btn" id="mDrag">DRAG</button>
   <button class="btn" id="mStarts">STARTS</button>
+  <button class="btn" id="mDraw">DRAW</button>
+  <span id="drawBar" style="display:none;gap:4px;align-items:center">
+    <button class="btn" id="dDirt">DIRT</button>
+    <button class="btn" id="dStone">STONE</button>
+    <button class="btn" id="dPlank">PLANK</button>
+    <button class="btn" id="dWide">W+</button>
+    <button class="btn" id="dNarrow">W-</button>
+    <button class="btn" id="dUndo">UNDO</button>
+    <button class="btn" id="dClear">CLEAR</button>
+  </span>
   <button class="btn" id="mReload">RELOAD</button>
   <span class="spacer"></span><span class="hint" id="hint">CREATE opens a registration form</span>
 </div>
@@ -121,6 +131,9 @@ const BUSY = new Set();
 function busy(key) { if (BUSY.has(key)) return true; BUSY.add(key); return false; }
 function unbusy(key) { BUSY.delete(key); }
 let mode = 'create';
+let brush = { s: 'dirt', w: 2 };
+let stroke = null;
+let drawMask = [];
 let drag = null;   // { id, x0, y0, pos }
 let linkFrom = null, pickCell = null, pickId = null, editId = null;
 
@@ -158,7 +171,7 @@ function showGate(text, href) {
 
 async function refresh() {
   const r = await api('state');
-  if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [], config: r.data.config || [] };
+  if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [], config: r.data.config || [], draw: r.data.draw || [] };
   draw();
 }
 
@@ -186,13 +199,26 @@ function draw() {
     }
   }
 
-  S.links.forEach(l => {
-    const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
-    if (A && B) {
+  // 手绘道路
+  (S.draw || []).forEach(st => G.paintStroke(g, st));
+  if (stroke) G.paintStroke(g, stroke);
+
+  // LINK 只表示前置关系（无向）：虚线提示，不铺路
+  if (mode === 'link' || mode === 'draw') {
+    g.save();
+    g.globalAlpha = 0.55; g.strokeStyle = 'rgba(255,212,59,.75)'; g.lineWidth = Math.max(1, PX);
+    if (g.setLineDash) g.setLineDash([6 * PX, 5 * PX]);
+    S.links.forEach(l => {
+      const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
+      if (!A || !B) return;
       const pa = posOf(A), pb = posOf(B);
-      G.pave(g, G.chapterOf(Math.min(pa.x, pb.x)).road, pa, pb);
-    }
-  });
+      g.beginPath();
+      g.moveTo((pa.x + 0.5) * G.T * PX, (pa.y + 0.5) * G.T * PX);
+      g.lineTo((pb.x + 0.5) * G.T * PX, (pb.y + 0.5) * G.T * PX);
+      g.stroke();
+    });
+    g.restore();
+  }
 
   S.starts.forEach(p => {
     if (!placed().some(n => n.x === p.x && n.y === p.y)) G.plusMark(g, p.x*G.T, p.y*G.T);
@@ -413,24 +439,63 @@ function tile(e) {
   const r = cv.getBoundingClientRect();
   return { x: Math.floor((e.clientX - r.left) / (G.T*PX)), y: Math.floor((e.clientY - r.top) / (G.T*PX)) };
 }
-const steleAt = (x, y) => placed().find(n => n.x === x && n.y === y);
+const snapHalf = (v) => Math.round(v * 2) / 2;
+function tileF(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / (G.T*PX), y: (e.clientY - r.top) / (G.T*PX) };
+}
+const steleAt = (x, y) => {
+  const hit = placed().find(n => Math.abs(n.x - x) < 0.8 && Math.abs(n.y - y) < 0.8);
+  if (hit) return hit;
+  return placed().find(n => Math.floor(n.x) === Math.floor(x) && Math.floor(n.y) === Math.floor(y));
+};
 
 cv.addEventListener('mousedown', e => {
+  if (mode === 'draw') {
+    const q = tileF(e);
+    stroke = { p: [[q.x, q.y]], s: brush.s, w: brush.w };
+    draw();
+    return;
+  }
   if (mode !== 'drag') return;
-  const { x, y } = tile(e), hit = steleAt(x, y);
+  const q = tileF(e), x = snapHalf(q.x), y = snapHalf(q.y), hit = steleAt(x, y);
   if (!hit) return;
   drag = { id: hit.id, x0: hit.x, y0: hit.y, pos: { x: hit.x, y: hit.y } };
   cv.style.cursor = 'grabbing';
   draw();
 });
 window.addEventListener('mousemove', e => {
+  if (stroke) {
+    const q = tileF(e);
+    const last = stroke.p[stroke.p.length - 1];
+    if (Math.hypot(q.x - last[0], q.y - last[1]) > 0.25) {
+      stroke.p.push([q.x, q.y]);
+      draw();
+    }
+    return;
+  }
   if (!drag) return;
-  const { x, y } = tile(e);
+  const q = tileF(e);
+  const x = snapHalf(q.x), y = snapHalf(q.y);
   if (x < 0 || y < 0 || x >= G.COLS || y >= G.ROWS) return;
   drag.pos = { x, y };
   draw();
 });
 window.addEventListener('mouseup', async () => {
+  if (stroke) {
+    const st = stroke;
+    stroke = null;
+    if (st.p.length >= 2 && !BUSY.has('draw')) {
+      BUSY.add('draw');
+      try {
+        const r = await api('draw-add', 'POST', { strokes: [st] });
+        if (r.ok) { S.draw = r.strokes || S.draw.concat([st]); }
+        else toast(r.error || 'DRAW FAILED');
+      } finally { BUSY.delete('draw'); }
+    }
+    draw();
+    return;
+  }
   if (!drag) return;
   const d = drag;
   drag = null;
@@ -529,6 +594,24 @@ document.getElementById('mPost').onclick = () => { mode = 'post'; linkFrom = nul
 document.getElementById('mLink').onclick = () => { mode = 'link'; linkFrom = null; sync(); };
 document.getElementById('mDrag').onclick = () => { mode = 'drag'; linkFrom = null; sync(); draw(); };
 document.getElementById('mStarts').onclick = () => { mode = 'starts'; linkFrom = null; sync(); };
+document.getElementById('mDraw').onclick = () => { mode = 'draw'; linkFrom = null; sync(); draw(); };
+['Dirt','Stone','Plank'].forEach(k => {
+  document.getElementById('d' + k).onclick = () => { brush.s = k.toLowerCase(); sync(); draw(); };
+});
+document.getElementById('dWide').onclick = () => { brush.w = Math.min(6, Math.round((brush.w + 0.5) * 2) / 2); sync(); draw(); };
+document.getElementById('dNarrow').onclick = () => { brush.w = Math.max(1, Math.round((brush.w - 0.5) * 2) / 2); sync(); draw(); };
+document.getElementById('dUndo').onclick = async () => {
+  if (BUSY.has('undo')) return; BUSY.add('undo');
+  try { const r = await api('draw-undo', 'POST', { n: 1 }); if (r.ok) { S.draw = r.strokes || []; draw(); } }
+  finally { BUSY.delete('undo'); }
+};
+document.getElementById('dClear').onclick = async () => {
+  if (BUSY.has('clear')) return;
+  if (!confirm('CLEAR ALL DRAWN ROADS?')) return;
+  BUSY.add('clear');
+  try { const r = await api('draw-clear', 'POST', {}); if (r.ok) { S.draw = []; draw(); } }
+  finally { BUSY.delete('clear'); }
+};
 document.getElementById('mReload').onclick = () => refresh();
 function sync() {
   document.getElementById('mCreate').classList.toggle('on', mode === 'create');
@@ -536,11 +619,21 @@ function sync() {
   document.getElementById('mLink').classList.toggle('on', mode === 'link');
   document.getElementById('mDrag').classList.toggle('on', mode === 'drag');
   document.getElementById('mStarts').classList.toggle('on', mode === 'starts');
+  document.getElementById('mDraw').classList.toggle('on', mode === 'draw');
+  const db = document.getElementById('drawBar');
+  db.style.display = mode === 'draw' ? 'inline-flex' : 'none';
+  ['dDirt','dStone','dPlank'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('on', brush.s === ['dirt','stone','plank'][i]);
+  });
+  document.getElementById('dWide').textContent = 'W' + brush.w;
+  document.getElementById('dNarrow').textContent = 'W' + brush.w;
+  cv.style.cursor = mode === 'draw' ? 'crosshair' : (mode === 'drag' ? 'grab' : 'default');
   document.getElementById('hint').textContent =
     mode === 'drag' ? 'Drag a stele to move it · roads follow, saved on release'
     : mode === 'create' ? 'Click a stele to edit · CREATE opens the form'
     : mode === 'post' ? 'Click an empty tile to place an unplaced stele'
-    : mode === 'link' ? 'Click two steles: link, or unlink if joined (≤ 8)'
+    : mode === 'link' ? 'Click two steles: link (undirected prerequisite), or unlink if joined'
+    : mode === 'draw' ? 'Drag to paint a road · style ' + brush.s.toUpperCase() + ' · width ' + brush.w + ' · UNDO / CLEAR'
     : 'Click ground to add a start, click a start to remove';
   draw();
 }
