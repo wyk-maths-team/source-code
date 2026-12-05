@@ -147,7 +147,7 @@ window.GP = (function () {
   function paintStroke(g, st) {
     if (!st || !Array.isArray(st.p) || st.p.length < 2) return;
     const col = STROKE_COLORS[st.s] || STROKE_COLORS.dirt;
-    const w = Math.max(0.8, Math.min(8, Number(st.w) || 2));
+    const w = Math.max(0.25, Math.min(4, Number(st.w) || 0.5));
     const px = g.__px || 1;
     const pts = st.p.map(q => [q[0] * T * px, q[1] * T * px]);
     g.save();

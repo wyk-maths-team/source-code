@@ -21,7 +21,7 @@ const cleanStroke=(st)=>{
   const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
   if(p.length<2) return null;
   const style=['dirt','stone','plank'].includes(st.s)?st.s:'dirt';
-  const w=Math.max(2,Math.min(12,Math.round(Number(st.w)||5)));
+  const w=Math.max(0.25,Math.min(4,Math.round((Number(st.w)||0.5)*4)/4));
   return {p:p.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),s:style,w:w};
 };
 const okCoord=(v)=>Number.isFinite(v)&&v>=0&&Math.abs(v*2-Math.round(v*2))<1e-9;
