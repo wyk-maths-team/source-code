@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='997723a2';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='bbcc16ae';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -107,6 +107,8 @@ canvas{display:block;image-rendering:pixelated}
 </div></div>
 
 <div class="toast" id="toast"></div>
+<script src="/assets/map/terrain.js"></script>
+<script src="/assets/map/decor.js"></script>
 <script src="/assets/map/common.js"></script>
 <script>
 const G = window.GP, PX = 3;
@@ -160,11 +162,29 @@ async function refresh() {
   draw();
 }
 
+let terrainCv = null;
+function terrainLayer() {
+  if (!terrainCv) terrainCv = G.terrainCanvas(window.MAP_TERRAIN || [], window.MAP_PALETTE || [], 2);
+  return terrainCv;
+}
+
 function draw() {
   g.clearRect(0, 0, cv.width, cv.height);
-  G.CHAPTERS.forEach((ch, i) => G.ground(g, ch.theme, i * G.CHW * G.T, 0, G.CHW, G.ROWS));
+  g.drawImage(terrainLayer(), 0, 0, cv.width, cv.height);
   for (let x = 0; x <= G.COLS; x++) G.rect(g, x*G.T, 0, 1, G.ROWS*G.T, x % G.CHW === 0 ? 'rgba(255,212,59,.28)' : 'rgba(255,255,255,.05)');
   for (let y = 0; y <= G.ROWS; y++) G.rect(g, 0, y*G.T, G.COLS*G.T, 1, 'rgba(255,255,255,.05)');
+
+  // 装饰层（跳过已放置水晶球）
+  const occ = new Set(placed().map(n => n.x + ',' + n.y));
+  const drows = window.MAP_DECOR || [];
+  for (let ty = 0; ty < G.ROWS; ty++) {
+    const row = drows[ty] || '';
+    for (let tx = 0; tx < G.COLS; tx++) {
+      const sym = row.charAt(tx);
+      if (!sym || sym === '.' || occ.has(tx + ',' + ty)) continue;
+      G.deco(g, G.chapterOf(tx).theme, sym, tx*G.T, ty*G.T);
+    }
+  }
 
   S.links.forEach(l => {
     const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
