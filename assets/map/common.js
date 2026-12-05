@@ -140,9 +140,12 @@ window.GP = (function () {
 
   // 手绘路：按格子坐标画粗线（stroke = {p:[[x,y],...], s:'dirt'|'stone'|'plank', w:格数})
   const STROKE_COLORS = {
-    dirt:  { f:'#8a7452', d:'#5f4f37', l:'#a9926a' },
-    stone: { f:'#5a6274', d:'#3a4152', l:'#7d8798' },
-    plank: { f:'#6b543b', d:'#463629', l:'#8d7150' }
+    dirt:  { f:'#8a7452', d:'#5f4f37', l:'#a9926a' },   // 土路
+    stone: { f:'#5a6274', d:'#3a4152', l:'#7d8798' },   // 石板
+    plank: { f:'#6b543b', d:'#463629', l:'#8d7150' },   // 木板
+    brick: { f:'#9a5b45', d:'#6b3c2c', l:'#c07a5e' },   // 红砖
+    sand:  { f:'#c9b073', d:'#9a8352', l:'#e0c98f' },   // 细沙
+    ice:   { f:'#8fc7e8', d:'#5b93b8', l:'#cbe8f7' }    // 冰面
   };
   function paintStroke(g, st) {
     if (!st || !Array.isArray(st.p) || st.p.length < 2) return;
