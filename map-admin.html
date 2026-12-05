@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='3eb87cd3';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='1b2f7584';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -131,7 +131,7 @@ const BUSY = new Set();
 function busy(key) { if (BUSY.has(key)) return true; BUSY.add(key); return false; }
 function unbusy(key) { BUSY.delete(key); }
 let mode = 'create';
-let brush = { s: 'dirt', w: 2 };
+let brush = { s: 'dirt', w: 0.5 };
 let stroke = null;
 let drawMask = [];
 let drag = null;   // { id, x0, y0, pos }
@@ -598,8 +598,8 @@ document.getElementById('mDraw').onclick = () => { mode = 'draw'; linkFrom = nul
 ['Dirt','Stone','Plank'].forEach(k => {
   document.getElementById('d' + k).onclick = () => { brush.s = k.toLowerCase(); sync(); draw(); };
 });
-document.getElementById('dWide').onclick = () => { brush.w = Math.min(6, Math.round((brush.w + 0.5) * 2) / 2); sync(); draw(); };
-document.getElementById('dNarrow').onclick = () => { brush.w = Math.max(1, Math.round((brush.w - 0.5) * 2) / 2); sync(); draw(); };
+document.getElementById('dWide').onclick = () => { brush.w = Math.min(3, Math.round((brush.w + 0.25) * 4) / 4); sync(); draw(); };
+document.getElementById('dNarrow').onclick = () => { brush.w = Math.max(0.25, Math.round((brush.w - 0.25) * 4) / 4); sync(); draw(); };
 document.getElementById('dUndo').onclick = async () => {
   if (BUSY.has('undo')) return; BUSY.add('undo');
   try { const r = await api('draw-undo', 'POST', { n: 1 }); if (r.ok) { S.draw = r.strokes || []; draw(); } }
@@ -625,8 +625,8 @@ function sync() {
   ['dDirt','dStone','dPlank'].forEach((id, i) => {
     document.getElementById(id).classList.toggle('on', brush.s === ['dirt','stone','plank'][i]);
   });
-  document.getElementById('dWide').textContent = 'W' + brush.w;
-  document.getElementById('dNarrow').textContent = 'W' + brush.w;
+  document.getElementById('dWide').textContent = 'W+';
+  document.getElementById('dNarrow').textContent = 'W-';
   cv.style.cursor = mode === 'draw' ? 'crosshair' : (mode === 'drag' ? 'grab' : 'default');
   document.getElementById('hint').textContent =
     mode === 'drag' ? 'Drag a stele to move it · roads follow, saved on release'
