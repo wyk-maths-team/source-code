@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='bbcc16ae';</script><meta charset="utf-8">
+<script>window.__BUILD_V='3eb87cd3';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <title>GAME MAP</title>
@@ -199,7 +199,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 (function () {
 'use strict';
 var G = window.GP, PX = 3;
-var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null };
+var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [] };
 var current = null, currentProblem = null;
 var BUSY = new Set();
 function busy(k) { if (BUSY.has(k)) return true; BUSY.add(k); return false; }
@@ -234,12 +234,18 @@ function placed() { return S.steles.filter(function (s) { return s.x !== null &&
 function chapterOfX(x) { return Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1)); }
 function hasMark(n) { return (n.solved || 0) >= 1; }
 function predecessors(id) {
-  return S.links.filter(function (l) { return l.b === id; }).map(function (l) { return l.a; });
+  // LINK 是无向关系：任一端的相邻石碑
+  return S.links.map(function (l) {
+    if (l.a === id) return l.b;
+    if (l.b === id) return l.a;
+    return null;
+  }).filter(Boolean);
 }
 function isUnlocked(n) {
   var preds = predecessors(n.id);
   if (!preds.length) return true;
-  return preds.every(function (pid) {
+  // 无向关系 → 只要邻接石碑中有一座已通过即可
+  return preds.some(function (pid) {
     var q = S.steles.filter(function (s) { return s.id === pid; })[0];
     return q ? hasMark(q) : false;
   });
@@ -303,6 +309,7 @@ function refresh() {
       S = {
         steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
         config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null,
+        draw: r.data.draw || [],
         token: r.data.token || 0, rating: r.data.rating || 0
       };
     }
@@ -468,11 +475,8 @@ function draw() {
     }
   }
 
-  S.links.forEach(function (l) {
-    var A = placed().filter(function (n) { return n.id === l.a; })[0];
-    var B = placed().filter(function (n) { return n.id === l.b; })[0];
-    if (A && B) G.pave(g, G.chapterOf(Math.min(A.x, B.x)).road, A, B);
-  });
+  // ③ 手绘道路（DRAW，来自数据库）
+  (S.draw || []).forEach(function (st) { G.paintStroke(g, st); });
   drawHallPortal();
 
   S.starts.forEach(function (p) {
