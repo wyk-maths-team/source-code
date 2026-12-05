@@ -410,6 +410,31 @@ window.GP = (function () {
     }
   }
 
+  function deco(g, th, sym, x, y) {
+    switch (sym) {
+      case 'T': tree(g, th, x, y, 0); break;
+      case 't': tree(g, th, x, y, 1); break;
+      case 'Y': tree(g, th, x, y, 2); break;
+      case 'R': rock(g, th, x, y); break;
+      case 'f': flower(g, th, x, y, 0); break;
+      case 'F': flower(g, th, x, y, 1); break;
+      case 'm': mushroom(g, th, x, y); break;
+      case 'H': fence(g, th, x, y); break;
+      case 'L': lantern(g, th, x, y); break;
+      case 'S': stump(g, th, x, y); break;
+      case 'C': crystal(g, th, x, y); break;
+      case 'W': reed(g, th, x, y); break;
+      case 'B': bush(g, th, x, y); break;
+      case 'D': deadTree(g, th, x, y); break;
+      case 'P': sign(g, th, x, y); break;
+      case 'A': campfire(g, th, x, y); break;
+      case 'K': skull(g, th, x, y); break;
+      case 'G': pumpkin(g, th, x, y); break;
+      case 'E': haystack(g, th, x, y); break;
+      default: break;
+    }
+  }
+
   function prop(g, th, x, y, r) {
     switch (r) {
       case 7:  tree(g, th, x, y, 0); break;
@@ -460,7 +485,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, starsOf, prop, river, cracks, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, CHAPTERS, THEMES, P, KEY,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };
