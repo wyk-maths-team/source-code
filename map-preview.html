@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="zh"><head>
+<script>window.__BUILD_V='997723a2';</script><meta charset="utf-8">
+<title>MAP LAYER PREVIEW</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#070b12;color:#cfe0ff;font:12px Consolas,monospace;overflow:hidden}
+#bar{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#0f172a;border-bottom:2px solid #1e293b;font-size:11px;letter-spacing:.08em}
+#bar b{color:#ffd45e;font-weight:400}
+button{background:#16203a;border:2px solid #33445f;color:#cfe0ff;padding:3px 9px;font:11px Consolas,monospace;cursor:pointer}
+button.on{border-color:#ffd45e;color:#ffd45e}
+#scroll{height:calc(100% - 40px);overflow:auto;scrollbar-width:none}
+#scroll::-webkit-scrollbar{height:0;width:0}
+canvas{display:block;image-rendering:pixelated}
+</style></head>
+<body>
+<div id="bar">
+  <span>MAP LAYER PREVIEW</span>
+  <button id="bG" class="on">GRID</button>
+  <button id="bT" class="on">TERRAIN</button>
+  <button id="bD" class="on">DECOR</button>
+  <span style="margin-left:auto">CELL <b id="cell">-</b> · TX/TY <b id="tile">-</b> · TERRAIN <b id="tch">-</b> · DECOR <b id="dch">-</b></span>
+</div>
+<div id="scroll"><canvas id="cv"></canvas></div>
+<script src="/assets/map/terrain.js"></script>
+<script src="/assets/map/decor.js"></script>
+<script src="/assets/map/common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var G = window.GP;
+  var cv = document.getElementById('cv');
+  var c = cv.getContext('2d');
+  var VW = 126 * 16, VH = 16 * 16;      // 2016 × 256 虚拟像素
+  var showGrid = true, showTerrain = true, showDecor = true;
+  var terrainCv = null;
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+  function buildTerrain() {
+    var rows = window.MAP_TERRAIN || [], pal = window.MAP_PALETTE || [];
+    var t = document.createElement('canvas');
+    t.width = VW; t.height = VH;
+    var tc = t.getContext('2d');
+    var img = tc.createImageData(VW, VH), data = img.data;
+    for (var r = 0; r < rows.length; r++) {
+      var line = rows[r];
+      for (var q = 0; q < line.length; q++) {
+        var idx = B64.indexOf(line.charAt(q)); if (idx < 0) continue;
+        var hex = pal[idx]; if (!hex) continue;
+        var R = parseInt(hex.slice(1,3),16), Gc = parseInt(hex.slice(3,5),16), B = parseInt(hex.slice(5,7),16);
+        for (var dy = 0; dy < 2; dy++) for (var dx = 0; dx < 2; dx++) {
+          var X = q*2+dx, Y = r*2+dy; if (X >= VW || Y >= VH) continue;
+          var o = (Y * VW + X) * 4;
+          data[o]=R; data[o+1]=Gc; data[o+2]=B; data[o+3]=255;
+        }
+      }
+    }
+    tc.putImageData(img, 0, 0);
+    terrainCv = t;
+  }
+
+  function fit() {
+    var h = document.getElementById('scroll').clientHeight - 4;
+    var px = Math.max(1, Math.floor(h / VH));
+    cv.width = VW * px; cv.height = VH * px;
+    cv.style.width = cv.width + 'px'; cv.style.height = cv.height + 'px';
+    PX = px;
+    render();
+  }
+
+  var PX = 1;
+  function render() {
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, cv.width, cv.height);
+    if (showTerrain) {
+      if (!terrainCv) buildTerrain();
+      c.drawImage(terrainCv, 0, 0, cv.width, cv.height);
+    } else {
+      c.fillStyle = '#0b1220'; c.fillRect(0, 0, cv.width, cv.height);
+    }
+    if (showDecor && window.MAP_DECOR) {
+      var g = G.makeCtx(cv, PX);
+      for (var ty = 0; ty < 16; ty++) {
+        var row = window.MAP_DECOR[ty] || '';
+        for (var tx = 0; tx < 126; tx++) {
+          var sym = row.charAt(tx);
+          if (!sym || sym === '.') continue;
+          G.deco(g, G.chapterOf(tx).theme, sym, tx * 16, ty * 16);
+        }
+      }
+    }
+    if (showGrid) {
+      c.globalAlpha = 0.25; c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+      for (var x = 0; x <= 126; x++) { var px2 = x * 16 * PX + 0.5; c.beginPath(); c.moveTo(px2, 0); c.lineTo(px2, cv.height); c.stroke(); }
+      for (var y = 0; y <= 16; y++) { var py = y * 16 * PX + 0.5; c.beginPath(); c.moveTo(0, py); c.lineTo(cv.width, py); c.stroke(); }
+      c.globalAlpha = 1;
+    }
+  }
+
+  document.getElementById('bG').onclick = function () { showGrid = !showGrid; this.classList.toggle('on', showGrid); render(); };
+  document.getElementById('bT').onclick = function () { showTerrain = !showTerrain; this.classList.toggle('on', showTerrain); render(); };
+  document.getElementById('bD').onclick = function () { showDecor = !showDecor; this.classList.toggle('on', showDecor); render(); };
+
+  cv.addEventListener('mousemove', function (e) {
+    var r = cv.getBoundingClientRect();
+    var vx = (e.clientX - r.left) / (r.width / VW), vy = (e.clientY - r.top) / (r.height / VH);
+    var cx = Math.floor(vx / 2), cy = Math.floor(vy / 2);
+    var tx = Math.floor(vx / 16), ty = Math.floor(vy / 16);
+    var tRows = window.MAP_TERRAIN || [], dRows = window.MAP_DECOR || [];
+    var tch = (tRows[cy] || '').charAt(cx) || '-';
+    var dch = (dRows[ty] || '').charAt(tx) || '-';
+    document.getElementById('cell').textContent = cx + ',' + cy;
+    document.getElementById('tile').textContent = tx + ',' + ty;
+    document.getElementById('tch').textContent = tch;
+    document.getElementById('dch').textContent = dch;
+  });
+
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body></html>
