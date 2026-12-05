@@ -73,6 +73,35 @@ window.GP = (function () {
   const makeCtx = (cv, px) => { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.__px = px; return g; };
   const rect = (g,x,y,w,h,c) => { const px = g.__px; g.fillStyle = c; g.fillRect(Math.round(x*px), Math.round(y*px), w*px, h*px); };
 
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function terrainCanvas(rows, palette, cell) {
+    const cols = rows[0] ? rows[0].length : 0;
+    const wPx = cols * cell, hPx = rows.length * cell;
+    const cv = document.createElement('canvas');
+    cv.width = wPx; cv.height = hPx;
+    const ct = cv.getContext('2d');
+    const img = ct.createImageData(wPx, hPx), data = img.data;
+    for (let r = 0; r < rows.length; r++) {
+      const line = rows[r];
+      for (let q = 0; q < line.length; q++) {
+        const idx = B64.indexOf(line.charAt(q));
+        if (idx < 0) continue;
+        const hex = palette[idx]; if (!hex) continue;
+        const R = parseInt(hex.slice(1,3),16), Gg = parseInt(hex.slice(3,5),16), Bb = parseInt(hex.slice(5,7),16);
+        for (let dy = 0; dy < cell; dy++) {
+          const Y = r*cell + dy; if (Y >= hPx) break;
+          for (let dx = 0; dx < cell; dx++) {
+            const X = q*cell + dx; if (X >= wPx) break;
+            const o = (Y*wPx + X)*4;
+            data[o]=R; data[o+1]=Gg; data[o+2]=Bb; data[o+3]=255;
+          }
+        }
+      }
+    }
+    ct.putImageData(img, 0, 0);
+    return cv;
+  }
+
   function ground(g, theme, x0, y0, cols, rows) {
     const th = THEMES[theme];
     for (let ty=0; ty<rows; ty++) for (let tx=0; tx<cols; tx++) {
@@ -485,7 +514,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, terrainCanvas, CHAPTERS, THEMES, P, KEY,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };
