@@ -137,6 +137,22 @@ let mode = 'create';
 let brush = { s: 'dirt', w: 0.5 };
 let stroke = null;
 let drawMask = [];
+const drawQueue = [];
+let drawFlushing = false;
+async function flushDrawQueue() {
+  if (drawFlushing) return;
+  drawFlushing = true;
+  try {
+    while (drawQueue.length) {
+      const st = drawQueue.shift();
+      const r = await api('draw-add', 'POST', { strokes: [st] });
+      const list = r.data && r.data.strokes;
+      if (r.ok && Array.isArray(list)) S.draw = list;
+      else if (!r.ok) toast((r.data && r.data.error) || 'DRAW FAILED');
+      draw();
+    }
+  } finally { drawFlushing = false; draw(); }
+}
 let drag = null;   // { id, x0, y0, pos }
 let linkFrom = null, pickCell = null, pickId = null, editId = null;
 
@@ -488,13 +504,11 @@ window.addEventListener('mouseup', async () => {
   if (stroke) {
     const st = stroke;
     stroke = null;
-    if (st.p.length >= 2 && !BUSY.has('draw')) {
-      BUSY.add('draw');
-      try {
-        const r = await api('draw-add', 'POST', { strokes: [st] });
-        if (r.ok && Array.isArray(r.strokes)) S.draw = r.strokes; else if (r.ok) S.draw = S.draw.concat([st]);
-        else toast(r.error || 'DRAW FAILED');
-      } finally { BUSY.delete('draw'); }
+    if (st.p.length >= 2) {
+      S.draw = (S.draw || []).concat([st]);   // 本地先显示
+      drawQueue.push(st);
+      draw();
+      flushDrawQueue();
     }
     draw();
     return;
@@ -521,7 +535,7 @@ window.addEventListener('mouseup', async () => {
 });
 
 cv.addEventListener('click', async e => {
-  if (mode === 'drag') return;
+  if (mode === 'drag' || mode === 'draw') return;   // 拖动/绘制不触发点击逻辑
   if (mode === 'starts') { onStartsClick(e); return; }
   if (busy('map')) return;
   try { await onMapClick(e); } finally { unbusy('map'); }
@@ -608,11 +622,13 @@ document.getElementById('dUndo').onclick = async () => {
   try {
     const last = (S.draw || [])[S.draw.length - 1];
     const r = await api('draw-undo', 'POST', last && last.id ? { id: last.id } : { n: 1 });
-    if (r.ok && Array.isArray(r.strokes)) { S.draw = r.strokes; }
+    const list = r.data && r.data.strokes;
+    if (r.ok && Array.isArray(list)) { S.draw = list; }
     else {
       // 出错时以服务端为准，避免误清空
-      const g = await api('draw', 'GET'); if (g.ok) S.draw = g.strokes || [];
-      toast('UNDO FAILED — RELOADED');
+      const g = await api('draw', 'GET');
+      if (g.ok) S.draw = (g.data && g.data.strokes) || [];
+      toast('UNDO FAILED — RELOADED FROM SERVER');
     }
     draw();
   } finally { BUSY.delete('undo'); }
@@ -621,7 +637,7 @@ document.getElementById('dClear').onclick = async () => {
   if (BUSY.has('clear')) return;
   if (!confirm('CLEAR ALL DRAWN ROADS?')) return;
   BUSY.add('clear');
-  try { const r = await api('draw-clear', 'POST', {}); if (r.ok) { S.draw = []; draw(); } }
+  try { const r = await api('draw-clear', 'POST', {}); if (r.ok) { S.draw = (r.data && r.data.strokes) || []; draw(); } }
   finally { BUSY.delete('clear'); }
 };
 document.getElementById('mReload').onclick = () => refresh();
