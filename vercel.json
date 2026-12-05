@@ -335,6 +335,10 @@
       "destination": "/map.html"
     },
     {
+      "source": "/map-preview",
+      "destination": "/map-preview.html"
+    },
+    {
       "source": "/map-admin",
       "destination": "/map-admin.html"
     },
