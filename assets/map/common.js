@@ -242,28 +242,47 @@ window.GP = (function () {
     return Math.min(2, Math.ceil(3 * s / t));
   }
 
+  const mixHex = (a, b, t) => {
+    const pa = [parseInt(a.slice(1,3),16), parseInt(a.slice(3,5),16), parseInt(a.slice(5,7),16)];
+    const pb = [parseInt(b.slice(1,3),16), parseInt(b.slice(3,5),16), parseInt(b.slice(5,7),16)];
+    const m = pa.map((v,i) => Math.round(v + (pb[i]-v)*t));
+    return 'rgb(' + m[0] + ',' + m[1] + ',' + m[2] + ')';
+  };
+
+  function lockGlyph(g, x, y, alpha) {
+    if (alpha <= 0.02) return;
+    const body = 'rgba(226,232,242,' + alpha.toFixed(2) + ')';
+    const dark = 'rgba(18,24,34,' + alpha.toFixed(2) + ')';
+    rect(g, x, y, 5, 4, body);
+    rect(g, x + 1, y - 2, 3, 2, body);
+    rect(g, x + 2, y - 1, 1, 1, dark);
+    rect(g, x + 2, y + 1, 1, 2, dark);
+  }
+
   function stele(g, n) {
     // 16x16：环形基座 + 宝珠，头顶三颗星表示进度
     const x = n.x * T, y = n.y * T;
     const mk = starsOf(n.solved || 0, (n.problems || []).length);
-    const locked = !!n.locked;
+    const un = Math.max(0, Math.min(1, n.unlock || 0));
+    const locked = !!n.locked && un <= 0.001;
     const perfect = mk === 3 && !locked;
+    const tint = (lk, ul) => (un > 0 && n.locked ? mixHex(lk, ul, un) : (locked ? lk : ul));
 
-    rect(g, x+2, y+15, 12, 1, locked ? '#5c4a10' : '#6f6047');
-    rect(g, x+1, y+14, 14, 1, locked ? '#8a6f18' : '#b9a37a');
-    rect(g, x+2, y+13, 12, 1, locked ? '#c9a227' : '#d8c9a6');
-    rect(g, x+4, y+12, 8, 1, locked ? '#e0bb3c' : '#efe2c8');
+    rect(g, x+2, y+15, 12, 1, tint('#5c4a10', '#6f6047'));
+    rect(g, x+1, y+14, 14, 1, tint('#8a6f18', '#b9a37a'));
+    rect(g, x+2, y+13, 12, 1, tint('#c9a227', '#d8c9a6'));
+    rect(g, x+4, y+12, 8, 1, tint('#e0bb3c', '#efe2c8'));
     rect(g, x+4, y+11, 8, 1, 'rgba(0,0,0,.25)');
 
     // 水晶球配色：上亮下深 + 边缘反光
-    const g1   = locked ? '#5a6474' : '#c7e4ff';   // 顶部亮面
-    const g2   = locked ? '#3a4354' : '#5fa4ef';   // 上半球
-    const g3   = locked ? '#262d3a' : '#1d4b8c';   // 下半球
-    const g4   = locked ? '#171c25' : '#12305c';   // 底部
-    const rim  = locked ? '#0d1016' : '#08142a';
-    const hi   = locked ? '#aab4c6' : '#ffffff';
-    const spk  = locked ? '#e6ecf5' : '#ffffff';
-    const glint= locked ? '#6f7c92' : '#9ed0ff';   // 底部反光
+    const g1   = tint('#5a6474', '#c7e4ff');   // 顶部亮面
+    const g2   = tint('#3a4354', '#5fa4ef');   // 上半球
+    const g3   = tint('#262d3a', '#1d4b8c');   // 下半球
+    const g4   = tint('#171c25', '#12305c');   // 底部
+    const rim  = tint('#0d1016', '#08142a');
+    const hi   = tint('#aab4c6', '#ffffff');
+    const spk  = tint('#e6ecf5', '#ffffff');
+    const glint= tint('#6f7c92', '#9ed0ff');   // 底部反光
     const cx = x + 8, cy = y + 6;
 
     for (let dy = -5; dy <= 5; dy++) {
@@ -292,6 +311,8 @@ window.GP = (function () {
       glyph(g, lbl, lx0 + 1, ly0 + 1, 'rgba(4,10,20,.55)');          // 暗描边
       glyph(g, lbl, lx0, ly0, locked ? '#cfd8e6' : '#ffffff');        // 白字
     }
+
+    if (n.locked && un < 0.6) lockGlyph(g, cx + 5, cy - 3, 1 - un / 0.6);
 
     if (perfect) {
       rect(g, x+1, y+14, 14, 1, '#ffd45e');

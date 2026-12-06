@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='548d2deb';</script><meta charset="utf-8">
+<script>window.__BUILD_V='0a3a43ff';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <script>
@@ -601,9 +601,107 @@ function draw() {
     if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
   });
   placed().forEach(function (n) {
-    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0, locked: !isUnlocked(n) });
+    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0, locked: !isUnlocked(n), unlock: n.unlock || 0 });
   });
+  drawUnlockFx();
   startWeather();
+}
+
+// ═════════ 解锁演出：蓝色射线 6s + 锁碎裂 + 渐变成蓝 ═════════
+var unlockFx = [], unlockRaf = 0, unlockLastFrame = 0;
+
+function unlockIdSet() {
+  return placed().filter(function (n) { return isUnlocked(n); }).map(function (n) { return n.id; });
+}
+
+function triggerUnlockFx(source, beforeIds) {
+  var after = unlockIdSet();
+  after.forEach(function (id) {
+    if (beforeIds.indexOf(id) >= 0) return;
+    var t = placed().filter(function (n) { return n.id === id; })[0];
+    if (!t) return;
+    var shards = [];
+    for (var i = 0; i < 6; i++) {
+      shards.push({ a: (Math.PI * 2 * i) / 6 + Math.random() * 0.5, s: 10 + Math.random() * 16, sz: 1 + Math.floor(Math.random() * 2) });
+    }
+    unlockFx.push({
+      toId: id,
+      from: { x: source.x, y: source.y },
+      to: { x: t.x, y: t.y },
+      t0: performance.now(),
+      dur: 6000,
+      shards: shards,
+    });
+  });
+  if (unlockFx.length) startUnlockLoop();
+}
+
+function startUnlockLoop() {
+  if (unlockRaf) return;
+  function tick() {
+    if (!unlockFx.length) { unlockRaf = 0; draw(); hotspots(); return; }
+    var now = performance.now();
+    if (now - unlockLastFrame >= 33) { unlockLastFrame = now; draw(); }
+    unlockRaf = requestAnimationFrame(tick);
+  }
+  unlockRaf = requestAnimationFrame(tick);
+}
+
+function drawUnlockFx() {
+  if (!unlockFx.length) return;
+  var now = performance.now();
+  for (var i = unlockFx.length - 1; i >= 0; i--) {
+    var fx = unlockFx[i];
+    var p = (now - fx.t0) / fx.dur;
+    var target = placed().filter(function (q) { return q.id === fx.toId; })[0];
+    if (p >= 1) {
+      if (target) target.unlock = 0;
+      unlockFx.splice(i, 1);
+      continue;
+    }
+    if (target) target.unlock = Math.min(1, Math.pow(p, 0.65));
+
+    var ax = fx.from.x * G.T + 8, ay = fx.from.y * G.T + 8;
+    var bx = fx.to.x * G.T + 8, by = fx.to.y * G.T + 8;
+    var fade = p < 0.82 ? 1 : Math.max(0, 1 - (p - 0.82) / 0.18);
+
+    // 射线主体（像素方块步进，带轻微抖动）
+    var dist = Math.hypot(bx - ax, by - ay);
+    var steps = Math.max(24, Math.min(220, Math.round(dist / 2.5)));
+    for (var k = 0; k <= steps; k++) {
+      var q = k / steps;
+      var wob = Math.sin(q * 22 + now / 130) * 1.2;
+      var px2 = ax + (bx - ax) * q + wob;
+      var py2 = ay + (by - ay) * q + Math.cos(q * 18 + now / 160) * 1.2;
+      var core = q > 0.12 && q < 0.92;
+      G.rect(g, px2 - 1, py2 - 1, 2, 2, 'rgba(120,200,255,' + (0.55 * fade) + ')');
+      if (core) G.rect(g, px2, py2, 1, 1, 'rgba(235,250,255,' + (0.9 * fade) + ')');
+    }
+    // 流动亮点
+    for (var m = 0; m < 3; m++) {
+      var t2 = ((now / 900) + m / 3) % 1;
+      var lx = ax + (bx - ax) * t2, ly = ay + (by - ay) * t2;
+      G.rect(g, lx - 1, ly - 1, 3, 3, 'rgba(255,255,255,' + (0.9 * fade) + ')');
+      G.rect(g, lx - 3, ly - 3, 7, 7, 'rgba(120,200,255,' + (0.18 * fade) + ')');
+    }
+    // 目标端光晕
+    var pulse = 0.5 + 0.5 * Math.sin(now / 180);
+    G.rect(g, bx - 9, by - 9, 18, 18, 'rgba(120,200,255,' + (0.12 + 0.1 * pulse) * fade + ')');
+
+    // 锁碎片（前 1.6 秒）
+    var el = now - fx.t0;
+    if (el < 1600) {
+      var k2 = el / 1600;
+      var alpha = Math.max(0, 1 - k2);
+      fx.shards.forEach(function (s) {
+        var r = k2 * s.s * 2.2;
+        var sx = bx + Math.cos(s.a) * r;
+        var sy = by - 4 + Math.sin(s.a) * r + k2 * k2 * 18;
+        G.rect(g, sx, sy, s.sz + 1, s.sz + 1, 'rgba(226,232,242,' + alpha.toFixed(2) + ')');
+        G.rect(g, sx, sy, s.sz, s.sz, 'rgba(255,255,255,' + (alpha * 0.7).toFixed(2) + ')');
+      });
+    }
+  }
 }
 
 function ensurePlayable() {
@@ -1223,11 +1321,13 @@ function openStele(n) {
 var cardMode = 'text';
 
 function markSolved(stele, pid, answer) {
+  var beforeUnlock = unlockIdSet();
   if (!stele.cleared) stele.cleared = (stele.problems || []).slice(0, stele.solved || 0);
   if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
   stele.solved = stele.cleared.length;
   ballLoop.popPid = pid; ballLoop.popAt = performance.now();
   syncHud(); draw(); hotspots(); drawReward();
+  triggerUnlockFx(stele, beforeUnlock);
   shatterCard();
   toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
   api('solve', 'POST', { id: stele.id, problemId: pid, answer: answer }).then(function (adv) {
