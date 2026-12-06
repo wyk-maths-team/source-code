@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='7e2c3134';</script><meta charset="utf-8">
+<script>window.__BUILD_V='c66b1e71';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <script>
@@ -266,10 +266,21 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 (function () {
 'use strict';
 var G = window.GP, PX = 3;
-var MAP_KEY = (function () {
+function currentMapKey() {
+  var q = '';
+  try { q = (new URLSearchParams(location.search).get('map') || '').toUpperCase(); } catch (e) {}
+  if (q === 'MO') return 'MO';
   var v = String(location.hash || '').replace(/^#/, '').toUpperCase();
   return v === 'MO' ? 'MO' : 'HA';
-})();
+}
+var MAP_KEY = currentMapKey();
+window.addEventListener('hashchange', function () {
+  var v = String(location.hash || '').replace(/^#/, '').toUpperCase();
+  if (v && v !== 'HA' && v !== 'MO') { location.replace('/hall'); return; }
+  var k = currentMapKey();
+  if (k === MAP_KEY) return;
+  location.replace('/map?map=' + k + '#' + k);
+});
 var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [] };
 var current = null, currentProblem = null;
 var BUSY = new Set();
@@ -679,7 +690,7 @@ function drawReward() {
     var label = document.createElement('small');
     label.textContent = claimed ? 'OPENED' : (ready ? (rewards[idx] ? '+' + fmtTokens(rewards[idx]) : 'OPEN') : '★ ' + need);
     el.appendChild(cnv); el.appendChild(label);
-    if (ready) el.onclick = function () { claimChest(ch, idx); };
+    if (ready) el.onclick = function () { claimChest(ch, idx, el); };
     track.appendChild(el);
   });
 }
@@ -704,14 +715,112 @@ function drawChest(cnv, opened, ready) {
   p(1, 4, 1, 6, '#241a12'); p(14, 4, 1, 6, '#241a12');
 }
 
-function claimChest(ch, idx) {
+
+// ═════════ 宝箱开箱特效：原石飞向顶部 token ═════════
+var gemImg = new Image(); gemImg.src = '/assets/img/ys.png';
+var gemFx = null, gemCtx = null, gemParticles = [], gemRaf = 0;
+
+function ensureGemCanvas() {
+  if (gemFx) return;
+  gemFx = document.createElement('canvas');
+  gemFx.id = 'gemFx';
+  gemFx.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:25';
+  document.body.appendChild(gemFx);
+  gemCtx = gemFx.getContext('2d');
+  gemFx.width = Math.round(innerWidth * (window.devicePixelRatio || 1));
+  gemFx.height = Math.round(innerHeight * (window.devicePixelRatio || 1));
+  gemCtx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+}
+
+function gemLoop() {
+  if (!gemCtx) return;
+  var dpr = window.devicePixelRatio || 1;
+  gemCtx.clearRect(0, 0, gemFx.width / dpr, gemFx.height / dpr);
+  var now = performance.now();
+  var alive = [];
+  for (var i = 0; i < gemParticles.length; i++) {
+    var q = gemParticles[i];
+    var t = (now - q.t0) / q.dur;
+    if (t < 0) { alive.push(q); continue; }
+    if (t >= 1) continue;
+    var e = t * t * (3 - 2 * t);
+    var x = (1 - e) * (1 - e) * q.x0 + 2 * (1 - e) * e * q.cx + e * e * q.x1;
+    var y = (1 - e) * (1 - e) * q.y0 + 2 * (1 - e) * e * q.cy + e * e * q.y1;
+    var sz = q.size * (1 - e * 0.55);
+    gemCtx.save();
+    gemCtx.globalAlpha = t < 0.85 ? 1 : (1 - t) / 0.15;
+    gemCtx.translate(x, y);
+    gemCtx.rotate(q.spin * t);
+    if (gemImg.complete && gemImg.naturalWidth) {
+      gemCtx.drawImage(gemImg, -sz / 2, -sz / 2, sz, sz);
+    } else {
+      gemCtx.fillStyle = '#bfe6ff';
+      gemCtx.fillRect(-sz / 3, -sz / 3, sz * 2 / 3, sz * 2 / 3);
+    }
+    gemCtx.restore();
+    alive.push(q);
+  }
+  gemParticles = alive;
+  if (gemParticles.length) gemRaf = requestAnimationFrame(gemLoop);
+  else { gemRaf = 0; gemCtx.clearRect(0, 0, gemFx.width / dpr, gemFx.height / dpr); }
+}
+
+function gemBurst(amount, fromEl) {
+  ensureGemCanvas();
+  var target = document.getElementById('cTok');
+  if (!target || !fromEl) return;
+  var fr = fromEl.getBoundingClientRect();
+  var tr = target.getBoundingClientRect();
+  var sx = fr.left + fr.width / 2, sy = fr.top + fr.height / 2;
+  var tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2;
+  var count = Math.max(24, Math.min(110, Math.round(30 + Math.log10(Math.max(1, amount)) * 14)));
+  var now = performance.now();
+  for (var i = 0; i < count; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var rad = 10 + Math.random() * 52;
+    gemParticles.push({
+      x0: sx + Math.cos(ang) * rad,
+      y0: sy + Math.sin(ang) * rad * 0.7,
+      cx: (sx + tx) / 2 + (Math.random() - 0.5) * 240,
+      cy: Math.min(sy, ty) - 80 - Math.random() * 140,
+      x1: tx + (Math.random() - 0.5) * 16,
+      y1: ty + (Math.random() - 0.5) * 10,
+      size: 10 + Math.random() * 10,
+      spin: (Math.random() - 0.5) * 8,
+      t0: now + Math.random() * 320,
+      dur: 620 + Math.random() * 520,
+    });
+  }
+  if (!gemRaf) gemRaf = requestAnimationFrame(gemLoop);
+}
+
+function animateToken(from, to, ms) {
+  var el = document.getElementById('cTok');
+  if (!el) return;
+  var t0 = performance.now();
+  (function step() {
+    var k = Math.min(1, (performance.now() - t0) / ms);
+    var e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmtTokens(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step);
+  })();
+}
+
+function claimChest(ch, idx, chestEl) {
   if (busy('claim:' + ch + ':' + idx)) return;
   api('claim', 'POST', { chapter: ch, index: idx }).then(function (r) {
     unbusy('claim:' + ch + ':' + idx);
     if (!r.ok) { toast(r.data.error || 'CANNOT OPEN'); return; }
-    S.claims.push({ chapter: ch, index: idx, user: (S.user && S.user.username) || '', reward: r.data.reward || 0 });
+    var reward = r.data.reward || 0;
+    S.claims.push({ chapter: ch, index: idx, user: (S.user && S.user.username) || '', reward: reward });
+    var before = S.token || 0;
+    if (reward > 0) {
+      S.token = before + reward;
+      gemBurst(reward, chestEl || document.getElementById('rTrack'));
+      animateToken(before, S.token, 900);
+    }
     drawReward();
-    toast(r.data.reward > 0 ? 'CHEST OPENED · +' + r.data.reward + ' TOKEN' : 'CHEST OPENED');
+    toast(reward > 0 ? 'CHEST OPENED · +' + fmtTokens(reward) + ' TOKEN' : 'CHEST OPENED');
   });
 }
 

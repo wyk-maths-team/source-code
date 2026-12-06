@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='7e2c3134';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='c66b1e71';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -121,13 +121,19 @@ canvas{display:block;image-rendering:pixelated}
 
 <div class="toast" id="toast"></div>
 <script src="/assets/map/terrain.js"></script>
+<script src="/assets/map/terrain-mo.js"></script>
 <script src="/assets/map/decor.js"></script>
+<script src="/assets/map/decor-mo.js"></script>
 <script src="/assets/map/common.js"></script>
 <script>
 const G = window.GP, PX = 3;
+const MAP_KEY = (function () {
+  const v = String(location.hash || '').replace(/^#/, '').toUpperCase();
+  return v === 'MO' ? 'MO' : 'HA';
+})();
 const cv = document.getElementById('map');
 cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
-const g = G.makeCtx(cv, PX);
+let g = G.makeCtx(cv, PX);
 
 let S = { steles: [], starts: [], links: [] };
 const BUSY = new Set();
@@ -162,7 +168,7 @@ const placed = () => S.steles.filter(s => s.x !== null && s.x !== undefined);
 function token() { try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; } }
 async function api(action, method, body) {
   const t = token();
-  const r = await fetch('/api/game-db?action=' + action, {
+  const r = await fetch('/api/game-db?action=' + action + '&map=' + MAP_KEY, {
     method: method || 'GET',
     headers: Object.assign({}, body ? { 'Content-Type': 'application/json' } : {}, t ? { Authorization: 'Bearer ' + t } : {}),
     body: body ? JSON.stringify(body) : undefined,
@@ -190,13 +196,23 @@ function showGate(text, href) {
 
 async function refresh() {
   const r = await api('state');
+  if (r.ok && r.data && Array.isArray(r.data.chapters) && r.data.chapters.length && G.setChapters) {
+    G.setChapters(r.data.chapters);
+    terrainCv = null;
+    cv.width = G.COLS * G.T * PX;
+    cv.height = G.ROWS * G.T * PX;
+    g = G.makeCtx(cv, PX);
+  }
   if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [], config: r.data.config || [], draw: r.data.draw || [] };
   draw();
 }
 
 let terrainCv = null;
 function terrainLayer() {
-  if (!terrainCv) terrainCv = G.terrainCanvas(window.MAP_TERRAIN || [], window.MAP_PALETTE || [], 2);
+  if (!terrainCv) {
+    const rows = MAP_KEY === 'MO' ? (window.MAP_TERRAIN_MO || []) : (window.MAP_TERRAIN || []);
+    terrainCv = G.terrainCanvas(rows, window.MAP_PALETTE || [], 2);
+  }
   return terrainCv;
 }
 
@@ -208,7 +224,7 @@ function draw() {
 
   // 装饰层（跳过已放置水晶球）
   const occ = new Set(placed().map(n => n.x + ',' + n.y));
-  const drows = window.MAP_DECOR || [];
+  const drows = MAP_KEY === 'MO' ? (window.MAP_DECOR_MO || []) : (window.MAP_DECOR || []);
   for (let ty = 0; ty < G.ROWS; ty++) {
     const row = drows[ty] || '';
     for (let tx = 0; tx < G.COLS; tx++) {
