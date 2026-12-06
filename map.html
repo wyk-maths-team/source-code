@@ -2,6 +2,16 @@
 <script>window.__BUILD_V='de05b689';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
+<script>
+(function () {
+  function route() {
+    var v = String(location.hash || '').replace(/^#/, '').toUpperCase();
+    if (v && v !== 'HA') location.replace('/hall');
+  }
+  route();
+  window.addEventListener('hashchange', route);
+})();
+</script>
 <title>GAME MAP</title>
 <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
 <style>
@@ -91,7 +101,7 @@ gap:14px;padding:0 14px;position:relative;z-index:2}
 .px{width:18px;height:18px;border:2px solid var(--line2);background:var(--panel2);color:var(--mist);
 display:grid;place-items:center;font-size:10px;cursor:pointer;margin-left:auto}
 .hp{width:640px}.help{padding:14px 16px;text-transform:none;font-size:13px;line-height:1.9}
-.dp{width:560px;display:block}
+.dp{width:min(520px, calc(100vw - 64px));max-height:78vh;display:block;overflow:auto}
 .dl{padding:14px;display:grid;place-items:center;background:#0a1410;border-right:2px solid var(--line)}
 .dr{padding:10px}
 .row{display:grid;grid-template-columns:30px 100px 1fr 18px;gap:10px;align-items:center;
@@ -111,6 +121,14 @@ box-shadow:inset 0 0 0 2px var(--panel2),0 0 0 2px #060a12,0 6px 0 #05080f}
 .card.pass .ch{border-bottom-color:#255c33;color:#9fe0b3}
 .card .cb{padding:30px 34px;text-transform:none;font-size:20px;line-height:2.05;overflow:auto;flex:1}
 .card .cf{display:flex;gap:14px;padding:18px 24px}
+.ctabs{display:flex;gap:8px;padding:10px 24px 0}
+.ctab{border:2px solid var(--line2);background:var(--panel2);color:var(--mist);padding:5px 12px;
+  font:10px Consolas,monospace;letter-spacing:.12em;cursor:pointer}
+.ctab.on{border-color:var(--gold);color:var(--gold)}
+.cprev{padding:0 24px 6px;font:13px Consolas,monospace;color:var(--gold);min-height:18px;letter-spacing:.04em}
+.cprev.bad{color:#ff9db0}
+.card textarea{flex:1;min-height:118px;resize:vertical;background:#0b1320;border:2px solid var(--line2);
+  color:var(--paper);font:15px/1.6 Consolas,monospace;padding:12px 14px;text-transform:none;letter-spacing:.02em}
 .card input{flex:1;background:#0b1320;border:2px solid var(--line2);color:var(--paper);
 font:20px Consolas,monospace;padding:16px 18px;text-transform:none;letter-spacing:.08em}
 .card.pass input{background:#0a1d12;border-color:#2f6b3c}
@@ -151,7 +169,8 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   .chest small{font-size:7px}
   .chest{min-width:26px;padding:2px 2px}
   .chest canvas{width:24px;height:21px}
-  .hp,.dp{width:calc(100vw - 20px);max-height:92vh;overflow:auto}
+  .hp,.dp{width:calc(100vw - 56px);max-height:76vh;overflow:auto}
+  #bigStele{max-height:52vh}
   #bigStele{width:100%;height:auto;max-width:460px;display:block;margin:0 auto;touch-action:manipulation}
   .dl{padding:8px}
   .dr{padding:8px}
@@ -161,6 +180,10 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   .card .cb{padding:16px;font-size:17px;line-height:1.9}
   .card .cf{gap:10px;padding:12px 14px}
   .card input{font-size:17px;padding:12px 14px;min-height:46px;min-width:0}
+  .ctabs{padding:8px 16px 0}
+  .cprev{padding:0 16px 4px;font-size:12px}
+  .card textarea{min-height:96px;font-size:15px;padding:10px 12px}
+  .card .cf{padding:12px 14px}
   .card .cf{flex-wrap:nowrap}
   .card .go{flex:0 0 auto;padding:0 14px;font-size:14px;letter-spacing:.06em}
   .go{min-height:46px;padding:0 16px}
@@ -218,7 +241,10 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 <div class="veil" id="cardVeil"><div class="card" id="cardEl">
   <div class="ch"><span id="cardTitle">PROBLEM</span><span class="px" id="cardX" style="border:none;background:none">✕</span></div>
   <div class="cb" id="cardBody"></div>
-  <div class="cf"><input id="cardInput" placeholder="ANSWER" autocomplete="off"><button class="go" id="cardGo">SUBMIT</button></div>
+  <div class="ctabs"><button class="ctab on" id="ctText">TEXT</button><button class="ctab" id="ctSteps">STEPS</button></div>
+  <div class="cf" id="cfText"><input id="cardInput" placeholder="ANSWER" autocomplete="off"><button class="go" id="cardGo">SUBMIT</button></div>
+  <div class="cprev" id="cardPreview"></div>
+  <div class="cf" id="cfSteps" style="display:none"><textarea id="cardSteps" rows="5" placeholder="STEP-BY-STEP WORKING (AI GRADED)"></textarea><button class="go" id="cardGoSteps">SUBMIT</button></div>
   <div class="msg" id="cardMsg"></div>
 </div></div>
 
@@ -1045,6 +1071,172 @@ function openStele(n) {
   }
 }
 
+// ═════════ 题卡：通用记账 + TEXT 预览 + STEPS 提交 ═════════
+var cardMode = 'text';
+
+function markSolved(stele, pid, answer) {
+  if (!stele.cleared) stele.cleared = (stele.problems || []).slice(0, stele.solved || 0);
+  if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
+  stele.solved = stele.cleared.length;
+  ballLoop.popPid = pid; ballLoop.popAt = performance.now();
+  syncHud(); draw(); hotspots(); drawReward();
+  shatterCard();
+  toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
+  api('solve', 'POST', { id: stele.id, problemId: pid, answer: answer }).then(function (adv) {
+    if (adv.data && adv.data.passed) {
+      if (adv.data.cleared) stele.cleared = adv.data.cleared;
+      stele.solved = adv.data.solved;
+      syncHud(); draw(); hotspots(); drawReward();
+    }
+  }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
+}
+
+// 安全的四则/函数表达式求值（不走 eval）
+function evalExpr(src) {
+  var s = String(src || '')
+    .replace(/\s+/g, '')
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+    .replace(/π/g, 'pi').replace(/√/g, 'sqrt');
+  if (!s) return null;
+  var i = 0;
+  function fail() { throw 0; }
+  function peek() { return s.charAt(i); }
+  var CONST = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
+  var FN = {
+    sqrt: Math.sqrt, abs: Math.abs, exp: Math.exp,
+    sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    asin: Math.asin, acos: Math.acos, atan: Math.atan,
+    ln: Math.log, log: Math.log10, log2: Math.log2,
+    floor: Math.floor, ceil: Math.ceil, round: Math.round
+  };
+  function num() {
+    var st = i;
+    while (i < s.length && /[0-9.]/.test(s.charAt(i))) i++;
+    if (st === i) fail();
+    return parseFloat(s.slice(st, i));
+  }
+  function ident() {
+    var st = i;
+    while (i < s.length && /[a-zA-Z]/.test(s.charAt(i))) i++;
+    return s.slice(st, i).toLowerCase();
+  }
+  function primary() {
+    var c = peek();
+    if (c === '(') { i++; var v = expr(); if (peek() !== ')') fail(); i++; return v; }
+    if (c === '-') { i++; return -primary(); }
+    if (c === '+') { i++; return primary(); }
+    if (/[0-9.]/.test(c)) return num();
+    var name = ident();
+    if (!name) fail();
+    if (Object.prototype.hasOwnProperty.call(CONST, name)) return CONST[name];
+    if (Object.prototype.hasOwnProperty.call(FN, name)) {
+      var arg;
+      if (peek() === '(') { i++; arg = expr(); if (peek() !== ')') fail(); i++; }
+      else arg = primary();
+      return FN[name](arg);
+    }
+    fail();
+  }
+  function power() {
+    var base = primary();
+    if (peek() === '^') { i++; return Math.pow(base, power()); }
+    return base;
+  }
+  function term() {
+    var v = power();
+    for (;;) {
+      var c = peek();
+      if (c === '*') { i++; v *= power(); }
+      else if (c === '/') { i++; v /= power(); }
+      else if (c === '%') { i++; v %= power(); }
+      else if (/[0-9.(a-zA-Z]/.test(c)) { v *= power(); }   // 隐式乘法：2pi、3(4)
+      else break;
+    }
+    return v;
+  }
+  function expr() {
+    var v = term();
+    for (;;) {
+      var c = peek();
+      if (c === '+') { i++; v += term(); }
+      else if (c === '-') { i++; v -= term(); }
+      else break;
+    }
+    return v;
+  }
+  try {
+    var out = expr();
+    if (i !== s.length) return null;
+    return isFinite(out) ? out : null;
+  } catch (e) { return null; }
+}
+
+function fmtNum(v) {
+  if (Number.isInteger(v)) return String(v);
+  if (Math.abs(v) >= 1e9 || (Math.abs(v) < 1e-6 && v !== 0)) return v.toExponential(6);
+  return String(Math.round(v * 1e9) / 1e9);
+}
+
+function updatePreview() {
+  var box = document.getElementById('cardPreview');
+  if (!box) return;
+  if (cardMode !== 'text') { box.textContent = ''; box.classList.remove('bad'); return; }
+  var raw = (document.getElementById('cardInput').value || '').trim();
+  if (!raw) { box.textContent = ''; box.classList.remove('bad'); return; }
+  var v = evalExpr(raw);
+  if (v === null) { box.textContent = '= (无法解析)'; box.classList.add('bad'); }
+  else { box.textContent = '≈ ' + fmtNum(v); box.classList.remove('bad'); }
+}
+
+function setCardMode(m) {
+  cardMode = m;
+  var isText = m === 'text';
+  document.getElementById('ctText').classList.toggle('on', isText);
+  document.getElementById('ctSteps').classList.toggle('on', !isText);
+  document.getElementById('cfText').style.display = isText ? 'flex' : 'none';
+  document.getElementById('cfSteps').style.display = isText ? 'none' : 'flex';
+  updatePreview();
+}
+
+function doSubmitSteps(btn) {
+  if (!currentProblem) return Promise.resolve();
+  if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
+  var steps = (document.getElementById('cardSteps').value || '').trim();
+  var msg = document.getElementById('cardMsg');
+  if (!steps) { toast('WRITE YOUR STEPS'); return Promise.resolve(); }
+  var stele = currentProblem.stele, pid = currentProblem.pid;
+  var t0 = Date.now();
+  msg.textContent = 'AI GRADING… 0s';
+  btn.disabled = true;
+  var tick = setInterval(function () {
+    msg.textContent = 'AI GRADING… ' + Math.round((Date.now() - t0) / 1000) + 's';
+  }, 1000);
+  return fetch('/api/steps-grade', {
+    method: 'POST',
+    headers: tokenHeader(),
+    body: JSON.stringify({ problemId: pid, steps: steps })
+  })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { s: r.status, d: d }; }); })
+    .then(function (res) {
+      clearInterval(tick);
+      var d = res.d || {};
+      if (!d.success || d.status === 'error') {
+        msg.textContent = d.message || 'GRADING FAILED';
+        return;
+      }
+      var sc = d.result && typeof d.result.score === 'number' ? d.result.score : null;
+      var cm = (d.result && d.result.comment) || '';
+      if (sc === 100) {
+        msg.textContent = 'AC · ' + (cm || 'SOLVED');
+        markSolved(stele, pid, steps);
+      } else {
+        msg.textContent = (sc === null ? '' : sc + '/100 · ') + (cm || 'NOT ENOUGH');
+      }
+    })
+    .catch(function () { clearInterval(tick); msg.textContent = 'GRADING FAILED · TRY AGAIN'; })
+    .then(function () { btn.disabled = false; });
+}
+
 function openCard(stele, pid, cleared) {
   currentProblem = { stele: stele, pid: pid, cleared: !!cleared };
   var card = document.getElementById('cardEl');
@@ -1056,6 +1248,11 @@ function openCard(stele, pid, cleared) {
   document.getElementById('cardInput').value = '';
   document.getElementById('cardInput').disabled = !!cleared;
   document.getElementById('cardGo').textContent = cleared ? 'CLEARED' : 'SUBMIT';
+  document.getElementById('cardSteps').value = '';
+  document.getElementById('cardSteps').disabled = !!cleared;
+  document.getElementById('cardGoSteps').textContent = cleared ? 'CLEARED' : 'SUBMIT';
+  document.getElementById('cardPreview').textContent = '';
+  setCardMode('text');
   document.getElementById('cardVeil').classList.add('on');
 
   api('problem&id=' + encodeURIComponent(pid)).then(function (r) {
@@ -1164,21 +1361,7 @@ function doSubmit(goBtn) {
         return null;
       }
       // 2) AC：立刻本地记账 + 碎裂，石碑同步放后台
-      if (!stele.cleared) stele.cleared = (stele.problems || []).slice(0, stele.solved || 0);
-      if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
-      stele.solved = stele.cleared.length;
-      ballLoop.popPid = pid; ballLoop.popAt = performance.now();
-      syncHud(); draw(); hotspots(); drawReward();
-      shatterCard();
-      toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
-
-      api('solve', 'POST', { id: sid, problemId: pid, answer: answer }).then(function (adv) {
-        if (adv.data && adv.data.passed) {
-          if (adv.data.cleared) stele.cleared = adv.data.cleared;
-          stele.solved = adv.data.solved;
-          syncHud(); draw(); hotspots(); drawReward();
-        }
-      }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
+      markSolved(stele, pid, answer);
       return null;
     })
     .catch(function () {
@@ -1364,6 +1547,14 @@ function bind() {
   document.getElementById('steleVeil').onclick = function (e) { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
   document.getElementById('cardX').onclick = function () { document.getElementById('cardVeil').classList.remove('on'); };
   document.getElementById('cardVeil').onclick = function (e) { if (e.target.id === 'cardVeil') e.currentTarget.classList.remove('on'); };
+  document.getElementById('ctText').onclick = function () { setCardMode('text'); };
+  document.getElementById('ctSteps').onclick = function () { setCardMode('steps'); };
+  document.getElementById('cardInput').addEventListener('input', updatePreview);
+  document.getElementById('cardGoSteps').onclick = function () {
+    if (busy('substeps')) return;
+    var b = this;
+    doSubmitSteps(b).then(function () { unbusy('substeps'); }, function () { unbusy('substeps'); });
+  };
   document.getElementById('cardGo').onclick = function () {
     if (busy('submit')) return;
     var btn = document.getElementById('cardGo');
