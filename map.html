@@ -608,13 +608,21 @@ function draw() {
 }
 
 // ═════════ 解锁演出：蓝色射线 6s + 锁碎裂 + 渐变成蓝 ═════════
-var unlockFx = [], unlockRaf = 0, unlockLastFrame = 0;
+var unlockFx = [], lazerFx = [], unlockRaf = 0, unlockLastFrame = 0;
 
 function unlockIdSet() {
   return placed().filter(function (n) { return isUnlocked(n); }).map(function (n) { return n.id; });
 }
 
+function closeAllVeils() {
+  ['steleVeil', 'cardVeil', 'helpVeil'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('on');
+  });
+}
+
 function triggerUnlockFx(source, beforeIds) {
+  closeAllVeils();
   var after = unlockIdSet();
   after.forEach(function (id) {
     if (beforeIds.indexOf(id) >= 0) return;
@@ -647,6 +655,73 @@ function startUnlockLoop() {
   unlockRaf = requestAnimationFrame(tick);
 }
 
+var lazerCv = null, lazerCtx = null, lazerRaf = 0;
+
+function startLazerLoop() {
+  if (lazerRaf) return;
+  function tick() {
+    paintLazer();
+    if (!lazerFx.length) { lazerRaf = 0; return; }
+    lazerRaf = requestAnimationFrame(tick);
+  }
+  lazerRaf = requestAnimationFrame(tick);
+}
+
+function ensureLazerCanvas() {
+  if (lazerCv) return;
+  lazerCv = document.createElement('canvas');
+  lazerCv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:24';
+  document.body.appendChild(lazerCv);
+  lazerCtx = lazerCv.getContext('2d');
+}
+
+function paintLazer() {
+  if (!lazerFx.length) {
+    if (lazerCtx) { var d = window.devicePixelRatio || 1; lazerCtx.clearRect(0, 0, lazerCv.width / d, lazerCv.height / d); }
+    return;
+  }
+  ensureLazerCanvas();
+  var dpr = window.devicePixelRatio || 1;
+  var W = window.innerWidth, H = window.innerHeight;
+  if (lazerCv.width !== Math.round(W * dpr) || lazerCv.height !== Math.round(H * dpr)) {
+    lazerCv.width = Math.round(W * dpr);
+    lazerCv.height = Math.round(H * dpr);
+  }
+  lazerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  lazerCtx.clearRect(0, 0, W, H);
+  var rect = cv.getBoundingClientRect();
+  var pxcss = rect.width / (G.COLS * G.T);
+  var now = performance.now();
+  for (var i = lazerFx.length - 1; i >= 0; i--) {
+    var L = lazerFx[i];
+    var p2 = (now - L.t0) / L.dur;
+    if (p2 >= 1) { lazerFx.splice(i, 1); continue; }
+    var sx = rect.left + (L.x * G.T + 8) * pxcss;
+    var sy = rect.top + (L.y * G.T + 8) * pxcss;
+    var unit = Math.max(1, pxcss);
+    var w = Math.max(3, 13 * (1 - p2 * 0.5)) * unit;
+    var a = (1 - p2) * (1 - p2);
+    var grad = lazerCtx.createLinearGradient(sx, sy, sx, -60);
+    grad.addColorStop(0, 'rgba(215,245,255,' + (0.95 * a) + ')');
+    grad.addColorStop(0.45, 'rgba(140,215,255,' + (0.55 * a) + ')');
+    grad.addColorStop(1, 'rgba(110,190,255,0)');
+    lazerCtx.fillStyle = grad;
+    lazerCtx.fillRect(sx - w / 2, -60, w, sy + 60);
+    lazerCtx.fillStyle = 'rgba(255,255,255,' + (0.9 * a) + ')';
+    lazerCtx.fillRect(sx - Math.max(1, w * 0.18), -60, Math.max(2, w * 0.36), sy + 60);
+    var flash = Math.max(0, 1 - p2 * 3.2);
+    if (flash > 0) {
+      var r = 22 * unit * (1 + p2 * 0.8);
+      var g2 = lazerCtx.createRadialGradient(sx, sy, 0, sx, sy, r);
+      g2.addColorStop(0, 'rgba(255,255,255,' + (0.75 * flash) + ')');
+      g2.addColorStop(0.5, 'rgba(160,225,255,' + (0.35 * flash) + ')');
+      g2.addColorStop(1, 'rgba(140,215,255,0)');
+      lazerCtx.fillStyle = g2;
+      lazerCtx.beginPath(); lazerCtx.arc(sx, sy, r, 0, 6.2832); lazerCtx.fill();
+    }
+  }
+}
+
 function drawUnlockFx() {
   if (!unlockFx.length) return;
   var now = performance.now();
@@ -657,6 +732,9 @@ function drawUnlockFx() {
     if (p >= 1) {
       if (target) target.unlock = 0;
       unlockFx.splice(i, 1);
+      // 完全解锁：向天发射水晶大小的激光
+      lazerFx.push({ x: fx.to.x, y: fx.to.y, t0: now, dur: 1400 });
+      startLazerLoop();
       continue;
     }
     if (target) target.unlock = Math.min(1, Math.pow(p, 0.65));
@@ -674,8 +752,9 @@ function drawUnlockFx() {
       var px2 = ax + (bx - ax) * q + wob;
       var py2 = ay + (by - ay) * q + Math.cos(q * 18 + now / 160) * 1.2;
       var core = q > 0.12 && q < 0.92;
-      G.rect(g, px2 - 1, py2 - 1, 2, 2, 'rgba(120,200,255,' + (0.55 * fade) + ')');
-      if (core) G.rect(g, px2, py2, 1, 1, 'rgba(235,250,255,' + (0.9 * fade) + ')');
+      G.rect(g, px2 - 2.5, py2 - 2.5, 5, 5, 'rgba(110,195,255,' + (0.22 * fade) + ')');
+      G.rect(g, px2 - 1.5, py2 - 1.5, 3.5, 3.5, 'rgba(140,212,255,' + (0.68 * fade) + ')');
+      if (core) G.rect(g, px2 - 1, py2 - 1, 2, 2, 'rgba(240,252,255,' + (0.95 * fade) + ')');
     }
     // 流动亮点
     for (var m = 0; m < 3; m++) {
