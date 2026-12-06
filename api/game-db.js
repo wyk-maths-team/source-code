@@ -300,7 +300,7 @@ async function handler(req,res){
     if(!needUser()) return;
     const chapter=Number(body.chapter),index=Number(body.index);
     if(!Number.isInteger(chapter)||!Number.isInteger(index)) return json(400,{ok:false,error:'BAD CHEST'});
-    const conf=await cfg.findOne({chapter,map:MAP});
+    const conf=await cfg.findOne(Object.assign({chapter},mapMatch(MAP)));
     // 兼容旧配置：没有 steps 时按等距 3 划痕一箱
     const steps=(conf&&Array.isArray(conf.steps)&&conf.steps.length)?conf.steps:[3,3,3,3,3,3];
     const thresholds=[]; let acc=0;
