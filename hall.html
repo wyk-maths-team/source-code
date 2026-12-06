@@ -51,16 +51,17 @@ body{display:grid;place-items:center}
 
   // 两座拱门传送门，坐在岛上
   var doors = [
-    { id: 'HA', x: 168, base: 232, w: 74, h: 104, a: '#8b6bff', b: '#d9ccff', href: '/map#HA', locked: false, hover: 0,
-      deep: '#120a2e', mid: '#3a1f7a', spark: '#efe9ff' },
-    { id: 'MO', x: 278, base: 232, w: 74, h: 104, a: '#2fd3b0', b: '#b8ffe9', href: '', locked: true, hover: 0,
-      deep: '#04140f', mid: '#0d3a2e', spark: '#d6fff2' }
+    { id: 'HA', x: 170, base: 232, w: 84, h: 116, a: '#8b6bff', b: '#d9ccff', href: '/map#HA', locked: false, hover: 0,
+      deep: '#120a2e', mid: '#3a1f7a', fill: '#5a3ad6', spark: '#efe9ff' },
+    { id: 'MO', x: 266, base: 232, w: 84, h: 116, a: '#2fd3b0', b: '#b8ffe9', href: '', locked: true, hover: 0,
+      deep: '#04140f', mid: '#0d3a2e', fill: '#0f6b53', spark: '#d6fff2' }
   ];
 
   function fit() {
-    var s = Math.max(1, Math.floor(Math.min(window.innerWidth / VW, window.innerHeight / VH)));
-    cv.style.width = (VW * s) + 'px';
-    cv.style.height = (VH * s) + 'px';
+    var s = Math.min(window.innerWidth / VW, window.innerHeight / VH);
+    s = Math.max(0.5, s);
+    cv.style.width = Math.round(VW * s) + 'px';
+    cv.style.height = Math.round(VH * s) + 'px';
   }
   fit(); window.addEventListener('resize', fit);
 
@@ -74,7 +75,7 @@ body{display:grid;place-items:center}
   }
 
   function island() {
-    var cx = VW / 2, top = 232, half = 190;
+    var cx = VW / 2, top = 232, half = 236;
     // 草皮
     for (var dx = -half; dx <= half; dx++) {
       var hh = Math.round(13 * Math.sqrt(Math.max(0, 1 - Math.pow(dx / (half + 2), 2))));
@@ -84,16 +85,16 @@ body{display:grid;place-items:center}
     px(cx - half + 6, top, (half - 6) * 2, 6, '#4a7a3c');
     // 泥土
     for (var i = 0; i < 26; i++) {
-      var w = Math.round((half - 4) - i * 6.6 - Math.abs(Math.sin(i * 1.6)) * 6);
+      var w = Math.round((half - 4) - i * 8.2 - Math.abs(Math.sin(i * 1.6)) * 6);
       if (w <= 0) break;
       px(cx - w, top + 6 + i, w * 2, 1, i < 9 ? '#6b4a2f' : i < 17 ? '#573a25' : '#432c1c');
     }
     // 底部石根
     for (var k = 0; k < 7; k++) px(cx - 46 + k * 14, top + 32, 7, 7 + (k % 3) * 5, '#3a2a1e');
     // 草
-    for (var g = 0; g < 34; g++) px(cx - 176 + g * 10.4, top - 8 - (g % 3) * 2, 1, 4, '#2f7a3c');
+    for (var g = 0; g < 42; g++) px(cx - 216 + g * 10.4, top - 8 - (g % 3) * 2, 1, 4, '#2f7a3c');
     // 岛下阴影
-    ctx.globalAlpha = .3; ctx.beginPath(); ctx.ellipse(cx, top + 52, 120, 6, 0, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = .3; ctx.beginPath(); ctx.ellipse(cx, top + 56, 150, 7, 0, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill(); ctx.globalAlpha = 1;
   }
 
   function doorPath(x, base, w, h) {
@@ -113,9 +114,9 @@ body{display:grid;place-items:center}
     ctx.fillStyle = d.locked ? '#39424f' : '#6f6879'; ctx.fill();
     doorPath(x - 3, base, w + 6, h + 3);
     ctx.fillStyle = d.locked ? '#4f5a6b' : '#a79db4'; ctx.fill();
-    // 门内
+    // 门内：先铺一层主题实色，再叠异象
     doorPath(x, base, w, h);
-    ctx.fillStyle = d.locked ? '#0d131b' : '#080518'; ctx.fill();
+    ctx.fillStyle = d.locked ? d.mid : d.fill; ctx.fill();
 
     // ── 门内异象 ──
     ctx.save();
@@ -124,8 +125,9 @@ body{display:grid;place-items:center}
     var dt = reduce ? 0 : t;
     var speed = d.locked ? 0 : (reduce ? 0 : 0.6 + d.hover * 3.4);
 
-    var bg = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * 1.5);
-    bg.addColorStop(0, d.mid); bg.addColorStop(.55, d.deep); bg.addColorStop(1, '#04030a');
+    var bg = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * 1.6);
+    if (d.locked) { bg.addColorStop(0, d.fill); bg.addColorStop(.55, d.mid); bg.addColorStop(1, d.deep); }
+    else { bg.addColorStop(0, d.a); bg.addColorStop(.45, d.fill); bg.addColorStop(.85, d.fill); bg.addColorStop(1, d.deep); }
     ctx.fillStyle = bg; ctx.fillRect(x, base - h, w, h);
 
     for (var n = 0; n < 3; n++) {
