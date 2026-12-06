@@ -1,12 +1,12 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='de05b689';</script><meta charset="utf-8">
+<script>window.__BUILD_V='7e2c3134';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <script>
 (function () {
   function route() {
     var v = String(location.hash || '').replace(/^#/, '').toUpperCase();
-    if (v && v !== 'HA') location.replace('/hall');
+    if (v && v !== 'HA' && v !== 'MO') location.replace('/hall');
   }
   route();
   window.addEventListener('hashchange', route);
@@ -256,7 +256,9 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 <div class="toast" id="toast"></div>
 
 <script src="/assets/map/terrain.js"></script>
+<script src="/assets/map/terrain-mo.js"></script>
 <script src="/assets/map/decor.js"></script>
+<script src="/assets/map/decor-mo.js"></script>
 <script src="/assets/map/common.js"></script>
 <script src="/assets/vendor/katex/katex.min.js"></script>
 <script src="/assets/vendor/katex/auto-render.min.js"></script>
@@ -264,6 +266,10 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 (function () {
 'use strict';
 var G = window.GP, PX = 3;
+var MAP_KEY = (function () {
+  var v = String(location.hash || '').replace(/^#/, '').toUpperCase();
+  return v === 'MO' ? 'MO' : 'HA';
+})();
 var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [] };
 var current = null, currentProblem = null;
 var BUSY = new Set();
@@ -302,14 +308,11 @@ function focusCurrent() {
   var list = placed();
   if (!list.length) return;
   focusDone = true;
-  var target = null;
-  for (var i = 0; i < list.length; i++) {
-    var n = list[i], total = (n.problems || []).length;
-    if (!total) continue;
-    if ((n.solved || 0) >= total) continue;
-    if (!isUnlocked(n)) continue;
-    target = n; break;
-  }
+  var pool = list.filter(function (n) {
+    var total = (n.problems || []).length;
+    return total && (n.solved || 0) < total && isUnlocked(n);
+  }).sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+  var target = pool[0] || null;
   if (!target) target = list[0];
   var x = target.x * G.T * PXCSS;
   sc.scrollLeft = Math.max(0, x - sc.clientWidth * 0.35);
@@ -318,7 +321,7 @@ function focusCurrent() {
   }
 }
 
-function chapterOfX(x) { return Math.max(1, Math.min(7, Math.floor(x / G.CHW) + 1)); }
+function chapterOfX(x) { return Math.max(1, Math.min(G.CHAPTERS.length, Math.floor(x / G.CHW) + 1)); }
 function hasMark(n) { return (n.solved || 0) >= 1; }
 function predecessors(id) {
   // LINK 是无向关系：任一端的相邻石碑
@@ -391,7 +394,7 @@ function syncHud() {
 }
 
 function refresh() {
-  return api('state').then(function (r) {
+  return api('state&map=' + MAP_KEY).then(function (r) {
     if (r.ok) {
       S = {
         steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
@@ -399,6 +402,15 @@ function refresh() {
         draw: r.data.draw || [],
         token: r.data.token || 0, rating: r.data.rating || 0
       };
+    }
+    var chs = (r.ok && r.data && Array.isArray(r.data.chapters)) ? r.data.chapters : null;
+    if (chs && chs.length && G.setChapters) {
+      G.setChapters(chs);
+      TERRAIN_CV = null;
+      buildRail();
+      fitScale();
+      var chapterLabel = document.querySelector('.hud .who small');
+      if (chapterLabel) chapterLabel.textContent = G.CHAPTERS.length + ' CHAPTERS';
     }
     draw(); hotspots(); drawReward(); syncHud(); focusCurrent();
   });
@@ -533,7 +545,8 @@ var TERRAIN_CV = null;
 var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function buildTerrain() {
-  TERRAIN_CV = G.terrainCanvas(window.MAP_TERRAIN || [], window.MAP_PALETTE || [], 2);
+  var rows = MAP_KEY === 'MO' ? (window.MAP_TERRAIN_MO || []) : (window.MAP_TERRAIN || []);
+  TERRAIN_CV = G.terrainCanvas(rows, window.MAP_PALETTE || [], 2);
 }
 
 function draw() {
@@ -552,7 +565,7 @@ function draw() {
   // ② 地表装饰层（数组）
   var occ = {};
   placed().forEach(function (n) { occ[n.x + ',' + n.y] = 1; });
-  var decoRows = window.MAP_DECOR || [];
+  var decoRows = MAP_KEY === 'MO' ? (window.MAP_DECOR_MO || []) : (window.MAP_DECOR || []);
   for (var ty = 0; ty < G.ROWS; ty++) {
     var drow = decoRows[ty] || '';
     for (var tx = 0; tx < G.COLS; tx++) {
@@ -607,7 +620,7 @@ var lastCh = 0, chFxTimer = 0;
 function playChapterFx(ch) {
   var bar = document.getElementById('rBar');
   if (!bar) return;
-  bar.style.setProperty('--chc', CH_COLORS[ch - 1] || '#ffd45e');
+  bar.style.setProperty('--chc', CH_COLORS[(ch - 1) % CH_COLORS.length] || '#ffd45e');
   var ghost = document.getElementById('rGhost');
   if (ghost) ghost.textContent = ('0' + ch).slice(-2);
   bar.classList.remove('swap');
@@ -650,7 +663,7 @@ function drawReward() {
 
   if (!lastCh) {
     var bar0 = document.getElementById('rBar');
-    if (bar0) bar0.style.setProperty('--chc', CH_COLORS[ch - 1] || '#ffd45e');
+    if (bar0) bar0.style.setProperty('--chc', CH_COLORS[(ch - 1) % CH_COLORS.length] || '#ffd45e');
   }
   lastCh = ch;
 
@@ -1520,6 +1533,24 @@ function bindPan() {
   }, true);
 }
 
+function buildRail() {
+  var rail = document.getElementById('rail');
+  if (!rail) return;
+  rail.innerHTML = '';
+  G.CHAPTERS.forEach(function (ch, i) {
+    var b = document.createElement('button');
+    b.className = 'chip' + (i === 0 ? ' on' : '');
+    b.textContent = 'CH' + ch.n + ' ' + ch.name;
+    b.onclick = function () {
+      Array.prototype.forEach.call(rail.querySelectorAll('.chip'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PXCSS - 8;
+      drawReward();
+    };
+    rail.appendChild(b);
+  });
+}
+
 function bind() {
   document.getElementById('adminBtn').onclick = function () { location.href = '/map-admin'; };
   document.getElementById('refreshBtn').onclick = function () {
@@ -1566,19 +1597,7 @@ function bind() {
     if (e.key === 'Escape') Array.prototype.forEach.call(document.querySelectorAll('.veil'), function (v) { v.classList.remove('on'); });
   });
 
-  var rail = document.getElementById('rail');
-  G.CHAPTERS.forEach(function (ch, i) {
-    var b = document.createElement('button');
-    b.className = 'chip' + (i === 0 ? ' on' : '');
-    b.textContent = 'CH' + ch.n + ' ' + ch.name;
-    b.onclick = function () {
-      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (x) { x.classList.remove('on'); });
-      b.classList.add('on');
-      document.getElementById('scroll').scrollLeft = i * G.CHW * G.T * PXCSS - 8;
-      drawReward();
-    };
-    rail.appendChild(b);
-  });
+  buildRail();
   document.getElementById('scroll').addEventListener('scroll', function () { drawReward(); }, { passive: true });
 
   var rz = null;

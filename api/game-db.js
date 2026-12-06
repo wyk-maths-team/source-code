@@ -50,6 +50,9 @@ async function handler(req,res){
   const drawCol=db.collection(D);
   const action=String(req.query.action||'');
   const body=(req.body&&typeof req.body==='object')?req.body:{};
+  const MAP=String((req.query&&req.query.map)||body.map||'HA').toUpperCase();
+  // 旧数据没有 map 字段 → 归入 HA
+  const mapMatch=(M)=>M==='HA'?{$or:[{map:'HA'},{map:{$exists:false}}]}:{map:M};
   const json=(code,obj)=>res.status(code).json(obj);
 
   const user=await verifyToken(req).catch(()=>null);
@@ -58,21 +61,22 @@ async function handler(req,res){
   const needUser=()=>{ if(!user) { json(401,{ok:false,error:'SIGN IN REQUIRED'}); return false; } return true; };
   const needAdmin=()=>{ if(!isAdmin) { json(403,{ok:false,error:'ADMIN ONLY'}); return false; } return true; };
 
-  async function startPoints(){
-    const d=await startsCol.findOne({key:'default'});
-    const pts=(d&&d.points&&d.points.length)?d.points:DEFAULTS;
-    if(!d) await startsCol.updateOne({key:'default'},{$set:{points:pts}},{upsert:true});
+  async function startPoints(M){
+    M=M||'HA';
+    const d=await startsCol.findOne({key:M});
+    const pts=(d&&d.points&&d.points.length)?d.points:(M==='HA'?DEFAULTS:[]);
+    if(!d) await startsCol.updateOne({key:M},{$set:{points:pts}},{upsert:true});
     return pts;
   }
 
   if(req.method==='GET'&&action==='state'){
     if(!needUser()) return;
     const [docs,pts,ls,cfgs,mine,me,drawDoc]=await Promise.all([
-      steles.find({},{projection:{_id:0}}).sort({createdAt:1}).toArray(),
-      startPoints(),
-      links.find({},{projection:{_id:0}}).toArray(),
-      cfg.find({},{projection:{_id:0}}).toArray(),
-      claims.find({user:who},{projection:{_id:0}}).toArray(),
+      steles.find(mapMatch(MAP),{projection:{_id:0}}).sort({createdAt:1}).toArray(),
+      startPoints(MAP),
+      links.find(mapMatch(MAP),{projection:{_id:0}}).toArray(),
+      cfg.find(mapMatch(MAP),{projection:{_id:0}}).toArray(),
+      claims.find(Object.assign({user:who},mapMatch(MAP)),{projection:{_id:0}}).toArray(),
       db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
       drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}}),
     ]);
@@ -83,7 +87,9 @@ async function handler(req,res){
     });
     let rating=0;
     try { const rr=await getUserRating(db,who); rating=Math.round(rr.rating||0); } catch(e) {}
-    return json(200,{ok:true,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
+    const chapters=cfgs.filter(c=>c.chapter>0).sort((a,b)=>a.chapter-b.chapter)
+      .map(c=>({ n:c.chapter, name:c.name||String(c.chapter), theme:c.theme||null }));
+    return json(200,{ok:true,map:MAP,chapters:chapters,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
       draw:((drawDoc&&drawDoc.strokes)||[]),
       token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role}});
   }
@@ -106,6 +112,7 @@ async function handler(req,res){
     if(!pids.length) return json(400,{ok:false,error:'AT LEAST ONE PROBLEM ID'});
     if(await steles.findOne({id})) return json(409,{ok:false,error:'ID '+id+' ALREADY EXISTS'});
     const doc={id,problems:pids,description,x:null,y:null,solved:0,cleared:[],createdAt:Date.now(),updatedAt:Date.now()};
+    doc.map=MAP;
     await steles.insertOne(doc);
     return json(200,{ok:true,stele:doc});
   }
@@ -215,7 +222,7 @@ async function handler(req,res){
     if(!A||!B) return json(404,{ok:false,error:'NOT FOUND'});
     if(A.x===null||B.x===null) return json(400,{ok:false,error:'PLACE BOTH FIRST'});
     if(await links.findOne({$or:[{a,b},{a:b,b:a}]})) return json(409,{ok:false,error:'ALREADY LINKED'});
-    await links.insertOne({a,b,createdAt:Date.now()});
+    await links.insertOne({a,b,createdAt:Date.now(),map:MAP});
     return json(200,{ok:true});
   }
   if(req.method==='DELETE'&&action==='link'){
@@ -253,7 +260,7 @@ async function handler(req,res){
   if(req.method==='PUT'&&action==='config'){
     if(!needAdmin()) return;
     const chapter=Number(body.chapter);
-    if(!Number.isInteger(chapter)||chapter<1||chapter>7) return json(400,{ok:false,error:'BAD CHAPTER'});
+    if(!Number.isInteger(chapter)||chapter<1||chapter>40) return json(400,{ok:false,error:'BAD CHAPTER'});
 
     // steps：每「再」攒多少划痕开下一个箱（增量）；rewards：对应奖励
     const toInts=v=>(Array.isArray(v)?v:String(v==null?'':v).split(/[,\s]+/))
@@ -266,7 +273,7 @@ async function handler(req,res){
     const thresholds=[]; let acc=0;
     for(const s of steps){ acc+=s; thresholds.push(acc); }
 
-    await cfg.updateOne({chapter},{$set:{chapter,steps,rewards,thresholds,updatedAt:Date.now()}},{upsert:true});
+    await cfg.updateOne({chapter,map:MAP},{$set:{chapter,map:MAP,name:body.name?String(body.name).slice(0,24):undefined,steps,rewards,thresholds,updatedAt:Date.now()}},{upsert:true});
     return json(200,{ok:true,chapter,steps,rewards,thresholds});
   }
   if(req.method==='GET'&&action==='admin-check'){
@@ -276,7 +283,7 @@ async function handler(req,res){
 
   if(req.method==='GET'&&action==='config'){
     if(!needUser()) return;
-    const all=await cfg.find({},{projection:{_id:0}}).toArray();
+    const all=await cfg.find(mapMatch(MAP),{projection:{_id:0}}).toArray();
     return json(200,{ok:true,config:all});
   }
 
@@ -284,14 +291,14 @@ async function handler(req,res){
     if(!needUser()) return;
     const chapter=Number(body.chapter),index=Number(body.index);
     if(!Number.isInteger(chapter)||!Number.isInteger(index)) return json(400,{ok:false,error:'BAD CHEST'});
-    const conf=await cfg.findOne({chapter});
+    const conf=await cfg.findOne({chapter,map:MAP});
     // 兼容旧配置：没有 steps 时按等距 3 划痕一箱
     const steps=(conf&&Array.isArray(conf.steps)&&conf.steps.length)?conf.steps:[3,3,3,3,3,3];
     const thresholds=[]; let acc=0;
     for(const s of steps){ acc+=s; thresholds.push(acc); }
     if(index<0||index>=thresholds.length) return json(400,{ok:false,error:'BAD CHEST'});
 
-    const docs=await steles.find({x:{$ne:null}},{projection:{_id:0}}).toArray();
+    const docs=await steles.find(Object.assign({x:{$ne:null}},mapMatch(MAP)),{projection:{_id:0}}).toArray();
     // 只认星数：每碑 0..3 星，满题才 3 星
     // 与 state 用同一套归一化：老数据没有 cleared 时按前 solved 个补
     const stars=docs.filter(s=>chapterOfX(s.x)===chapter).reduce(function(n,s){
@@ -301,11 +308,11 @@ async function handler(req,res){
     },0);
     if(stars<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH STARS',stars:stars,need:thresholds[index],chapter:chapter});
 
-    const key={chapter,index,user:who};
+    const key={chapter,index,user:who,map:MAP};
     if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
 
     const reward=(conf&&Array.isArray(conf.rewards)&&conf.rewards[index])||0;
-    await claims.insertOne({...key,at:Date.now(),reward});
+    await claims.insertOne({...key,at:Date.now(),reward,map:MAP});
     if(reward>0){
       const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
       await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
