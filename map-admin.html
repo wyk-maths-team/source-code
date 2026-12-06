@@ -53,6 +53,9 @@ canvas{display:block;image-rendering:pixelated}
 <body>
 <div class="hud">
   <button class="btn" onclick="location.href='/index.html'">← GAME</button>
+  <span class="btn" id="mapBadge" style="border-color:#b8860b;color:#ffd43b;cursor:default">MAP</span>
+  <a class="btn" id="swHA" href="/map-admin?map=HA#HA" style="text-decoration:none">HA</a>
+  <a class="btn" id="swMO" href="/map-admin?map=MO#MO" style="text-decoration:none">MO</a>
   <button class="btn" id="mCreate">CREATE</button>
   <button class="btn" id="mPost">POST</button>
   <button class="btn" id="mLink">LINK</button>
@@ -82,10 +85,7 @@ canvas{display:block;image-rendering:pixelated}
   <h4 style="margin-top:12px">LINKS <span id="cntLinks">0</span></h4><div id="listLinks"></div>
   <h4 style="margin-top:12px">REWARDS</h4>
   <div style="display:flex;gap:4px;align-items:center;margin-bottom:6px">
-    <select id="cfgCh" class="btn" style="flex:1">
-      <option value="1">CH1</option><option value="2">CH2</option><option value="3">CH3</option>
-      <option value="4">CH4</option><option value="5">CH5</option><option value="6">CH6</option><option value="7">CH7</option>
-    </select>
+    <select id="cfgCh" class="btn" style="flex:1"></select>
     <input id="cfgSteps" class="btn" style="width:110px" placeholder="3,6,9">
   </div>
   <div style="display:flex;gap:4px;align-items:center;margin-bottom:6px">
@@ -127,10 +127,20 @@ canvas{display:block;image-rendering:pixelated}
 <script src="/assets/map/common.js"></script>
 <script>
 const G = window.GP, PX = 3;
-const MAP_KEY = (function () {
+function currentMapKey() {
+  let q = '';
+  try { q = (new URLSearchParams(location.search).get('map') || '').toUpperCase(); } catch (e) {}
+  if (q === 'MO') return 'MO';
   const v = String(location.hash || '').replace(/^#/, '').toUpperCase();
   return v === 'MO' ? 'MO' : 'HA';
-})();
+}
+const MAP_KEY = currentMapKey();
+window.addEventListener('hashchange', function () {
+  const v = String(location.hash || '').replace(/^#/, '').toUpperCase();
+  if (v && v !== 'HA' && v !== 'MO') { location.replace('/hall'); return; }
+  const k = currentMapKey();
+  if (k !== MAP_KEY) location.replace('/map-admin?map=' + k + '#' + k);
+});
 const cv = document.getElementById('map');
 cv.width = G.COLS * G.T * PX; cv.height = G.ROWS * G.T * PX;
 let g = G.makeCtx(cv, PX);
@@ -204,6 +214,8 @@ async function refresh() {
     g = G.makeCtx(cv, PX);
   }
   if (r.ok) S = { steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [], config: r.data.config || [], draw: r.data.draw || [] };
+  fillChapterSelect();
+  syncMapBadge();
   draw();
 }
 
@@ -359,11 +371,41 @@ function renderLists() {
 }
 
 // ── 表单：创建 / 编辑 ──
+function fillChapterSelect() {
+  const sel = document.getElementById('cfgCh');
+  if (!sel) return;
+  const keep = sel.value;
+  sel.innerHTML = '';
+  G.CHAPTERS.forEach(function (ch) {
+    const o = document.createElement('option');
+    o.value = String(ch.n);
+    o.textContent = 'CH' + ch.n + ' ' + ch.name;
+    sel.appendChild(o);
+  });
+  if (keep) sel.value = keep;
+}
+
+function syncMapBadge() {
+  const badge = document.getElementById('mapBadge');
+  if (badge) badge.textContent = 'MAP ' + MAP_KEY;
+  const on = document.getElementById('sw' + MAP_KEY);
+  if (on) { on.style.color = '#241a02'; on.style.background = '#ffd43b'; on.style.borderColor = '#b8860b'; }
+}
+
+function suggestMoId() {
+  let max = 0;
+  S.steles.forEach(function (s) {
+    const m = /^M(\d+)$/.exec(String(s.id || ''));
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  return 'M' + String(max + 1).padStart(3, '0');
+}
+
 function openForm(stele) {
   editId = stele ? stele.id : null;
   document.getElementById('fTitle').textContent = stele ? 'EDIT STELE' : 'CREATE STELE';
   document.getElementById('fAt').textContent = stele ? ('(' + stele.x + ',' + stele.y + ')') : 'NEW';
-  document.getElementById('fId').value = stele ? stele.id : '';
+  document.getElementById('fId').value = stele ? stele.id : (MAP_KEY === 'MO' ? suggestMoId() : '');
   document.getElementById('fId').disabled = !!stele;
   document.getElementById('fProblems').value = stele ? (stele.problems || []).join(', ') : '';
   document.getElementById('fDesc').value = stele ? (stele.description || '') : '';
