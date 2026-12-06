@@ -15,7 +15,7 @@ import { addTokens, totalTokens } from '../lib/wallet.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
 
-const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw';
+const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw', PG='game_progress';
 const cleanStroke=(st)=>{
   if(!st||typeof st!=='object'||!Array.isArray(st.p)) return null;
   const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
@@ -48,6 +48,7 @@ async function handler(req,res){
   const steles=db.collection(S), startsCol=db.collection(ST), links=db.collection(L);
   const cfg=db.collection(C), claims=db.collection(K), stats=db.collection('userstats'), problems=db.collection('problems');
   const drawCol=db.collection(D);
+  const progressCol=db.collection(PG);
   const action=String(req.query.action||'');
   const body=(req.body&&typeof req.body==='object')?req.body:{};
   const MAP=String((req.query&&req.query.map)||body.map||'HA').toUpperCase();
@@ -71,7 +72,7 @@ async function handler(req,res){
 
   if(req.method==='GET'&&action==='state'){
     if(!needUser()) return;
-    const [docs,pts,ls,cfgs,mine,me,drawDoc]=await Promise.all([
+    const [docs,pts,ls,cfgs,mine,me,drawDoc,progs]=await Promise.all([
       steles.find(mapMatch(MAP),{projection:{_id:0}}).sort({createdAt:1}).toArray(),
       startPoints(MAP),
       links.find(mapMatch(MAP),{projection:{_id:0}}).toArray(),
@@ -79,11 +80,13 @@ async function handler(req,res){
       claims.find(Object.assign({user:who},mapMatch(MAP)),{projection:{_id:0}}).toArray(),
       db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
       drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}}),
+      progressCol.find({user:who,map:MAP},{projection:{_id:0}}).toArray(),
     ]);
+    const progMap=new Map((progs||[]).map(q=>[q.steleId,q]));
     docs.forEach(function(x){
-      var list=x.problems||[];
-      if(!Array.isArray(x.cleared)) x.cleared=list.slice(0, Math.min(x.solved||0, list.length));
-      x.solved=(x.cleared||[]).length;
+      const p=progMap.get(x.id);
+      x.cleared=(p&&Array.isArray(p.cleared))?p.cleared:[];
+      x.solved=x.cleared.length;
     });
     let rating=0;
     try { const rr=await getUserRating(db,who); rating=Math.round(rr.rating||0); } catch(e) {}
@@ -242,7 +245,8 @@ async function handler(req,res){
     const list=doc.problems||[];
     if(list.indexOf(pid)<0) return json(404,{ok:false,error:'PROBLEM NOT IN THIS STELE'});
 
-    const cleared=Array.isArray(doc.cleared)?doc.cleared.slice():list.slice(0, Math.min(doc.solved||0, list.length));
+    const progDoc=await progressCol.findOne({user:who,steleId:id,map:MAP});
+    const cleared=(progDoc&&Array.isArray(progDoc.cleared))?progDoc.cleared.slice():[];
     if(cleared.indexOf(pid)>=0) return json(200,{ok:true,passed:true,alreadyCleared:true,solved:cleared.length,total:list.length});
 
     const answer=String(body.answer==null?'':body.answer);
@@ -255,7 +259,8 @@ async function handler(req,res){
       error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
 
     cleared.push(pid);
-    await steles.updateOne({id},{$set:{cleared:cleared,solved:cleared.length,updatedAt:Date.now()}});
+    await progressCol.updateOne({user:who,steleId:id,map:MAP},
+      {$set:{user:who,steleId:id,map:MAP,cleared:cleared,updatedAt:Date.now()}},{upsert:true});
     return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared});
   }
 
@@ -301,11 +306,14 @@ async function handler(req,res){
     if(index<0||index>=thresholds.length) return json(400,{ok:false,error:'BAD CHEST'});
 
     const docs=await steles.find(Object.assign({x:{$ne:null}},mapMatch(MAP)),{projection:{_id:0}}).toArray();
+    const myProgs=await progressCol.find({user:who,map:MAP},{projection:{_id:0}}).toArray();
+    const myMap=new Map(myProgs.map(q=>[q.steleId,q]));
     // 只认星数：每碑 0..3 星，满题才 3 星
     // 与 state 用同一套归一化：老数据没有 cleared 时按前 solved 个补
     const stars=docs.filter(s=>chapterOfX(s.x)===chapter).reduce(function(n,s){
       const list=s.problems||[];
-      const cleared=Array.isArray(s.cleared)?s.cleared:list.slice(0, Math.min(s.solved||0, list.length));
+      const p=myMap.get(s.id);
+      const cleared=(p&&Array.isArray(p.cleared))?p.cleared:[];
       return n+starsOf(cleared.length,list.length);
     },0);
     if(stars<thresholds[index]) return json(400,{ok:false,error:'NOT ENOUGH STARS',stars:stars,need:thresholds[index],chapter:chapter});
