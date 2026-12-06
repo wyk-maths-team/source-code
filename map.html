@@ -145,6 +145,37 @@ font:17px Consolas,monospace;letter-spacing:.16em;cursor:pointer}
 color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 
+/* 战利品展示 */
+.veil.loot{background:rgba(3,7,14,.82);backdrop-filter:blur(3px)}
+.lootbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:26px 40px 20px;background:linear-gradient(180deg,#131c2b,#0b1220);
+  border:2px solid #2f4260;box-shadow:0 0 0 2px #05080e,0 24px 60px rgba(0,0,0,.7)}
+.lootbox::before,.lootbox::after{content:'';position:absolute;width:14px;height:14px;border:2px solid var(--gold)}
+.lootbox::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+.lootbox::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.lootTitle{font-size:11px;letter-spacing:.28em;color:var(--mist)}
+.lootSlot{width:104px;height:104px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 42%,#1a2a44,#0a1220 70%);
+  border:2px solid #b8860b;box-shadow:0 0 0 2px #05080e,0 0 22px rgba(255,212,94,.35) inset,0 0 18px rgba(255,212,94,.18);
+  position:relative;overflow:hidden}
+.lootSlot img{width:64px;height:64px;image-rendering:pixelated;
+  filter:drop-shadow(0 0 8px rgba(150,215,255,.85));animation:lootFloat 2.4s ease-in-out infinite}
+@keyframes lootFloat{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+.lootSlot::after{content:'';position:absolute;inset:0;background:
+  linear-gradient(115deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%);
+  animation:lootSweep 2.6s linear infinite}
+@keyframes lootSweep{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.lootAmt{font-size:26px;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 14px rgba(255,212,94,.5)}
+.lootHint{font-size:10px;color:var(--mist);letter-spacing:.18em;animation:lootBlink 1.6s ease-in-out infinite}
+@keyframes lootBlink{0%,100%{opacity:.45}50%{opacity:1}}
+.tokDelta{position:fixed;transform:translate(-50%,0);pointer-events:none;z-index:40;
+  font:700 15px/1 Consolas,monospace;color:#ffd43b;letter-spacing:.04em;
+  text-shadow:0 0 10px rgba(255,212,94,.85),0 2px 0 rgba(0,0,0,.6);
+  animation:tokUp 1.5s cubic-bezier(.16,.8,.3,1) forwards}
+@keyframes tokUp{0%{opacity:0;transform:translate(-50%,8px) scale(.85)}
+  18%{opacity:1;transform:translate(-50%,0) scale(1.08)}
+  100%{opacity:0;transform:translate(-50%,-38px) scale(1)}}
+
 /* ── 手机 / 触屏适配 ── */
 #mapbox{transform-origin:0 0;will-change:transform}
 .scroll{touch-action:none;overflow:auto;overscroll-behavior:contain}
@@ -220,6 +251,15 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   <div class="now" id="rNow">CHAPTER 1<b>MEADOW</b></div>
   <div class="track" id="rTrack"><div class="tline"></div><div class="tfill" id="rFill"></div></div>
   <div class="stepctl" id="rStep">1 CHEST / 3 MARKS</div>
+</div>
+
+<div class="veil loot" id="lootVeil">
+  <div class="lootbox">
+    <div class="lootTitle">CHEST REWARD</div>
+    <div class="lootSlot" id="lootSlot"><img src="/assets/img/ys.png" alt="raw stone"></div>
+    <div class="lootAmt" id="lootAmt">+0</div>
+    <div class="lootHint">CLICK ANYWHERE TO COLLECT</div>
+  </div>
 </div>
 
 <div class="veil" id="helpVeil"><div class="panel hp">
@@ -733,7 +773,7 @@ function drawUnlockFx() {
       if (target) target.unlock = 0;
       unlockFx.splice(i, 1);
       // 完全解锁：向天发射水晶大小的激光
-      lazerFx.push({ x: fx.to.x, y: fx.to.y, t0: now, dur: 1400 });
+      lazerFx.push({ x: fx.to.x, y: fx.to.y, t0: now, dur: 2400 });
       startLazerLoop();
       continue;
     }
@@ -997,14 +1037,37 @@ function gemBurst(amount, fromEl) {
   if (!gemRaf) gemRaf = requestAnimationFrame(gemLoop);
 }
 
-function animateToken(from, to, ms) {
+var pendingLoot = null;
+
+function showLoot(reward) {
+  var v = document.getElementById('lootVeil');
+  document.getElementById('lootAmt').textContent = '+' + fmtTokens(reward);
+  v.classList.add('on');
+}
+
+function tokenDelta(delta) {
+  var el = document.getElementById('cTok');
+  if (!el || delta <= 0) return;
+  var r = el.getBoundingClientRect();
+  var d = document.createElement('div');
+  d.className = 'tokDelta';
+  d.textContent = '+' + Math.round(delta).toLocaleString();
+  d.style.left = (r.left + r.width / 2) + 'px';
+  d.style.top = (r.top - 4) + 'px';
+  document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1500);
+}
+
+function animateToken(from, to, ms, delta) {
   var el = document.getElementById('cTok');
   if (!el) return;
+  tokenDelta(delta || (to - from));
   var t0 = performance.now();
   (function step() {
     var k = Math.min(1, (performance.now() - t0) / ms);
     var e = 1 - Math.pow(1 - k, 3);
-    el.textContent = fmtTokens(Math.round(from + (to - from) * e));
+    var v = Math.round(from + (to - from) * e);
+    el.textContent = k < 1 ? v.toLocaleString() : fmtTokens(to);
     if (k < 1) requestAnimationFrame(step);
   })();
 }
@@ -1019,11 +1082,11 @@ function claimChest(ch, idx, chestEl) {
     var before = S.token || 0;
     if (reward > 0) {
       S.token = before + reward;
-      gemBurst(reward, chestEl || document.getElementById('rTrack'));
-      animateToken(before, S.token, 900);
+      pendingLoot = { reward: reward, before: before };
+      showLoot(reward);
     }
     drawReward();
-    toast(reward > 0 ? 'CHEST OPENED · +' + fmtTokens(reward) + ' TOKEN' : 'CHEST OPENED');
+    if (reward <= 0) toast('CHEST OPENED');
   });
 }
 
@@ -1888,6 +1951,20 @@ function bind() {
   };
   document.getElementById('helpX').onclick = function () { document.getElementById('helpVeil').classList.remove('on'); };
   document.getElementById('helpVeil').onclick = function (e) { if (e.target.id === 'helpVeil') e.currentTarget.classList.remove('on'); };
+  document.getElementById('lootVeil').onclick = function () {
+    var v = document.getElementById('lootVeil');
+    if (!v.classList.contains('on')) return;
+    var slot = document.getElementById('lootSlot');
+    var rect = slot.getBoundingClientRect();
+    v.classList.remove('on');
+    if (!pendingLoot) return;
+    var reward = pendingLoot.reward, beforeToken = pendingLoot.before;
+    pendingLoot = null;
+    gemBurst(reward, { getBoundingClientRect: function () { return rect; } });
+    animateToken(beforeToken, S.token || beforeToken, 1100, reward);
+    toast('+' + fmtTokens(reward) + ' TOKEN');
+  };
+
   document.getElementById('steleX').onclick = function () { document.getElementById('steleVeil').classList.remove('on'); };
   document.getElementById('steleVeil').onclick = function (e) { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
   document.getElementById('cardX').onclick = function () { document.getElementById('cardVeil').classList.remove('on'); };
