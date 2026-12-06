@@ -78,7 +78,7 @@ async function handler(req,res){
       cfg.find(mapMatch(MAP),{projection:{_id:0}}).toArray(),
       claims.find(Object.assign({user:who},mapMatch(MAP)),{projection:{_id:0}}).toArray(),
       db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
-      drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}}),
+      drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}}),
     ]);
     docs.forEach(function(x){
       var list=x.problems||[];
@@ -128,7 +128,7 @@ async function handler(req,res){
   // ── 手绘路（DRAW）──
   if(req.method==='GET'&&action==='draw'){
     if(!needUser()) return;
-    const d=await drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}});
+    const d=await drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}});
     return json(200,{ok:true,strokes:(d&&d.strokes)||[]});
   }
   if(req.method==='POST'&&action==='draw-add'){
@@ -136,13 +136,13 @@ async function handler(req,res){
     const add=(Array.isArray(body.strokes)?body.strokes:[]).map(cleanStroke).filter(Boolean)
       .map((x,i)=>({id:'s'+Date.now().toString(36)+i, ...x}));
     if(!add.length) return json(400,{ok:false,error:'NO STROKES'});
-    await drawCol.updateOne({key:'main'},{$setOnInsert:{key:'main'},$push:{strokes:{$each:add}}},{upsert:true});
-    const d=await drawCol.findOne({key:'main'},{projection:{_id:0,strokes:1}});
+    await drawCol.updateOne({key:MAP},{$setOnInsert:{key:MAP},$push:{strokes:{$each:add}}},{upsert:true});
+    const d=await drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}});
     return json(200,{ok:true,strokes:(d&&d.strokes)||[]});
   }
   if(req.method==='POST'&&action==='draw-undo'){
     if(!needAdmin()) return;
-    const d=await drawCol.findOne({key:'main'});
+    const d=await drawCol.findOne({key:MAP});
     const list=((d&&d.strokes)||[]).slice();
     const id=body.id?String(body.id):'';
     let removed=0;
@@ -154,12 +154,12 @@ async function handler(req,res){
       removed=Math.min(n,list.length);
       list.splice(Math.max(0,list.length-n),n);   // 兼容旧请求
     }
-    await drawCol.updateOne({key:'main'},{$set:{strokes:list}},{upsert:true});
+    await drawCol.updateOne({key:MAP},{$set:{strokes:list}},{upsert:true});
     return json(200,{ok:true,removed:removed,strokes:list});
   }
   if(req.method==='POST'&&action==='draw-clear'){
     if(!needAdmin()) return;
-    await drawCol.updateOne({key:'main'},{$set:{strokes:[]}},{upsert:true});
+    await drawCol.updateOne({key:MAP},{$set:{strokes:[]}},{upsert:true});
     return json(200,{ok:true,strokes:[]});
   }
 
