@@ -1,7 +1,7 @@
 // common.js — long map: 7 chapters, 3 road styles, steles, trees, rules
 window.GP = (function () {
   const T = 16, ROWS = 16, CHW = 18;
-  const CHAPTERS = [
+  let CHAPTERS = [
     { n:1, name:'MEADOW',   theme:'soft1',   road:'dirt'   },
     { n:2, name:'ORCHARD',  theme:'soft2',   road:'dirt'   },
     { n:3, name:'DUSK',     theme:'soft3',   road:'dirt'   },
@@ -10,7 +10,23 @@ window.GP = (function () {
     { n:6, name:'SPAN',     theme:'bridge1', road:'bridge' },
     { n:7, name:'CROSSING', theme:'bridge2', road:'bridge' },
   ];
-  const COLS = CHAPTERS.length * CHW;
+  let COLS = CHAPTERS.length * CHW;
+
+  // 按地图配置重建章节（HA 7 章 / MO 任意章），主题循环使用已有配色
+  const THEME_ORDER = ['soft1','soft2','soft3','dark1','dark2','bridge1','bridge2'];
+  function setChapters(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const NAME_POOL = ['MEADOW','ORCHARD','DUSK','HOLLOW','ABYSS','SPAN','CROSSING',
+      'FROST','EMBER','MIST','RIDGE','VALE','PEAK','DUNE','GROVE','SPIRE','REEF','CREST','GLADE','MARCH'];
+    CHAPTERS = list.map(function (it, i) {
+      const theme = it.theme || THEME_ORDER[i % THEME_ORDER.length];
+      let nm = it && it.name != null ? String(it.name).trim() : '';
+      if (!nm || /^\d+$/.test(nm)) nm = NAME_POOL[i % NAME_POOL.length];
+      return { n: i + 1, name: nm.toUpperCase(), theme: theme, road: it.road || 'dirt' };
+    });
+    COLS = CHAPTERS.length * CHW;
+    if (window.GP) { window.GP.CHAPTERS = CHAPTERS; window.GP.COLS = COLS; }
+  }
 
   const THEMES = {
     soft1:  { g:['#7fbf7a','#74b370','#8ac986'], tuft:'#a8d9a0', tree:['#4f9b52','#6fbf6a','#2f6b34'], trunk:'#6b4a2a' },
@@ -551,7 +567,7 @@ window.GP = (function () {
     rect(g, x+4, y+6, 8, 2, c); rect(g, x+6, y+4, 2, 8, c);
   }
 
-  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, terrainCanvas, paintStroke, CHAPTERS, THEMES, P, KEY,
+  return { T, ROWS, CHW, COLS, starsOf, prop, deco, river, cracks, terrainCanvas, paintStroke, CHAPTERS, THEMES, P, KEY, setChapters,
     blank, load, save, reset, DEFAULT_STARTS, INITIAL: DEFAULT_STARTS, dist, inChapter, chapterOf,
     checkPlace, checkLink, marks,
     makeCtx, rect, ground, pave, roadTile, stele, scratches, glyph, tree, rock, plusMark };
