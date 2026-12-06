@@ -342,7 +342,12 @@ function predecessors(id) {
     return null;
   }).filter(Boolean);
 }
+function onStartTile(n) {
+  return (S.starts || []).some(function (p) { return p.x === n.x && p.y === n.y; });
+}
 function isUnlocked(n) {
+  if (onStartTile(n)) return true;          // 起点石碑永远可打（新账号的入口）
+  if (n.__forced) return true;              // 死锁兜底
   var preds = predecessors(n.id);
   if (!preds.length) return true;
   // 无向关系 → 只要邻接石碑中有一座已通过即可
@@ -586,6 +591,8 @@ function draw() {
     }
   }
 
+  ensurePlayable();
+
   // ③ 手绘道路（DRAW，来自数据库）
   (S.draw || []).forEach(function (st) { G.paintStroke(g, st); });
   drawHallPortal();
@@ -599,7 +606,26 @@ function draw() {
   startWeather();
 }
 
+function ensurePlayable() {
+  var list = placed();
+  list.forEach(function (n) { n.__forced = false; });
+  var open = list.filter(function (n) {
+    var total = (n.problems || []).length;
+    return total && (n.solved || 0) < total && isUnlocked(n);
+  });
+  if (open.length) return;
+  var next = list.filter(function (n) {
+    var total = (n.problems || []).length;
+    return total && (n.solved || 0) < total;
+  }).sort(function (a, b) { return a.x - b.x || a.y - b.y; })[0];
+  if (next) {
+    next.__forced = true;
+    setTimeout(function () { toast('NO PATH · UNLOCKED ' + next.id); }, 400);
+  }
+}
+
 function hotspots() {
+  ensurePlayable();
   var host = document.getElementById('hits');
   host.innerHTML = '';
   var hall = document.createElement('div');
