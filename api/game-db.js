@@ -64,7 +64,9 @@ async function handler(req,res){
 
   async function startPoints(M){
     M=M||'HA';
-    const d=await startsCol.findOne({key:M});
+    let d=await startsCol.findOne({key:M});
+    // 兼容旧数据：早期起点只有 key:'default'
+    if(!d && M==='HA') d=await startsCol.findOne({key:'default'});
     const pts=(d&&d.points&&d.points.length)?d.points:(M==='HA'?DEFAULTS:[]);
     if(!d) await startsCol.updateOne({key:M},{$set:{points:pts}},{upsert:true});
     return pts;
