@@ -87,7 +87,9 @@ async function handler(req,res){
     });
     let rating=0;
     try { const rr=await getUserRating(db,who); rating=Math.round(rr.rating||0); } catch(e) {}
+    const seen=new Set();
     const chapters=cfgs.filter(c=>c.chapter>0).sort((a,b)=>a.chapter-b.chapter)
+      .filter(c=>{ if(seen.has(c.chapter)) return false; seen.add(c.chapter); return true; })
       .map(c=>({ n:c.chapter, name:c.name||String(c.chapter), theme:c.theme||null }));
     return json(200,{ok:true,map:MAP,chapters:chapters,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
       draw:((drawDoc&&drawDoc.strokes)||[]),
