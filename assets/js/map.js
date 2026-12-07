@@ -1944,7 +1944,9 @@ function bind() {
   document.getElementById('usePlus').onclick = function () { shopQty = Math.min(Math.max(1, ITEMS.devilpass), shopQty + 1); syncShop(); };
   document.getElementById('useGo').onclick = function () {
     var n = shopQty;
-    api('use', 'POST', { item: 'devilpass', n: n }).then(function (r) {
+    var useBody = { item: 'devilpass', n: n };
+    if (shopMode === 'use' && current && gateSourceIds()[current.id]) useBody.steleId = current.id;
+    api('use', 'POST', useBody).then(function (r) {
       if (!r.ok) return toast(r.data.error || 'USE FAILED');
       ITEMS.devilpass = r.data.left || 0;
       shopQty = 1;
