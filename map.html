@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='9b634110';</script><meta charset="utf-8">
+<script>window.__BUILD_V='28ce3e8d';</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <meta name="requires-auth" content="true">
 <script>
@@ -379,12 +379,18 @@ function focusCurrent() {
 function chapterOfX(x) { return Math.max(1, Math.min(G.CHAPTERS.length, Math.floor(x / G.CHW) + 1)); }
 function hasMark(n) { return (n.solved || 0) >= 1; }
 function predecessors(id) {
-  // LINK 是无向关系：任一端的相邻石碑
+  // 普通连接无向；gate 连接有向（a 是源，b 是目标）
   return S.links.map(function (l) {
-    if (l.a === id) return l.b;
-    if (l.b === id) return l.a;
+    if (l.a === id) return { id: l.b, type: l.type || 'normal', dir: 'out' };
+    if (l.b === id) return { id: l.a, type: l.type || 'normal', dir: 'in' };
     return null;
   }).filter(Boolean);
+}
+
+function gateSourceIds() {
+  var set = {};
+  (S.links || []).forEach(function (l) { if ((l.type || 'normal') === 'gate') set[l.a] = true; });
+  return set;
 }
 function onStartTile(n) {
   return (S.starts || []).some(function (p) { return p.x === n.x && p.y === n.y; });
@@ -395,9 +401,15 @@ function isUnlocked(n) {
   var preds = predecessors(n.id);
   if (!preds.length) return true;
   // 无向关系 → 只要邻接石碑中有一座已通过即可
-  return preds.some(function (pid) {
-    var q = S.steles.filter(function (s) { return s.id === pid; })[0];
-    return q ? hasMark(q) : false;
+  return preds.some(function (p) {
+    var q = S.steles.filter(function (s) { return s.id === p.id; })[0];
+    if (!q) return false;
+    if (p.type === 'gate') {
+      if (p.dir === 'out') return false;                    // 自己是源，这条连接不给自己解锁
+      var total = (q.problems || []).length;                 // 源必须满三星
+      return total > 0 && (q.solved || 0) >= total;
+    }
+    return hasMark(q);
   });
 }
 
@@ -689,8 +701,11 @@ function draw() {
   S.starts.forEach(function (p) {
     if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
   });
+  var gateSrc = gateSourceIds();
   placed().forEach(function (n) {
-    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0, locked: !isUnlocked(n), unlock: n.unlock || 0 });
+    var isGate = !!gateSrc[n.id];
+    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0,
+      locked: !isUnlocked(n), unlock: n.unlock || 0, big: isGate, gateBase: isGate });
   });
   drawUnlockFx();
   startWeather();

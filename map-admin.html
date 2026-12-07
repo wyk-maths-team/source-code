@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='9b634110';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='28ce3e8d';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -59,6 +59,7 @@ canvas{display:block;image-rendering:pixelated}
   <button class="btn" id="mCreate">CREATE</button>
   <button class="btn" id="mPost">POST</button>
   <button class="btn" id="mLink">LINK</button>
+  <button class="btn" id="mGate">GATE</button>
   <button class="btn" id="mDrag">DRAG</button>
   <button class="btn" id="mStarts">STARTS</button>
   <button class="btn" id="mDraw">DRAW</button>
@@ -337,19 +338,30 @@ function draw() {
   if (stroke) G.paintStroke(g, stroke);
 
   // LINK 只表示前置关系（无向）：虚线提示，不铺路
-  if (mode === 'link' || mode === 'draw') {
+  if (mode === 'link' || mode === 'gate' || mode === 'draw') {
     g.save();
     g.globalAlpha = 0.55; g.strokeStyle = 'rgba(255,212,59,.75)'; g.lineWidth = Math.max(1, PX);
     if (g.setLineDash) g.setLineDash([6 * PX, 5 * PX]);
     S.links.forEach(l => {
+      const isGate = (l.type || 'normal') === 'gate';
+      const label = (isGate ? 'GATE ' : 'LINK ') + l.a + ' → ' + l.b;
       const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
       if (!A || !B) return;
       const pa = posOf(A), pb = posOf(B);
+      const isGate = (l.type || 'normal') === 'gate';
+      g.strokeStyle = isGate ? 'rgba(220,60,60,.9)' : 'rgba(255,212,59,.75)';
+      g.lineWidth = Math.max(1, (isGate ? 2 : 1) * PX);
+      if (g.setLineDash) g.setLineDash(isGate ? [] : [6 * PX, 5 * PX]);
       g.beginPath();
       g.moveTo((pa.x + 0.5) * G.T * PX, (pa.y + 0.5) * G.T * PX);
       g.lineTo((pb.x + 0.5) * G.T * PX, (pb.y + 0.5) * G.T * PX);
       g.stroke();
+      if (isGate) {
+        g.fillStyle = 'rgba(220,60,60,.95)';
+        g.fillRect((pa.x + 0.5) * G.T * PX - 3 * PX, (pa.y + 0.5) * G.T * PX - 3 * PX, 6 * PX, 6 * PX);
+      }
     });
+    if (g.setLineDash) g.setLineDash([]);
     g.restore();
   }
 
@@ -361,7 +373,12 @@ function draw() {
     }
   });
 
-  placed().forEach(n => { const p = posOf(n); G.stele(g, { x:p.x, y:p.y, label:n.id, problems:n.problems, solved:n.solved||0 }); });
+  const gateSrc = {};
+  S.links.forEach(l => { if ((l.type || 'normal') === 'gate') gateSrc[l.a] = true; });
+  placed().forEach(n => {
+    const p = posOf(n);
+    G.stele(g, { x:p.x, y:p.y, label:n.id, problems:n.problems, solved:n.solved||0, big: !!gateSrc[n.id], gateBase: !!gateSrc[n.id] });
+  });
   if (linkFrom) {
     const n = placed().find(v => v.id === linkFrom);
     if (n) { g.strokeStyle = '#ffd43b'; g.lineWidth = PX; g.strokeRect((n.x*G.T-4)*PX, (n.y*G.T-14)*PX, 24*PX, 36*PX); }
@@ -409,7 +426,10 @@ function renderLinks() {
   if (!S.links.length) { host.innerHTML = '<div class="hint">no links</div>'; return; }
   S.links.forEach(l => {
     const d = document.createElement('div'); d.className = 'item';
-    d.innerHTML = '<b>' + l.a + ' ↔ ' + l.b + '</b>';
+    const isGate = (l.type || 'normal') === 'gate';
+    d.innerHTML = isGate
+      ? '<b style="color:#f87171">GATE ' + l.a + ' → ' + l.b + '</b><span style="color:#94a3b8;font-size:9px">3★ REQUIRED</span>'
+      : '<b>' + l.a + ' ↔ ' + l.b + '</b>';
     const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕';
     del.onclick = async () => {
       if (BUSY.has('unlink')) return;
@@ -707,6 +727,21 @@ async function onMapClick(e) {
 
 
 
+  if (mode === 'gate') {
+    if (!hit) return toast('PICK A PLACED STELE');
+    if (!linkFrom) { linkFrom = hit.id; draw(); return toast('GATE SOURCE ' + hit.id); }
+    const from = linkFrom;
+    linkFrom = null;
+    if (from === hit.id) return toast('PICK A DIFFERENT STELE');
+    const r = await api('link', 'POST', { a: from, b: hit.id, type: 'gate' });
+    if (r.ok) {
+      S.links = S.links.filter(l => !((l.a === from && l.b === hit.id) || (l.a === hit.id && l.b === from)));
+      S.links.push({ a: from, b: hit.id, type: 'gate' });
+      toast('GATE ' + from + ' → ' + hit.id + ' (needs 3★)');
+    } else toast(r.data.error || 'GATE FAILED');
+    return draw();
+  }
+
   if (mode === 'link') {
     if (!hit) return toast('PICK A PLACED STELE');
     if (!linkFrom) { linkFrom = hit.id; draw(); return toast('SOURCE ' + hit.id); }
@@ -770,6 +805,7 @@ async function saveStarts(points) {   // 列表里的 ✕ 仍走这里
 document.getElementById('mCreate').onclick = () => { mode = 'create'; linkFrom = null; sync(); openForm(null); };
 document.getElementById('mPost').onclick = () => { mode = 'post'; linkFrom = null; sync(); };
 document.getElementById('mLink').onclick = () => { mode = 'link'; linkFrom = null; sync(); };
+document.getElementById('mGate').onclick = () => { mode = 'gate'; linkFrom = null; sync(); };
 document.getElementById('mDrag').onclick = () => { mode = 'drag'; linkFrom = null; sync(); draw(); };
 document.getElementById('mStarts').onclick = () => { mode = 'starts'; linkFrom = null; sync(); };
 document.getElementById('mDraw').onclick = () => { mode = 'draw'; linkFrom = null; sync(); draw(); };
@@ -825,6 +861,7 @@ function sync() {
   document.getElementById('mCreate').classList.toggle('on', mode === 'create');
   document.getElementById('mPost').classList.toggle('on', mode === 'post');
   document.getElementById('mLink').classList.toggle('on', mode === 'link');
+  document.getElementById('mGate').classList.toggle('on', mode === 'gate');
   document.getElementById('mDrag').classList.toggle('on', mode === 'drag');
   document.getElementById('mStarts').classList.toggle('on', mode === 'starts');
   document.getElementById('mDraw').classList.toggle('on', mode === 'draw');
