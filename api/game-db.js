@@ -15,7 +15,7 @@ import { addTokens, totalTokens } from '../lib/wallet.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
 
-const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw', PG='game_progress';
+const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw', PG='game_progress', IT='items';
 const cleanStroke=(st)=>{
   if(!st||typeof st!=='object'||!Array.isArray(st.p)) return null;
   const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
@@ -49,6 +49,7 @@ async function handler(req,res){
   const cfg=db.collection(C), claims=db.collection(K), stats=db.collection('userstats'), problems=db.collection('problems');
   const drawCol=db.collection(D);
   const progressCol=db.collection(PG);
+  const itemsCol=db.collection(IT);
   const action=String(req.query.action||'');
   const body=(req.body&&typeof req.body==='object')?req.body:{};
   const MAP=String((req.query&&req.query.map)||body.map||'HA').toUpperCase();
@@ -329,6 +330,71 @@ async function handler(req,res){
     return json(200,{ok:true,config:all});
   }
 
+  // ───────── 道具（items） ─────────
+  const ITEM_DEFS={ devilpass:{ price:50000, label:'DEVIL PASS' } };
+  async function itemCount(user,item){
+    const d=await itemsCol.findOne({user,item},{projection:{_id:0,count:1}});
+    return (d&&d.count)||0;
+  }
+  if(req.method==='GET'&&action==='items'){
+    if(!needUser()) return;
+    const out={};
+    for(const k of Object.keys(ITEM_DEFS)) out[k]=await itemCount(who,k);
+    return json(200,{ok:true,items:out,defs:ITEM_DEFS});
+  }
+  if(req.method==='POST'&&action==='buy'){
+    if(!needUser()) return;
+    const item=String(body.item||'').trim();
+    const def=ITEM_DEFS[item];
+    if(!def) return json(400,{ok:false,error:'UNKNOWN ITEM'});
+    const n=Math.max(1,Math.min(10,Number(body.n)||1));
+    const me=await db.collection('users').findOne({username:who},{projection:{token:1}});
+    const paid=deductTokens(me&&me.token,def.price*n);
+    if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price:def.price*n});
+    await db.collection('users').updateOne({username:who},{$set:{token:paid.token}});
+    await itemsCol.updateOne({user:who,item},{$inc:{count:n},$set:{updatedAt:Date.now()},$setOnInsert:{user:who,item}},{upsert:true});
+    const count=await itemCount(who,item);
+    return json(200,{ok:true,item,count,spent:def.price*n,token:totalTokens(paid.token),taken:paid.taken});
+  }
+  if(req.method==='POST'&&action==='use'){
+    if(!needUser()) return;
+    const item=String(body.item||'').trim();
+    if(!ITEM_DEFS[item]) return json(400,{ok:false,error:'UNKNOWN ITEM'});
+    const n=Math.max(1,Math.min(10,Number(body.n)||1));
+    const have=await itemCount(who,item);
+    if(have<n) return json(400,{ok:false,error:'NOT ENOUGH ITEM',have});
+
+    // 该地图所有未完成的题
+    const docs=await steles.find(mapMatch(MAP),{projection:{_id:0,id:1,problems:1}}).toArray();
+    const myProg=await progressCol.find({user:who,map:MAP},{projection:{_id:0,steleId:1,cleared:1}}).toArray();
+    const doneMap=new Map(myProg.map(function(p){ return [p.steleId,new Set(p.cleared||[])]; }));
+    const pending=[];
+    docs.forEach(function(st){
+      const cleared=doneMap.get(st.id)||new Set();
+      (st.problems||[]).forEach(function(pid){ if(!cleared.has(pid)) pending.push({steleId:st.id,pid}); });
+    });
+    if(!pending.length) return json(400,{ok:false,error:'MAP ALREADY COMPLETE'});
+
+    const picked=[];
+    for(let i=0;i<n;i++){
+      if(!pending.length) break;
+      const idx=Math.floor(Math.random()*pending.length);
+      picked.push(pending.splice(idx,1)[0]);
+    }
+    // 逐题写入进度
+    for(const it of picked){
+      const cur=doneMap.get(it.steleId)||new Set();
+      if(cur.has(it.pid)) continue;
+      cur.add(it.pid);
+      const arr=[...cur];
+      await progressCol.updateOne({user:who,steleId:it.steleId,map:MAP},
+        {$set:{user:who,steleId:it.steleId,map:MAP,cleared:arr,updatedAt:Date.now()}},{upsert:true});
+    }
+    await itemsCol.updateOne({user:who,item},{$inc:{count:-picked.length}});
+    const left=await itemCount(who,item);
+    return json(200,{ok:true,item,used:picked.length,left,cleared:picked});
+  }
+
   if(req.method==='POST'&&action==='claim'){
     if(!needUser()) return;
     const chapter=Number(body.chapter),index=Number(body.index);
@@ -356,13 +422,20 @@ async function handler(req,res){
     const key={chapter,index,user:who,map:MAP};
     if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
 
-    const reward=(conf&&Array.isArray(conf.rewards)&&conf.rewards[index])||0;
-    await claims.insertOne({...key,at:Date.now(),reward,map:MAP});
+    const base=(conf&&Array.isArray(conf.rewards)&&conf.rewards[index])||0;
+    // 十等份权重：1×5、2×3、5、10（共 28），每份再乘 0.70~1.20
+    const WEIGHTS=[1,1,1,1,1,2,2,2,5,10];
+    const shares=WEIGHTS.map(function(w){
+      const k=0.7+Math.random()*0.5;
+      return Math.round(base*w/28*k);
+    });
+    const reward=shares.reduce(function(a,b){return a+b;},0);
+    await claims.insertOne({...key,at:Date.now(),reward,shares,map:MAP});
     if(reward>0){
       const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
       await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
     }
-    return json(200,{ok:true,chapter,index,reward,threshold:thresholds[index],stars:stars});
+    return json(200,{ok:true,chapter,index,reward,shares,threshold:thresholds[index],stars:stars});
   }
 
   return json(404,{ok:false,error:'NO ACTION'});

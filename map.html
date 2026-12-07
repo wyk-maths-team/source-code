@@ -154,6 +154,26 @@ font:17px Consolas,monospace;letter-spacing:.16em;cursor:pointer}
 color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 
+/* 商店 / 道具 */
+.panel.shop{width:min(520px, calc(100vw - 48px))}
+.shopBody{padding:14px;display:flex;flex-direction:column;gap:10px}
+.shopItem{display:flex;align-items:center;gap:12px;padding:10px;border:2px solid #22304a;background:#0c1421}
+.shopIcon{width:64px;height:64px;image-rendering:pixelated;flex:0 0 auto;
+  filter:drop-shadow(0 0 8px rgba(170,90,255,.55))}
+.shopInfo{flex:1;min-width:0}
+.shopName{color:#c9a8ff;letter-spacing:.12em;font-size:11px}
+.shopDesc{color:#94a3b8;font-size:9px;margin-top:3px;text-transform:none;letter-spacing:0}
+.shopHave{color:#94a3b8;font-size:10px;margin-top:5px}
+.shopHave b{color:#ffd43b}
+.shopBuy{border:2px solid #b8860b;background:#ffd43b;color:#241a02;font:11px Consolas,monospace;
+  padding:8px 12px;display:flex;flex-direction:column;gap:2px;align-items:center;cursor:pointer}
+.shopBuy span{font-size:9px;opacity:.75}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:28px;height:28px;border:2px solid #2f4260;background:#111a29;color:#ffd43b;
+  font:15px Consolas,monospace;cursor:pointer}
+.stepper b{min-width:26px;text-align:center;color:#ffedd5}
+.shopMark{position:absolute;width:0;height:0;pointer-events:none}
+
 /* 战利品展示 */
 .veil.loot{background:rgba(3,7,14,.82);backdrop-filter:blur(3px)}
 .lootbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;
@@ -163,6 +183,14 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 .lootbox::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
 .lootbox::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
 .lootTitle{font-size:11px;letter-spacing:.28em;color:var(--mist)}
+.lootGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.lootCell{width:62px;height:62px;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 50% 40%,#1a2a44,#0a1220 72%);
+  border:2px solid #b8860b;box-shadow:0 0 0 2px #05080e,0 0 14px rgba(255,212,94,.2) inset;
+  opacity:0;transform:translateY(6px) scale(.9);animation:lootPop .28s ease-out forwards}
+.lootCell img{width:34px;height:34px;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(150,215,255,.8))}
+.lootCell span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:8px;color:#ffd43b}
+@keyframes lootPop{to{opacity:1;transform:translateY(0) scale(1)}}
 .lootSlot{width:104px;height:104px;display:grid;place-items:center;
   background:radial-gradient(circle at 50% 42%,#1a2a44,#0a1220 70%);
   border:2px solid #b8860b;box-shadow:0 0 0 2px #05080e,0 0 22px rgba(255,212,94,.35) inset,0 0 18px rgba(255,212,94,.18);
@@ -265,9 +293,34 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 <div class="veil loot" id="lootVeil">
   <div class="lootbox">
     <div class="lootTitle">CHEST REWARD</div>
-    <div class="lootSlot" id="lootSlot"><img src="/assets/img/ys.png" alt="raw stone"></div>
+    <div class="lootGrid" id="lootGrid"></div>
     <div class="lootAmt" id="lootAmt">+0</div>
     <div class="lootHint">CLICK ANYWHERE TO COLLECT</div>
+  </div>
+</div>
+
+<div class="veil" id="shopVeil">
+  <div class="panel shop">
+    <div class="ph"><span id="shopTitle">SHOP</span><span class="px" id="shopX">✕</span></div>
+    <div class="shopBody">
+      <div class="shopItem" id="shopDevil">
+        <canvas class="shopIcon" id="devilIcon" width="64" height="64"></canvas>
+        <div class="shopInfo">
+          <div class="shopName">DEVIL PASS</div>
+          <div class="shopDesc">Marks one unsolved problem as complete.</div>
+          <div class="shopHave">You have: <b id="devilHave">0</b></div>
+        </div>
+        <button class="shopBuy" id="devilBuy">BUY<span id="devilPrice">50,000</span></button>
+      </div>
+      <div class="shopItem" id="useRow" style="display:none">
+        <div class="shopInfo" style="flex:1">
+          <div class="shopName">USE PASS</div>
+          <div class="shopHave">Remaining: <b id="useHave">0</b></div>
+        </div>
+        <div class="stepper"><button id="useMinus">−</button><b id="useQty">1</b><button id="usePlus">+</button></div>
+        <button class="shopBuy" id="useGo">USE</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -641,6 +694,26 @@ function buildRevealBlocks() {
   REVEAL.blocks = arr;
 }
 
+function drawDevilPass(ctx, ox, oy, s) {
+  // 16×16 像素：紫色卡片 + 金边 + 恶魔角 + 眼睛
+  var PX0 = s / 16;
+  function px(x, y, w, hh, c) { ctx.fillStyle = c; ctx.fillRect(ox + x * PX0, oy + y * PX0, w * PX0, hh * PX0); }
+  px(2, 3, 12, 11, '#1a1030');        // 卡底
+  px(2, 3, 12, 1, '#7b4fd6');         // 上边
+  px(2, 13, 12, 1, '#4a2e86');        // 下边
+  px(2, 3, 1, 11, '#7b4fd6');
+  px(13, 3, 1, 11, '#4a2e86');
+  px(4, 5, 8, 6, '#2a1a4a');          // 内框
+  // 恶魔角
+  px(4, 2, 1, 2, '#e0b74a'); px(5, 1, 1, 2, '#ffd45e');
+  px(11, 2, 1, 2, '#e0b74a'); px(10, 1, 1, 2, '#ffd45e');
+  // 眼睛
+  px(6, 7, 2, 2, '#ff5f6d'); px(9, 7, 2, 2, '#ff5f6d');
+  px(6, 7, 1, 1, '#ffd0d4'); px(9, 7, 1, 1, '#ffd0d4');
+  // 底部符文
+  px(5, 11, 1, 1, '#ffd45e'); px(7, 11, 2, 1, '#ffd45e'); px(10, 11, 1, 1, '#ffd45e');
+}
+
 function startReveal() {
   buildRevealBlocks();
   REVEAL.on = true;
@@ -706,6 +779,7 @@ function draw() {
   S.starts.forEach(function (p) {
     if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
   });
+  drawShopIcon();
   var gateSrc = gateSourceIds();
   placed().forEach(function (n) {
     var isGate = !!gateSrc[n.id];
@@ -721,6 +795,71 @@ var unlockFx = [], lazerFx = [], unlockRaf = 0, unlockLastFrame = 0;
 
 function unlockIdSet() {
   return placed().filter(function (n) { return isUnlocked(n); }).map(function (n) { return n.id; });
+}
+
+var ITEMS = { devilpass: 0 }, shopMode = 'shop', shopQty = 1;
+
+function syncShop() {
+  var a = document.getElementById('devilHave'); if (a) a.textContent = ITEMS.devilpass;
+  var b = document.getElementById('useHave'); if (b) b.textContent = ITEMS.devilpass;
+  var c = document.getElementById('useQty'); if (c) c.textContent = shopQty;
+  var d = document.getElementById('shopDevil'); if (d) d.style.display = shopMode === 'use' ? 'none' : 'flex';
+  var e = document.getElementById('useRow'); if (e) e.style.display = shopMode === 'use' ? 'flex' : 'none';
+  var t = document.getElementById('shopTitle'); if (t) t.textContent = shopMode === 'use' ? 'DEVIL PASS' : 'SHOP';
+  var q = document.getElementById('useQty'); if (q) q.textContent = shopQty;
+}
+
+function loadItems() {
+  api('items').then(function (r) {
+    if (r.ok && r.data && r.data.items) ITEMS.devilpass = r.data.items.devilpass || 0;
+    syncShop();
+  });
+}
+
+function openShop(mode) {
+  shopMode = mode || 'shop';
+  shopQty = 1;
+  var v = document.getElementById('shopVeil');
+  if (!v) return;
+  v.classList.add('on');
+  syncShop();
+  loadItems();
+}
+
+// 通行证使用动画：逐张从虚空出现 → 飞向目标 → 消失
+function playPassAnimation(list) {
+  var layer = document.getElementById('passLayer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'passLayer';
+    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:60';
+    document.body.appendChild(layer);
+  }
+  var detailOpen = document.getElementById('steleVeil').classList.contains('on');
+  var cvBig = document.getElementById('bigStele');
+  var baseX = innerWidth / 2, baseY = detailOpen ? innerHeight * 0.45 : innerHeight * 0.5;
+  list.forEach(function (it, idx) {
+    setTimeout(function () {
+      var c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      drawDevilPass(c.getContext('2d'), 0, 0, 64);
+      c.style.cssText = 'position:absolute;width:44px;height:44px;image-rendering:pixelated;' +
+        'left:' + (baseX - 22) + 'px;top:-70px;opacity:0;' +
+        'filter:drop-shadow(0 0 14px rgba(170,90,255,.95));transition:all .62s cubic-bezier(.25,.9,.3,1)';
+      layer.appendChild(c);
+      requestAnimationFrame(function () {
+        c.style.opacity = '1';
+        c.style.top = (baseY - 22 + (Math.random() - 0.5) * 90) + 'px';
+        c.style.left = (baseX - 22 + (Math.random() - 0.5) * 220) + 'px';
+        c.style.transform = 'rotate(' + (Math.random() * 40 - 20) + 'deg) scale(1.1)';
+      });
+      setTimeout(function () {
+        c.style.opacity = '0';
+        c.style.transform = 'scale(.4) rotate(120deg)';
+      }, 700);
+      setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1100);
+    }, idx * 340);
+  });
 }
 
 function closeAllVeils() {
@@ -892,6 +1031,20 @@ function drawUnlockFx() {
   }
 }
 
+function drawShopIcon() {
+  var x = 1 * G.T, y = 14 * G.T, S = 2 * G.T;
+  G.rect(g, x, y, S, S, 'rgba(12,8,26,.92)');
+  G.rect(g, x, y, S, 2, '#7b4fd6');
+  G.rect(g, x, y + S - 2, S, 2, '#8c6ff0');
+  var cx2 = x + S / 2;
+  G.rect(g, cx2 - 9, y + 8, 18, 4, '#b8860b');      // 遮阳棚
+  G.rect(g, cx2 - 8, y + 12, 16, 9, '#2a1a4a');     // 柜台
+  G.rect(g, cx2 - 8, y + 12, 16, 1, '#7b4fd6');
+  G.rect(g, cx2 - 4, y + 15, 8, 5, '#ffd43b');      // 金币
+  G.rect(g, cx2 - 2, y + 16, 4, 2, '#fff2b8');
+  G.rect(g, cx2 - 8, y + 22, 16, 2, '#4a2e86');
+}
+
 function ensurePlayable() {
   var list = placed();
   list.forEach(function (n) { n.__forced = false; });
@@ -923,6 +1076,16 @@ function hotspots() {
   hall.title = 'RETURN TO HALL';
   hall.onclick = function () { location.href = '/hall'; };
   host.appendChild(hall);
+
+  var shopHot = document.createElement('div');
+  shopHot.className = 'hot shop';
+  shopHot.style.left = (1 * G.T) * PXCSS + 'px';
+  shopHot.style.top = (14 * G.T) * PXCSS + 'px';
+  shopHot.style.width = (2 * G.T) * PXCSS + 'px';
+  shopHot.style.height = (2 * G.T) * PXCSS + 'px';
+  shopHot.title = 'SHOP';
+  shopHot.onclick = function () { openShop('shop'); };
+  host.appendChild(shopHot);
 
   placed().forEach(function (n) {
     var d = document.createElement('div');
@@ -1108,8 +1271,19 @@ function gemBurst(amount, fromEl) {
 
 var pendingLoot = null;
 
-function showLoot(reward) {
+function showLoot(reward, shares) {
   var v = document.getElementById('lootVeil');
+  var grid = document.getElementById('lootGrid');
+  if (grid) {
+    grid.innerHTML = '';
+    (shares && shares.length ? shares : [reward]).forEach(function (val, i) {
+      var cell = document.createElement('div');
+      cell.className = 'lootCell';
+      cell.innerHTML = '<img src="/assets/img/ys.png" alt=""><span>' + fmtTokens(val) + '</span>';
+      cell.style.animationDelay = (i * 70) + 'ms';
+      grid.appendChild(cell);
+    });
+  }
   document.getElementById('lootAmt').textContent = '+' + fmtTokens(reward);
   v.classList.add('on');
 }
@@ -1152,7 +1326,7 @@ function claimChest(ch, idx, chestEl) {
     if (reward > 0) {
       S.token = before + reward;
       pendingLoot = { reward: reward, before: before };
-      showLoot(reward);
+      showLoot(reward, r.data.shares);
     }
     drawReward();
     if (reward <= 0) toast('CHEST OPENED');
@@ -1214,6 +1388,15 @@ function drawBig(n) {
   }
   p(5, 18, 3, 2, '#2d6b38');
 }
+
+bigCv.addEventListener('click', function (e) {
+  if (!current) return;
+  var r = bigCv.getBoundingClientRect();
+  var x = (e.clientX - r.left) / r.width * bigCv.width;
+  var y = (e.clientY - r.top) / r.height * bigCv.height;
+  var cx = bigCv.width / 2, cy = bigCv.height * 0.54;
+  if (Math.hypot(x - cx, y - cy) < 44 && gateSourceIds()[current.id]) openShop('use');
+});
 
 function stageOf(k, n) {
   if (!n || k <= 0) return 0;
@@ -1335,6 +1518,35 @@ function openStele(n) {
     c.strokeStyle = isGate ? 'rgba(255,120,100,.8)' : mixHex('#b7a077', '#ffd45e', st);
     c.beginPath(); c.ellipse(cx, bY + 34, R * 1.25, 30, 0, 0.15, Math.PI - 0.15); c.stroke();
     c.globalAlpha = 1;
+
+    // 魔王裂缝（仅 GATE 源）
+    var allDone = (() => { var cl = Array.isArray(n.cleared) ? n.cleared : list.slice(0, n.solved || 0); return cl.length >= list.length; })();
+    if (isGate && !allDone) {
+      c.save();
+      c.translate(cx, cy);
+      c.fillStyle = 'rgba(4,2,10,.94)';
+      c.beginPath();
+      c.moveTo(-5, -R * 0.62);
+      c.lineTo(6, -R * 0.28);
+      c.lineTo(-3, -R * 0.06);
+      c.lineTo(7, R * 0.2);
+      c.lineTo(-2, R * 0.5);
+      c.lineTo(3, R * 0.66);
+      c.lineTo(-9, R * 0.5);
+      c.lineTo(1, R * 0.18);
+      c.lineTo(-8, -R * 0.02);
+      c.lineTo(2, -R * 0.3);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(255,110,96,.5)'; c.lineWidth = 1.5; c.stroke();
+      // 金色 +
+      c.fillStyle = '#ffd45e';
+      c.fillRect(-7, -2, 14, 4);
+      c.fillRect(-2, -7, 4, 14);
+      c.fillStyle = '#fff2b8';
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    }
 
     // 球体
     var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
@@ -2060,6 +2272,31 @@ function bind() {
     toast('+' + fmtTokens(reward) + ' TOKEN');
   };
 
+  document.getElementById('shopX').onclick = function () { document.getElementById('shopVeil').classList.remove('on'); };
+  document.getElementById('shopVeil').onclick = function (e) { if (e.target.id === 'shopVeil') this.classList.remove('on'); };
+  document.getElementById('devilBuy').onclick = function () {
+    api('buy', 'POST', { item: 'devilpass', n: 1 }).then(function (r) {
+      if (!r.ok) return toast(r.data.error || 'BUY FAILED');
+      ITEMS.devilpass = r.data.count || 0;
+      if (typeof r.data.token === 'number') S.token = r.data.token;
+      syncShop(); syncHud();
+      toast('BOUGHT DEVIL PASS · ' + fmtTokens(r.data.spent));
+    });
+  };
+  document.getElementById('useMinus').onclick = function () { shopQty = Math.max(1, shopQty - 1); syncShop(); };
+  document.getElementById('usePlus').onclick = function () { shopQty = Math.min(Math.max(1, ITEMS.devilpass), shopQty + 1); syncShop(); };
+  document.getElementById('useGo').onclick = function () {
+    var n = shopQty;
+    api('use', 'POST', { item: 'devilpass', n: n }).then(function (r) {
+      if (!r.ok) return toast(r.data.error || 'USE FAILED');
+      ITEMS.devilpass = r.data.left || 0;
+      shopQty = 1;
+      syncShop();
+      playPassAnimation(r.data.cleared || []);
+      toast('USED ' + (r.data.used || 0) + ' PASS');
+      setTimeout(function () { refresh(); }, 1400);
+    });
+  };
   document.getElementById('steleX').onclick = function () { document.getElementById('steleVeil').classList.remove('on'); };
   document.getElementById('steleVeil').onclick = function (e) { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
   document.getElementById('cardX').onclick = function () { document.getElementById('cardVeil').classList.remove('on'); };
@@ -2104,6 +2341,8 @@ function toast(m) {
 }
 
 bind();
+var di = document.getElementById('devilIcon');
+if (di) drawDevilPass(di.getContext('2d'), 0, 0, 64);
 refresh();
 requestAnimationFrame(function () {
   fitScale(); draw(); hotspots(); drawReward(); focusCurrent();
