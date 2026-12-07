@@ -111,6 +111,20 @@ async function handler(req,res){
     return json(200,{ok:true,problem:{id:p.id,name:p.name||'',statement:sanitizeStatement(p.statement),difficulty:p.difficulty||0,tags:p.tags||[],type:p.type||'text'}});
   }
 
+  // MOxxFIyy 链式题：返回同组上一题的标准答案
+  if(req.method==='GET'&&action==='prev-answer'){
+    if(!needUser()) return;
+    const id=String(req.query.id||'').trim().toUpperCase();
+    const m=/^(MO\d{2})FI(\d{1,2})$/.exec(id);
+    if(!m) return json(200,{ok:true,prev:null});
+    const n=Number(m[2]);
+    if(n<=1) return json(200,{ok:true,prev:null});
+    const prevId=m[1]+'FI'+String(n-1).padStart(2,'0');
+    const p=await problems.findOne({id:prevId},{projection:{_id:0,id:1,ans:1}});
+    if(!p) return json(200,{ok:true,prev:null});
+    return json(200,{ok:true,prev:{id:p.id,ans:String(p.ans||'')}});
+  }
+
   if(req.method==='POST'&&action==='create'){
     if(!needAdmin()) return;
     const id=cleanId(body.id),pids=cleanIds(body.problems);
