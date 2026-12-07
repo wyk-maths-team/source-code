@@ -497,8 +497,26 @@ function playPassAnimation(list) {
   });
 }
 
+function animatePassUnlocks(beforeIds, touchedSteleIds) {
+  var after = unlockIdSet();
+  var fresh = after.filter(function (id) { return beforeIds.indexOf(id) < 0; });
+  if (fresh.length) {
+    var src = placed().filter(function (n) { return touchedSteleIds.indexOf(n.id) >= 0; })[0] || placed()[0];
+    var fxBefore = after.filter(function (id) { return beforeIds.indexOf(id) >= 0; });
+    if (src) triggerUnlockFx(src, fxBefore);
+  }
+  // 因通行证而满星的碑：发射激光
+  touchedSteleIds.forEach(function (id) {
+    var n = placed().filter(function (q) { return q.id === id; })[0];
+    if (!n) return;
+    var total = (n.problems || []).length;
+    if (total && (n.solved || 0) >= total) pushLazer(n.x, n.y);
+  });
+}
+
 function closeAllVeils() {
-  ['steleVeil', 'cardVeil', 'helpVeil'].forEach(function (id) {
+  // 题卡（cardVeil）交给 shatterCard 播碎裂动画，这里不碰
+  ['steleVeil', 'helpVeil', 'shopVeil'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.classList.remove('on');
   });
@@ -539,6 +557,11 @@ function startUnlockLoop() {
 }
 
 var lazerCv = null, lazerCtx = null, lazerRaf = 0;
+
+function pushLazer(x, y) {
+  lazerFx.push({ x: x, y: y, t0: performance.now(), dur: 2400 });
+  startLazerLoop();
+}
 
 function startLazerLoop() {
   if (lazerRaf) return;
@@ -616,8 +639,7 @@ function drawUnlockFx() {
       if (target) target.unlock = 0;
       unlockFx.splice(i, 1);
       // 完全解锁：向天发射水晶大小的激光
-      lazerFx.push({ x: fx.to.x, y: fx.to.y, t0: now, dur: 2400 });
-      startLazerLoop();
+      pushLazer(fx.to.x, fx.to.y);
       continue;
     }
     if (target) target.unlock = Math.min(1, Math.pow(p, 0.65));
@@ -1896,7 +1918,7 @@ function bind() {
   document.getElementById('lootVeil').onclick = function () {
     var v = document.getElementById('lootVeil');
     if (!v.classList.contains('on')) return;
-    var slot = document.getElementById('lootSlot');
+    var slot = document.getElementById('lootSlot') || document.getElementById('lootGrid') || document.getElementById('lootAmt');
     var rect = slot.getBoundingClientRect();
     v.classList.remove('on');
     if (!pendingLoot) return;
@@ -1927,9 +1949,15 @@ function bind() {
       ITEMS.devilpass = r.data.left || 0;
       shopQty = 1;
       syncShop();
-      playPassAnimation(r.data.cleared || []);
+      var clearedList = r.data.cleared || [];
+      var touched = [];
+      clearedList.forEach(function (c) { if (touched.indexOf(c.steleId) < 0) touched.push(c.steleId); });
+      var beforeIds = unlockIdSet();
+      playPassAnimation(clearedList);
       toast('USED ' + (r.data.used || 0) + ' PASS');
-      setTimeout(function () { refresh(); }, 1400);
+      setTimeout(function () {
+        refresh().then(function () { animatePassUnlocks(beforeIds, touched); });
+      }, 1200);
     });
   };
   document.getElementById('steleX').onclick = function () { document.getElementById('steleVeil').classList.remove('on'); };
