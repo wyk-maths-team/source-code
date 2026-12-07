@@ -364,8 +364,12 @@ async function handler(req,res){
     const have=await itemCount(who,item);
     if(have<n) return json(400,{ok:false,error:'NOT ENOUGH ITEM',have});
 
-    // 该地图所有未完成的题
-    const docs=await steles.find(mapMatch(MAP),{projection:{_id:0,id:1,problems:1}}).toArray();
+    // 只允许作用于魔王水晶（GATE 源）
+    const gateLinks=await links.find(Object.assign({type:'gate'},mapMatch(MAP)),{projection:{_id:0,a:1}}).toArray();
+    let gateIds=[...new Set(gateLinks.map(function(l){return l.a;}))];
+    if(body.steleId) gateIds=[String(body.steleId)];
+    if(!gateIds.length) return json(400,{ok:false,error:'NO DEVIL STELE'});
+    const docs=await steles.find(Object.assign({id:{$in:gateIds}},mapMatch(MAP)),{projection:{_id:0,id:1,problems:1}}).toArray();
     const myProg=await progressCol.find({user:who,map:MAP},{projection:{_id:0,steleId:1,cleared:1}}).toArray();
     const doneMap=new Map(myProg.map(function(p){ return [p.steleId,new Set(p.cleared||[])]; }));
     const pending=[];
@@ -373,7 +377,7 @@ async function handler(req,res){
       const cleared=doneMap.get(st.id)||new Set();
       (st.problems||[]).forEach(function(pid){ if(!cleared.has(pid)) pending.push({steleId:st.id,pid}); });
     });
-    if(!pending.length) return json(400,{ok:false,error:'MAP ALREADY COMPLETE'});
+    if(!pending.length) return json(400,{ok:false,error:'DEVIL STELES ALREADY FULL'});
 
     const picked=[];
     for(let i=0;i<n;i++){
