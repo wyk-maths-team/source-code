@@ -415,19 +415,7 @@ async function handleSingleSubmit(ctx) {
   if (guestBlockedFromProblem({ username: effectiveUsername, role }, pid)) {
     return res.status(404).json({ success: false, message: 'Problem not found' });
   }
-  // 🔗 链式题闸门：HKMO 的 FI 题分段依赖（1-2-3-4 链，5-6-7-8 链，段首无前置）。
-  // 上一题没在判题机上通过，就不许提交这一题。admin/root 放行，便于调试。
-  if (role !== 'admin' && role !== 'root' && isChainId(pid)) {
-    const chain = await checkChainPrev(db, effectiveUsername, pid);
-    if (chain.hasPrev && !chain.solved) {
-      return res.status(403).json({
-        success: false,
-        code: 'CHAIN_LOCKED',
-        prevId: chain.prevId,
-        message: 'This question continues from ' + chain.prevId + '. Solve that part first.',
-      });
-    }
-  }
+  // 🔗 链式题闸门已移除：FI 题不再要求先完成上一题。
 
   // ⭐ FS（forced steps）：禁止 text 提交（admin/root 例外，方便测试）
   if (problem.FS === true && type === 'text'
