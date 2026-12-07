@@ -3,6 +3,26 @@
 (function () {
 'use strict';
 var G = window.GP, PX = 3;
+
+// iOS Safari 会把双指手势升级成"整站页面缩放"，导致离开地图后全站卡在放大状态。
+// 这里明确拦截页面级手势，双指动作只交给地图自己的 pinch 逻辑。
+(function () {
+  function block(e) { if (e.cancelable) e.preventDefault(); }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+    document.addEventListener(t, block, { passive: false });
+  });
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  // 离开页面时把可能被改动的全局样式恢复，避免影响后续页面
+  window.addEventListener('pagehide', function () {
+    try {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.touchAction = '';
+    } catch (err) {}
+  });
+})();
 function currentMapKey() {
   var q = '';
   try { q = (new URLSearchParams(location.search).get('map') || '').toUpperCase(); } catch (e) {}
@@ -36,7 +56,10 @@ function fitScale() {
   var sc = document.getElementById('scroll');
   var availH = Math.max(140, sc.clientHeight || window.innerHeight);
   // 内部渲染倍率：放大时提高分辨率，避免糊
-  PX = Math.max(3, Math.min(5, Math.ceil(3 * Math.max(1, ZOOM))));
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  var smallScreen = Math.min(window.innerWidth, window.innerHeight) < 900;
+  var basePx = (coarse || smallScreen) ? 2 : 3;
+  PX = Math.max(basePx, Math.min(5, Math.ceil(basePx * Math.max(1, ZOOM))));
   var cw = G.COLS * G.T * PX, chh = G.ROWS * G.T * PX;
   if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
 
@@ -247,14 +270,19 @@ function startWeather() {
     FX.parts.push(p);
   }
 
+  var coarseFx = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  var minFrame = coarseFx ? 33 : 16;   // 触屏 30fps
+  var lastPaint = 0;
   function loop(t) {
     sync();
     W0 = fx.width; H0 = fx.height;
-    c.clearRect(0, 0, W0, H0);
     if (reduce) { FX.raf = 0; return; }
+    if (t - lastPaint < minFrame) { FX.raf = requestAnimationFrame(loop); return; }
+    lastPaint = t;
+    c.clearRect(0, 0, W0, H0);
     var dt = Math.min(0.05, (t - (FX.last || t)) / 1000);
     FX.last = t;
-    var want = Math.min(240, Math.round(W0 / 14));
+    var want = Math.min(coarseFx ? 120 : 240, Math.round(W0 / (coarseFx ? 28 : 14)));
     while (FX.parts.length < want) spawn(Math.floor(Math.random() * 7));
     for (var i = FX.parts.length - 1; i >= 0; i--) {
       var q = FX.parts[i];
@@ -375,6 +403,14 @@ function paintReveal(k) {
   }
 }
 
+function visibleRange() {
+  var sc = document.getElementById('scroll');
+  var k = PXCSS || 1;
+  var x0 = Math.max(0, (sc.scrollLeft || 0) / k - 96);
+  var x1 = x0 + (sc.clientWidth || window.innerWidth) / k + 192;
+  return [x0, x1];
+}
+
 function draw() {
   if (!g) fitScale();
   // ① 地形覆盖层（数组）
@@ -386,7 +422,9 @@ function draw() {
   }
   g.drawImage(TERRAIN_CV, 0, 0, cv.width, cv.height);
   // 网格（每格 16px 细线 + 章节分隔）
-  for (var gx = 0; gx <= G.COLS; gx++) {
+  var vr = visibleRange();
+  var c0 = Math.max(0, Math.floor(vr[0] / G.T)), c1 = Math.min(G.COLS, Math.ceil(vr[1] / G.T));
+  for (var gx = c0; gx <= c1; gx++) {
     var lineC = (gx % G.CHW === 0) ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.045)';
     G.rect(g, gx * G.T, 0, 1, G.ROWS * G.T, lineC);
   }
@@ -398,7 +436,7 @@ function draw() {
   var decoRows = MAP_KEY === 'MO' ? (window.MAP_DECOR_MO || []) : (window.MAP_DECOR || []);
   for (var ty = 0; ty < G.ROWS; ty++) {
     var drow = decoRows[ty] || '';
-    for (var tx = 0; tx < G.COLS; tx++) {
+    for (var tx = c0; tx < c1; tx++) {
       var sym = drow.charAt(tx);
       if (!sym || sym === '.' || occ[tx + ',' + ty]) continue;
       G.deco(g, G.chapterOf(tx).theme, sym, tx * G.T, ty * G.T);
@@ -408,7 +446,13 @@ function draw() {
   ensurePlayable();
 
   // ③ 手绘道路（DRAW，来自数据库）
-  (S.draw || []).forEach(function (st) { G.paintStroke(g, st); });
+  (S.draw || []).forEach(function (st) {
+    var p0 = st.p && st.p[0];
+    if (!p0) return;
+    var sx = p0[0] * G.T;
+    if (sx < vr[0] - 400 || sx > vr[1] + 400) return;
+    G.paintStroke(g, st);
+  });
   drawHallPortal();
 
   S.starts.forEach(function (p) {
@@ -416,7 +460,7 @@ function draw() {
   });
   drawShopIcon();
   var gateSrc = gateSourceIds();
-  placed().forEach(function (n) {
+  placed().filter(function (n) { return n.x * G.T >= vr[0] - 32 && n.x * G.T <= vr[1]; }).forEach(function (n) {
     var isGate = !!gateSrc[n.id];
     G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0,
       locked: !isUnlocked(n), unlock: n.unlock || 0, big: isGate, gateBase: isGate });
@@ -702,7 +746,11 @@ function drawShopIcon() {
   G.rect(g, cx2 - 8, y + 22, 16, 2, '#4a2e86');
 }
 
+var lastEnsure = 0;
 function ensurePlayable() {
+  var now = performance.now();
+  if (now - lastEnsure < 800) return;
+  lastEnsure = now;
   var list = placed();
   list.forEach(function (n) { n.__forced = false; });
   var open = list.filter(function (n) {
