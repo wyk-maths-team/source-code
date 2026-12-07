@@ -259,9 +259,11 @@ async function handler(req,res){
     const [A,B]=await Promise.all([steles.findOne({id:a}),steles.findOne({id:b})]);
     if(!A||!B) return json(404,{ok:false,error:'NOT FOUND'});
     if(A.x===null||B.x===null) return json(400,{ok:false,error:'PLACE BOTH FIRST'});
-    if(await links.findOne({$or:[{a,b},{a:b,b:a}]})) return json(409,{ok:false,error:'ALREADY LINKED'});
-    await links.insertOne({a,b,createdAt:Date.now(),map:MAP});
-    return json(200,{ok:true});
+    const type=String(body.type||'normal')==='gate'?'gate':'normal';
+    // 两点之间只保留一个连接：先清掉旧的
+    await links.deleteMany({$or:[{a,b},{a:b,b:a}]});
+    await links.insertOne({a,b,type,createdAt:Date.now(),map:MAP});
+    return json(200,{ok:true,link:{a,b,type}});
   }
   if(req.method==='DELETE'&&action==='link'){
     if(!needAdmin()) return;

@@ -317,16 +317,26 @@ window.GP = (function () {
   function stele(g, n) {
     // 16x16：环形基座 + 宝珠，头顶三颗星表示进度
     const x = n.x * T, y = n.y * T;
+    const big = !!n.big;                       // gate 源水晶：更大
+    const gateBase = !!n.gateBase;             // 红黑底座
     const mk = starsOf(n.solved || 0, (n.problems || []).length);
     const un = Math.max(0, Math.min(1, n.unlock || 0));
     const locked = !!n.locked && un <= 0.001;
     const perfect = mk === 3 && !locked;
     const tint = (lk, ul) => (un > 0 && n.locked ? mixHex(lk, ul, un) : (locked ? lk : ul));
 
-    rect(g, x+2, y+15, 12, 1, tint('#5c4a10', '#6f6047'));
-    rect(g, x+1, y+14, 14, 1, tint('#8a6f18', '#b9a37a'));
-    rect(g, x+2, y+13, 12, 1, tint('#c9a227', '#d8c9a6'));
-    rect(g, x+4, y+12, 8, 1, tint('#e0bb3c', '#efe2c8'));
+    if (gateBase) {
+      rect(g, x+1, y+15, 14, 1, '#2a0c0c');
+      rect(g, x+0, y+14, 16, 1, '#5a1414');
+      rect(g, x+1, y+13, 14, 1, '#8c1f1f');
+      rect(g, x+3, y+12, 10, 1, '#c0342a');
+      rect(g, x+4, y+11, 8, 1, 'rgba(0,0,0,.35)');
+    } else {
+      rect(g, x+2, y+15, 12, 1, tint('#5c4a10', '#6f6047'));
+      rect(g, x+1, y+14, 14, 1, tint('#8a6f18', '#b9a37a'));
+      rect(g, x+2, y+13, 12, 1, tint('#c9a227', '#d8c9a6'));
+      rect(g, x+4, y+12, 8, 1, tint('#e0bb3c', '#efe2c8'));
+    }
     rect(g, x+4, y+11, 8, 1, 'rgba(0,0,0,.25)');
 
     // 水晶球配色：上亮下深 + 边缘反光
@@ -338,10 +348,11 @@ window.GP = (function () {
     const hi   = tint('#aab4c6', '#ffffff');
     const spk  = tint('#e6ecf5', '#ffffff');
     const glint= tint('#6f7c92', '#9ed0ff');   // 底部反光
-    const cx = x + 8, cy = y + 6;
+    const cx = x + 8, cy = y + (big ? 5 : 6);
+    const R0 = big ? 7 : 5;                    // 球半径
 
-    for (let dy = -5; dy <= 5; dy++) {
-      const w = Math.round(Math.sqrt(Math.max(0, 25 - dy*dy)));
+    for (let dy = -R0; dy <= R0; dy++) {
+      const w = Math.round(Math.sqrt(Math.max(0, R0*R0 - dy*dy)));
       if (!w) continue;
       // 上亮下深三段渐变，模拟玻璃球
       const col = dy <= -2 ? g1 : dy <= 1 ? g2 : dy <= 3 ? g3 : g4;
