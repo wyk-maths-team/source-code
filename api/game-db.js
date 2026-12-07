@@ -331,7 +331,7 @@ async function handler(req,res){
   }
 
   // ───────── 道具（items） ─────────
-  const ITEM_DEFS={ devilpass:{ price:50000, label:'DEVIL PASS' } };
+  const ITEM_DEFS={ devilpass:{ price:200000, label:'DEVIL PASS' } };
   async function itemCount(user,item){
     const d=await itemsCol.findOne({user,item},{projection:{_id:0,count:1}});
     return (d&&d.count)||0;
@@ -430,7 +430,7 @@ async function handler(req,res){
     // 十等份权重：1×5、2×3、5、10（共 28），每份再乘 0.70~1.20
     const WEIGHTS=[1,1,1,1,1,2,2,2,5,10];
     const shares=WEIGHTS.map(function(w){
-      const k=0.7+Math.random()*0.5;
+      const k=0.7+Math.random()*0.58;
       return Math.round(base*w/28*k);
     });
     const reward=shares.reduce(function(a,b){return a+b;},0);
