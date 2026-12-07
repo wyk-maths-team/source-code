@@ -71,6 +71,31 @@ function fitScale() {
   return true;
 }
 
+// 滚动时让顶部章节栏跟着走（只做 DOM 高亮，绝不触发画布重绘）
+(function bindRailFollow() {
+  var sc = document.getElementById('scroll');
+  var rail = document.getElementById('rail');
+  if (!sc || !rail) return;
+  var lastCh = 0, raf = 0;
+  function sync() {
+    raf = 0;
+    var cx = ((sc.scrollLeft || 0) + sc.clientWidth / 2) / (PXCSS || 1);
+    var ch = chapterOfX(cx);
+    if (ch === lastCh) return;
+    lastCh = ch;
+    var chips = rail.querySelectorAll('.chip');
+    if (chips.length !== G.CHAPTERS.length) return;
+    Array.prototype.forEach.call(chips, function (b, i) { b.classList.toggle('on', i === ch - 1); });
+    var target = chips[ch - 1];
+    if (target) {
+      var want = target.offsetLeft - rail.clientWidth / 2 + target.offsetWidth / 2;
+      if (rail.scrollTo) rail.scrollTo({ left: Math.max(0, want), behavior: 'smooth' });
+      else rail.scrollLeft = Math.max(0, want);
+    }
+  }
+  sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+})();
+
 // 静态层已覆盖整张地图，滚动只移动视口，无需重绘（避免大位图重复 drawImage）
 
 fitScale();
