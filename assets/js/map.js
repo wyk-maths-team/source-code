@@ -71,6 +71,15 @@ function fitScale() {
   return true;
 }
 
+(function bindScrollRepaint() {
+  var sc = document.getElementById('scroll');
+  if (!sc) return;
+  sc.addEventListener('scroll', function () {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(function () { scrollRaf = 0; draw(); });
+  }, { passive: true });
+})();
+
 fitScale();
 function placed() { return S.steles.filter(function (s) { return s.x !== null && s.x !== undefined; }); }
 function focusCurrent() {
@@ -191,6 +200,11 @@ function refresh() {
         token: r.data.token || 0, rating: r.data.rating || 0
       };
     }
+    // 局部更新：道路/水晶数量变了才重建静态层，否则只重画动态层
+    var sig = MAP_KEY + '|' + ((S && S.steles) || []).length + '|' +
+      ((S && S.draw) || []).map(function (st) { return st.id; }).join(',');
+    if (sig !== staticSig) { staticSig = sig; markStaticDirty(); }
+
     var chs = (r.ok && r.data && Array.isArray(r.data.chapters)) ? r.data.chapters : null;
     if (chs && chs.length && G.setChapters) {
       G.setChapters(chs);
@@ -378,6 +392,11 @@ function drawDevilPass(ctx, ox, oy, s) {
 }
 
 function startReveal() {
+  // 入场像素动画已移除，直接绘制
+  REVEAL.on = false;
+  draw();
+  return;
+
   buildRevealBlocks();
   REVEAL.on = true;
   REVEAL.t0 = performance.now();
@@ -403,6 +422,50 @@ function paintReveal(k) {
   }
 }
 
+var STATIC_CV = null, staticDirty = true, staticSig = '', scrollRaf = 0;
+
+function markStaticDirty() { staticDirty = true; }
+
+function buildStatic() {
+  if (!STATIC_CV) STATIC_CV = document.createElement('canvas');
+  if (STATIC_CV.width !== cv.width || STATIC_CV.height !== cv.height) {
+    STATIC_CV.width = cv.width; STATIC_CV.height = cv.height;
+  }
+  var sg = G.makeCtx(STATIC_CV, PX);
+  sg.imageSmoothingEnabled = false;
+  sg.clearRect(0, 0, cv.width, cv.height);
+  var real = g;
+  g = sg;
+  try {
+    g.drawImage(TERRAIN_CV, 0, 0, cv.width, cv.height);
+    for (var gx = 0; gx <= G.COLS; gx++) {
+      var lineC = (gx % G.CHW === 0) ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.045)';
+      G.rect(g, gx * G.T, 0, 1, G.ROWS * G.T, lineC);
+    }
+    for (var gy = 0; gy <= G.ROWS; gy++) G.rect(g, 0, gy * G.T, G.COLS * G.T, 1, 'rgba(255,255,255,.045)');
+    var occ = {};
+    placed().forEach(function (n) { occ[n.x + ',' + n.y] = 1; });
+    var decoRows = MAP_KEY === 'MO' ? (window.MAP_DECOR_MO || []) : (window.MAP_DECOR || []);
+    for (var ty = 0; ty < G.ROWS; ty++) {
+      var drow = decoRows[ty] || '';
+      for (var tx = 0; tx < G.COLS; tx++) {
+        var sym = drow.charAt(tx);
+        if (!sym || sym === '.' || occ[tx + ',' + ty]) continue;
+        G.deco(g, G.chapterOf(tx).theme, sym, tx * G.T, ty * G.T);
+      }
+    }
+    (S.draw || []).forEach(function (st) { G.paintStroke(g, st); });
+    if (typeof drawHallPortal === 'function') drawHallPortal();
+    if (typeof drawShopIcon === 'function') drawShopIcon();
+    (S.starts || []).forEach(function (pt) {
+      if (!placed().some(function (n) { return n.x === pt.x && n.y === pt.y; })) G.plusMark(g, pt.x * G.T, pt.y * G.T);
+    });
+  } finally {
+    g = real;
+  }
+  staticDirty = false;
+}
+
 function visibleRange() {
   var sc = document.getElementById('scroll');
   var k = PXCSS || 1;
@@ -413,52 +476,18 @@ function visibleRange() {
 
 function draw() {
   if (!g) fitScale();
-  // ① 地形覆盖层（数组）
   if (!TERRAIN_CV) buildTerrain();
   g.imageSmoothingEnabled = false;
   if (REVEAL.on) {
     paintReveal(Math.min(1, (performance.now() - REVEAL.t0) / REVEAL.dur));
     return;
   }
-  g.drawImage(TERRAIN_CV, 0, 0, cv.width, cv.height);
-  // 网格（每格 16px 细线 + 章节分隔）
-  var vr = visibleRange();
-  var c0 = Math.max(0, Math.floor(vr[0] / G.T)), c1 = Math.min(G.COLS, Math.ceil(vr[1] / G.T));
-  for (var gx = c0; gx <= c1; gx++) {
-    var lineC = (gx % G.CHW === 0) ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.045)';
-    G.rect(g, gx * G.T, 0, 1, G.ROWS * G.T, lineC);
-  }
-  for (var gy = 0; gy <= G.ROWS; gy++) G.rect(g, 0, gy * G.T, G.COLS * G.T, 1, 'rgba(255,255,255,.045)');
-
-  // ② 地表装饰层（数组）
-  var occ = {};
-  placed().forEach(function (n) { occ[n.x + ',' + n.y] = 1; });
-  var decoRows = MAP_KEY === 'MO' ? (window.MAP_DECOR_MO || []) : (window.MAP_DECOR || []);
-  for (var ty = 0; ty < G.ROWS; ty++) {
-    var drow = decoRows[ty] || '';
-    for (var tx = c0; tx < c1; tx++) {
-      var sym = drow.charAt(tx);
-      if (!sym || sym === '.' || occ[tx + ',' + ty]) continue;
-      G.deco(g, G.chapterOf(tx).theme, sym, tx * G.T, ty * G.T);
-    }
-  }
+  if (staticDirty) buildStatic();
+  g.drawImage(STATIC_CV, 0, 0, cv.width, cv.height);
 
   ensurePlayable();
 
-  // ③ 手绘道路（DRAW，来自数据库）
-  (S.draw || []).forEach(function (st) {
-    var p0 = st.p && st.p[0];
-    if (!p0) return;
-    var sx = p0[0] * G.T;
-    if (sx < vr[0] - 400 || sx > vr[1] + 400) return;
-    G.paintStroke(g, st);
-  });
-  drawHallPortal();
-
-  S.starts.forEach(function (p) {
-    if (!placed().some(function (n) { return n.x === p.x && n.y === p.y; })) G.plusMark(g, p.x * G.T, p.y * G.T);
-  });
-  drawShopIcon();
+  var vr = visibleRange();
   var gateSrc = gateSourceIds();
   placed().filter(function (n) { return n.x * G.T >= vr[0] - 32 && n.x * G.T <= vr[1]; }).forEach(function (n) {
     var isGate = !!gateSrc[n.id];
@@ -522,21 +551,39 @@ function playPassAnimation(list) {
       var c = document.createElement('canvas');
       c.width = 64; c.height = 64;
       drawDevilPass(c.getContext('2d'), 0, 0, 64);
-      c.style.cssText = 'position:absolute;width:44px;height:44px;image-rendering:pixelated;' +
+      c.style.cssText = 'position:absolute;width:44px;height:44px;image-rendering:pixelated;z-index:2;' +
         'left:' + (baseX - 22) + 'px;top:-70px;opacity:0;' +
         'filter:drop-shadow(0 0 14px rgba(170,90,255,.95));transition:all .62s cubic-bezier(.25,.9,.3,1)';
       layer.appendChild(c);
+
+      // 详情页打开时：飞向该题对应的珠子
+      var target = { x: baseX + (Math.random() - 0.5) * 220, y: baseY + (Math.random() - 0.5) * 90 };
+      if (detailOpen && cvBig && window.__bigBeads) {
+        var bead = null;
+        for (var bi = 0; bi < window.__bigBeads.length; bi++) {
+          if (window.__bigBeads[bi].pid === it.pid) { bead = window.__bigBeads[bi]; break; }
+        }
+        if (bead) {
+          var br = cvBig.getBoundingClientRect();
+          target = {
+            x: br.left + bead.x * (br.width / cvBig.width),
+            y: br.top + bead.y * (br.height / cvBig.height)
+          };
+        }
+      }
       requestAnimationFrame(function () {
         c.style.opacity = '1';
-        c.style.top = (baseY - 22 + (Math.random() - 0.5) * 90) + 'px';
-        c.style.left = (baseX - 22 + (Math.random() - 0.5) * 220) + 'px';
-        c.style.transform = 'rotate(' + (Math.random() * 40 - 20) + 'deg) scale(1.1)';
+        c.style.left = (target.x - 22) + 'px';
+        c.style.top = (target.y - 22) + 'px';
+        c.style.transform = 'rotate(' + (Math.random() * 30 - 15) + 'deg) scale(1.05)';
       });
+      // 命中：珠子爆金光
       setTimeout(function () {
         c.style.opacity = '0';
-        c.style.transform = 'scale(.4) rotate(120deg)';
-      }, 700);
-      setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1100);
+        c.style.transform = 'scale(.35) rotate(120deg)';
+        if (detailOpen && it.pid) { ballLoop.popPid = it.pid; ballLoop.popAt = performance.now(); }
+      }, 640);
+      setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1000);
     }, idx * 340);
   });
 }
@@ -1144,11 +1191,13 @@ function openStele(n) {
   var A0 = 160, A1 = 380, N = list.length;
 
   var pts = [];
+  window.__bigBeads = null;
   for (var i = 0; i < N; i++) {
     var ang = (N === 1 ? 270 : A0 + (A1 - A0) * i / (N - 1)) * Math.PI / 180;
     pts.push({ x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R, pid: list[i], r: 17 });
   }
 
+  window.__bigBeads = pts;
   function isCleared(pid) {
     var cl = Array.isArray(n.cleared) ? n.cleared : list.slice(0, n.solved || 0);
     return cl.indexOf(pid) >= 0;
