@@ -71,14 +71,7 @@ function fitScale() {
   return true;
 }
 
-(function bindScrollRepaint() {
-  var sc = document.getElementById('scroll');
-  if (!sc) return;
-  sc.addEventListener('scroll', function () {
-    if (scrollRaf) return;
-    scrollRaf = requestAnimationFrame(function () { scrollRaf = 0; draw(); });
-  }, { passive: true });
-})();
+// 静态层已覆盖整张地图，滚动只移动视口，无需重绘（避免大位图重复 drawImage）
 
 fitScale();
 function placed() { return S.steles.filter(function (s) { return s.x !== null && s.x !== undefined; }); }
@@ -201,7 +194,8 @@ function refresh() {
       };
     }
     // 局部更新：道路/水晶数量变了才重建静态层，否则只重画动态层
-    var sig = MAP_KEY + '|' + ((S && S.steles) || []).length + '|' +
+    var sig = MAP_KEY + '|' +
+      ((S && S.steles) || []).map(function (n) { return n.id + ':' + (n.solved || 0); }).join(',') + '|' +
       ((S && S.draw) || []).map(function (st) { return st.id; }).join(',');
     if (sig !== staticSig) { staticSig = sig; markStaticDirty(); }
 
@@ -460,6 +454,12 @@ function buildStatic() {
     (S.starts || []).forEach(function (pt) {
       if (!placed().some(function (n) { return n.x === pt.x && n.y === pt.y; })) G.plusMark(g, pt.x * G.T, pt.y * G.T);
     });
+    var gs = gateSourceIds();
+    placed().forEach(function (n) {
+      var isGate = !!gs[n.id];
+      G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0,
+        locked: !isUnlocked(n), unlock: n.unlock || 0, big: isGate, gateBase: isGate });
+    });
   } finally {
     g = real;
   }
@@ -487,13 +487,6 @@ function draw() {
 
   ensurePlayable();
 
-  var vr = visibleRange();
-  var gateSrc = gateSourceIds();
-  placed().filter(function (n) { return n.x * G.T >= vr[0] - 32 && n.x * G.T <= vr[1]; }).forEach(function (n) {
-    var isGate = !!gateSrc[n.id];
-    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0,
-      locked: !isUnlocked(n), unlock: n.unlock || 0, big: isGate, gateBase: isGate });
-  });
   drawUnlockFx();
   startWeather();
 }
@@ -611,6 +604,15 @@ function closeAllVeils() {
     var el = document.getElementById(id);
     if (el) el.classList.remove('on');
   });
+}
+
+function unlockRepaint(durationMs) {
+  var until = performance.now() + (durationMs || 3200);
+  (function tick() {
+    if (performance.now() > until) return;
+    markStaticDirty(); draw();
+    setTimeout(tick, 320);
+  })();
 }
 
 function triggerUnlockFx(source, beforeIds) {
