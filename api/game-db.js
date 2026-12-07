@@ -11,7 +11,7 @@
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
-import { addTokens, totalTokens } from '../lib/wallet.js';
+import { addTokens, totalTokens, deductTokens } from '../lib/wallet.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
 
