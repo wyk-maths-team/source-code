@@ -1154,7 +1154,18 @@ function openStele(n) {
     c.beginPath(); c.ellipse(cx, bY + 34, R * 1.25, 30, 0, 0.15, Math.PI - 0.15); c.stroke();
     c.globalAlpha = 1;
 
-    // 魔王裂缝（仅 GATE 源）
+    // 球体
+    var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    g1.addColorStop(0, '#ffffff');
+    g1.addColorStop(0.26, mixHex('#8fa3bb', '#f6feff', st));
+    g1.addColorStop(0.62, mixHex('#2f4665', '#4fb2e6', st));
+    g1.addColorStop(1, mixHex('#0f1d33', '#0c3550', st));
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = g1; c.fill();
+    c.lineWidth = 3;
+    c.strokeStyle = stage === 4 ? '#ffe9a8' : (st > 0 ? 'rgba(130,195,240,.8)' : 'rgba(8,20,42,.9)');
+    c.stroke();
+
+    // 魔王裂缝（画在球体之上）
     var allDone = (() => { var cl = Array.isArray(n.cleared) ? n.cleared : list.slice(0, n.solved || 0); return cl.length >= list.length; })();
     if (isGate && !allDone) {
       c.save();
@@ -1173,26 +1184,15 @@ function openStele(n) {
       c.lineTo(2, -R * 0.3);
       c.closePath();
       c.fill();
-      c.strokeStyle = 'rgba(255,110,96,.5)'; c.lineWidth = 1.5; c.stroke();
+      c.strokeStyle = 'rgba(255,110,96,.55)'; c.lineWidth = 1.5; c.stroke();
       // 金色 +
       c.fillStyle = '#ffd45e';
-      c.fillRect(-7, -2, 14, 4);
-      c.fillRect(-2, -7, 4, 14);
+      c.fillRect(-8, -2, 16, 4);
+      c.fillRect(-2, -8, 4, 16);
       c.fillStyle = '#fff2b8';
-      c.fillRect(-1, -1, 2, 2);
+      c.fillRect(-2, -2, 4, 4);
       c.restore();
     }
-
-    // 球体
-    var g1 = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-    g1.addColorStop(0, '#ffffff');
-    g1.addColorStop(0.26, mixHex('#8fa3bb', '#f6feff', st));
-    g1.addColorStop(0.62, mixHex('#2f4665', '#4fb2e6', st));
-    g1.addColorStop(1, mixHex('#0f1d33', '#0c3550', st));
-    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fillStyle = g1; c.fill();
-    c.lineWidth = 3;
-    c.strokeStyle = stage === 4 ? '#ffe9a8' : (st > 0 ? 'rgba(130,195,240,.8)' : 'rgba(8,20,42,.9)');
-    c.stroke();
 
     // 底座前唇（压在球体下缘）
     c.lineWidth = 7;
