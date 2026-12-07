@@ -141,6 +141,10 @@ font:17px Consolas,monospace;letter-spacing:.16em;cursor:pointer}
 .diff{color:var(--gold)}
 .stmt{max-height:320px;overflow:auto}
 .stmt img{max-width:100%}
+.prevAns{margin-top:10px;padding:8px 10px;border:2px solid #2f4260;background:#0b1220;display:flex;
+  flex-direction:column;gap:4px;font-size:11px}
+.prevAns b{color:#94a3b8;font-weight:400;letter-spacing:.12em;font-size:9px}
+.prevAns span{color:#ffd43b;font-size:15px;letter-spacing:.04em;text-transform:none;word-break:break-all}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0b1220;border:2px solid var(--gold);
 color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
@@ -465,6 +469,7 @@ function refresh() {
       TERRAIN_CV = null;
       buildRail();
       fitScale();
+      startReveal();
       var chapterLabel = document.querySelector('.hud .who small');
       if (chapterLabel) chapterLabel.textContent = G.CHAPTERS.length + ' CHAPTERS';
     }
@@ -605,11 +610,55 @@ function buildTerrain() {
   TERRAIN_CV = G.terrainCanvas(rows, window.MAP_PALETTE || [], 2);
 }
 
+var REVEAL = { on: false, t0: 0, dur: 460, blocks: [] };
+
+function buildRevealBlocks() {
+  var BW = 32, BH = 32;
+  var cols = Math.ceil(cv.width / BW), rows = Math.ceil(cv.height / BH);
+  var arr = [];
+  for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) arr.push([x * BW, y * BH]);
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = (Math.random() * (i + 1)) | 0;
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  REVEAL.blocks = arr;
+}
+
+function startReveal() {
+  buildRevealBlocks();
+  REVEAL.on = true;
+  REVEAL.t0 = performance.now();
+  var fxLayer = document.getElementById('fx');
+  if (fxLayer) fxLayer.style.opacity = '0';
+  (function tick() {
+    var k = (performance.now() - REVEAL.t0) / REVEAL.dur;
+    draw();
+    if (k < 1) { requestAnimationFrame(tick); return; }
+    REVEAL.on = false;
+    if (fxLayer) fxLayer.style.opacity = '';
+    draw(); hotspots(); drawReward();
+  })();
+}
+
+function paintReveal(k) {
+  g.fillStyle = '#05080f';
+  g.fillRect(0, 0, cv.width, cv.height);
+  var n = Math.ceil(REVEAL.blocks.length * k);
+  for (var i = 0; i < n; i++) {
+    var b = REVEAL.blocks[i];
+    g.drawImage(TERRAIN_CV, b[0], b[1], 32, 32, b[0], b[1], 32, 32);
+  }
+}
+
 function draw() {
   if (!g) fitScale();
   // ① 地形覆盖层（数组）
   if (!TERRAIN_CV) buildTerrain();
   g.imageSmoothingEnabled = false;
+  if (REVEAL.on) {
+    paintReveal(Math.min(1, (performance.now() - REVEAL.t0) / REVEAL.dur));
+    return;
+  }
   g.drawImage(TERRAIN_CV, 0, 0, cv.width, cv.height);
   // 网格（每格 16px 细线 + 章节分隔）
   for (var gx = 0; gx <= G.COLS; gx++) {
@@ -1627,6 +1676,18 @@ function doSubmitSteps(btn) {
     .then(function () { btn.disabled = false; });
 }
 
+function loadPrevAnswer(pid) {
+  var box = document.getElementById('prevAnswerBox');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!/^MO\d{2}FI\d{1,2}$/i.test(String(pid || ''))) return;
+  api('prev-answer&id=' + encodeURIComponent(pid)).then(function (r) {
+    var prev = r.ok && r.data && r.data.prev;
+    if (!prev || !prev.ans) return;
+    box.innerHTML = '<div class="prevAns"><b>PREVIOUS ANSWER · ' + prev.id + '</b><span>' + prev.ans + '</span></div>';
+  });
+}
+
 function openCard(stele, pid, cleared) {
   currentProblem = { stele: stele, pid: pid, cleared: !!cleared };
   var card = document.getElementById('cardEl');
@@ -1650,7 +1711,9 @@ function openCard(stele, pid, cleared) {
     var p = r.data.problem;
     body.innerHTML = '<div class="pname">' + (p.name || p.id) +
       (p.difficulty ? ' <span class="diff">⚑ ' + p.difficulty + '</span>' : '') + '</div>' +
-      '<div class="stmt">' + (p.statement || '<i style="color:#94a3b8">NO STATEMENT</i>') + '</div>';
+      '<div class="stmt">' + (p.statement || '<i style="color:#94a3b8">NO STATEMENT</i>') + '</div>' +
+      '<div id="prevAnswerBox"></div>';
+    loadPrevAnswer(pid);
     try {
       renderMathInElement(body, {
         delimiters: [
@@ -1727,10 +1790,21 @@ function shatterCard() {
   requestAnimationFrame(tick);
 }
 
+function submitValue(raw) {
+  var v = String(raw || '').trim();
+  if (!v) return v;
+  // 纯数值（含科学计数）原样提交
+  if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(v)) return v;
+  var ev = null;
+  try { ev = evalExpr(v); } catch (e) { ev = null; }
+  if (ev !== null && isFinite(ev)) return Number(ev).toFixed(6);
+  return v;
+}
+
 function doSubmit(goBtn) {
   if (!currentProblem) return Promise.resolve();
   if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
-  var answer = document.getElementById('cardInput').value.trim();
+  var answer = submitValue(document.getElementById('cardInput').value);
   if (!answer) { toast('TYPE AN ANSWER'); return Promise.resolve(); }
   var msg = document.getElementById('cardMsg');
   msg.textContent = 'SUBMITTING…';
