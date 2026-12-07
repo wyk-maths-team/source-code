@@ -343,8 +343,6 @@ function draw() {
     g.globalAlpha = 0.55; g.strokeStyle = 'rgba(255,212,59,.75)'; g.lineWidth = Math.max(1, PX);
     if (g.setLineDash) g.setLineDash([6 * PX, 5 * PX]);
     S.links.forEach(l => {
-      const isGate = (l.type || 'normal') === 'gate';
-      const label = (isGate ? 'GATE ' : 'LINK ') + l.a + ' → ' + l.b;
       const A = placed().find(n => n.id === l.a), B = placed().find(n => n.id === l.b);
       if (!A || !B) return;
       const pa = posOf(A), pb = posOf(B);
