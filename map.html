@@ -438,7 +438,7 @@ function api(action, method, body) {
   var headers = {};
   if (body) headers['Content-Type'] = 'application/json';
   if (t) headers['Authorization'] = 'Bearer ' + t;
-  return fetch('/api/game-db?action=' + action, {
+  return fetch('/api/game-db?action=' + action + '&map=' + MAP_KEY, {
     method: method || 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined
   }).then(function (r) {
     if (r.status === 401) showSignin();
@@ -466,7 +466,7 @@ function syncHud() {
 }
 
 function refresh() {
-  return api('state&map=' + MAP_KEY).then(function (r) {
+  return api('state').then(function (r) {
     if (r.ok) {
       S = {
         steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
