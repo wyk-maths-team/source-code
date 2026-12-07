@@ -1652,7 +1652,7 @@ function shatterCard() {
   el.style.opacity = '0';
   var t0 = performance.now();
   function tick(t) {
-    var k = Math.min(1, (t - t0) / 900);
+    var k = Math.min(1, (t - t0) / 600);
     var dt = k * 0.95;
     c.clearRect(0, 0, W, H);
     shards.forEach(function (s) {
