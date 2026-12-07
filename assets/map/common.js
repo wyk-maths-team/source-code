@@ -161,7 +161,12 @@ window.GP = (function () {
     plank: { f:'#6b543b', d:'#463629', l:'#8d7150' },   // 木板
     brick: { f:'#9a5b45', d:'#6b3c2c', l:'#c07a5e' },   // 红砖
     sand:  { f:'#c9b073', d:'#9a8352', l:'#e0c98f' },   // 细沙
-    ice:   { f:'#8fc7e8', d:'#5b93b8', l:'#cbe8f7' }    // 冰面
+    ice:   { f:'#8fc7e8', d:'#5b93b8', l:'#cbe8f7' },   // 冰面
+    cobble:{ f:'#6d6a63', d:'#484640', l:'#948f86' },   // 卵石
+    wood:  { f:'#7a5a38', d:'#4e371f', l:'#a17c4e' },   // 原木
+    lava:  { f:'#9c2f1c', d:'#511509', l:'#ff9a3c' },   // 熔岩
+    gold:  { f:'#c9a227', d:'#6f5510', l:'#ffe9a8' },   // 金砖
+    vine:  { f:'#4f7a3a', d:'#2c4520', l:'#86c46e' }    // 藤蔓
   };
   function paintStroke(g, st) {
     if (!st || !Array.isArray(st.p) || st.p.length < 2) return;
@@ -188,6 +193,56 @@ window.GP = (function () {
     g.lineWidth = Math.max(1, w * T * px * 0.22);
     g.stroke();
     g.globalAlpha = 1;
+
+    // 各样式专属纹理
+    const step = Math.max(1, Math.round(3 * px));
+    const drawDots = (color, size, gap, alpha) => {
+      g.globalAlpha = alpha;
+      g.fillStyle = color;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+        const d = Math.hypot(bx - ax, by - ay);
+        const n = Math.max(1, Math.floor(d / (gap * px)));
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.5) / n;
+          const x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
+          if (i * 7 + k * 13 % 5 === 0) continue;
+          g.fillRect(x - size * px / 2, y - size * px / 2, size * px, size * px);
+        }
+      }
+      g.globalAlpha = 1;
+    };
+    const jitter = (x, y, amp) => [x + Math.sin(x * 0.7 + y * 1.3) * amp * px, y + Math.cos(x * 1.1 - y * 0.5) * amp * px];
+
+    if (st.s === 'cobble') {
+      drawDots(col.l, 1, 4, 0.35);
+      drawDots(col.d, 1, 5, 0.3);
+    } else if (st.s === 'wood') {
+      g.globalAlpha = 0.5; g.strokeStyle = col.d;
+      g.lineWidth = Math.max(1, px);
+      for (let o = -1; o <= 1; o += 2) {
+        g.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const [x, y] = pts[i];
+          const dx = w * T * px * 0.28 * o;
+          if (i === 0) g.moveTo(x, y + dx); else g.lineTo(x, y + dx);
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    } else if (st.s === 'lava') {
+      drawDots(col.l, 1, 3, 0.55);
+      drawDots('#ffe6a8', 1, 7, 0.5);
+    } else if (st.s === 'gold') {
+      drawDots(col.l, 1, 5, 0.6);
+    } else if (st.s === 'vine') {
+      g.globalAlpha = 0.7; g.fillStyle = col.l;
+      for (let i = 0; i < pts.length; i += 2) {
+        const [x, y] = jitter(pts[i][0], pts[i][1], w * 7);
+        g.fillRect(x - px, y - px, px * 2, px * 2);
+      }
+      g.globalAlpha = 1;
+    }
     g.restore();
   }
 

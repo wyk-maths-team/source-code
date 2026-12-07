@@ -20,7 +20,7 @@ const cleanStroke=(st)=>{
   if(!st||typeof st!=='object'||!Array.isArray(st.p)) return null;
   const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
   if(p.length<2) return null;
-  const style=['dirt','stone','plank','brick','sand','ice'].includes(st.s)?st.s:'dirt';
+  const style=['dirt','stone','plank','brick','sand','ice','cobble','wood','lava','gold','vine'].includes(st.s)?st.s:'dirt';
   const w=Math.max(0.25,Math.min(4,Math.round((Number(st.w)||0.5)*4)/4));
   return {p:p.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),s:style,w:w};
 };
@@ -140,13 +140,30 @@ async function handler(req,res){
   }
   if(req.method==='POST'&&action==='draw-add'){
     if(!needAdmin()) return;
-    const add=(Array.isArray(body.strokes)?body.strokes:[]).map(cleanStroke).filter(Boolean)
-      .map((x,i)=>({id:'s'+Date.now().toString(36)+i, ...x}));
+    const add=(Array.isArray(body.strokes)?body.strokes:[]).map(function(st){
+      const c=cleanStroke(st);
+      if(!c) return null;
+      const incoming=(st&&typeof st.id==='string')?st.id:'';
+      const id=/^[A-Za-z0-9_-]{4,40}$/.test(incoming)?incoming:('s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+      return Object.assign({id}, c);
+    }).filter(Boolean);
     if(!add.length) return json(400,{ok:false,error:'NO STROKES'});
     await drawCol.updateOne({key:MAP},{$setOnInsert:{key:MAP},$push:{strokes:{$each:add}}},{upsert:true});
     const d=await drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}});
     return json(200,{ok:true,strokes:(d&&d.strokes)||[]});
   }
+  if(req.method==='POST'&&action==='draw-replace'){
+    if(!needAdmin()) return;
+    const id=String(body.id||''), pts=Array.isArray(body.p)?body.p:[];
+    if(!id||pts.length<2) return json(400,{ok:false,error:'BAD STROKE'});
+    const d=await drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}});
+    const list=((d&&d.strokes)||[]).map(function(st){
+      return st.id===id?Object.assign({},st,{p:pts}):st;
+    });
+    await drawCol.updateOne({key:MAP},{$set:{strokes:list}},{upsert:true});
+    return json(200,{ok:true,strokes:list});
+  }
+
   if(req.method==='POST'&&action==='draw-undo'){
     if(!needAdmin()) return;
     const d=await drawCol.findOne({key:MAP});
@@ -218,7 +235,7 @@ async function handler(req,res){
     if(!needAdmin()) return;
     const pts=(Array.isArray(body.points)?body.points:[]).map(p=>({x:Number(p.x),y:Number(p.y)}))
       .filter(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.y>=0);
-    await startsCol.updateOne({key:'default'},{$set:{points:pts}},{upsert:true});
+    await startsCol.updateOne({key:MAP},{$set:{key:MAP,points:pts,map:MAP}},{upsert:true});
     return json(200,{ok:true,points:pts});
   }
   if(req.method==='POST'&&action==='link'){

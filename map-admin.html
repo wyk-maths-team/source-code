@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='0a3a43ff';</script><meta charset="utf-8"><title>MAP EDITOR</title>
+<script>window.__BUILD_V='9b634110';</script><meta charset="utf-8"><title>MAP EDITOR</title>
 <style>
 :root{--ink:#090d16;--panel:#111a29;--panel2:#0c1421;--line:#22304a;--line2:#2f4260;
 --gold:#ffd43b;--mist:#94a3b8;--paper:#ffedd5;--red:#e11d48;--green:#3f9b4c}
@@ -69,6 +69,11 @@ canvas{display:block;image-rendering:pixelated}
     <button class="btn" id="dBrick">BRICK</button>
     <button class="btn" id="dSand">SAND</button>
     <button class="btn" id="dIce">ICE</button>
+    <button class="btn" id="dCobble">COBBLE</button>
+    <button class="btn" id="dWood">WOOD</button>
+    <button class="btn" id="dLava">LAVA</button>
+    <button class="btn" id="dGold">GOLD</button>
+    <button class="btn" id="dVine">VINE</button>
     <button class="btn" id="dWide">W+</button>
     <button class="btn" id="dNarrow">W-</button>
     <button class="btn" id="dUndo">UNDO</button>
@@ -152,6 +157,52 @@ function unbusy(key) { BUSY.delete(key); }
 let mode = 'create';
 let brush = { s: 'dirt', w: 0.5 };
 let stroke = null;
+const STYLES = ['dirt','stone','plank','brick','sand','ice','cobble','wood','lava','gold','vine'];
+const STYLE_BTNS = ['dDirt','dStone','dPlank','dBrick','dSand','dIce','dCobble','dWood','dLava','dGold','dVine'];
+const rawById = new Map();   // stroke id -> 原始（未平滑）点
+
+function simplifyPts(pts, tol) {
+  if (pts.length < 3) return pts.slice();
+  const keep = new Array(pts.length).fill(false);
+  keep[0] = keep[pts.length - 1] = true;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [i0, i1] = stack.pop();
+    let maxD = 0, idx = -1;
+    const [x0, y0] = pts[i0], [x1, y1] = pts[i1];
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1e-6;
+    for (let i = i0 + 1; i < i1; i++) {
+      const d = Math.abs(dy * (pts[i][0] - x0) - dx * (pts[i][1] - y0)) / len;
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > tol && idx > 0) { keep[idx] = true; stack.push([i0, idx], [idx, i1]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+function chaikin(pts, iters) {
+  let cur = pts;
+  for (let k = 0; k < iters; k++) {
+    if (cur.length < 3) return cur;
+    const out = [cur[0]];
+    for (let i = 0; i < cur.length - 1; i++) {
+      const [x0, y0] = cur[i], [x1, y1] = cur[i + 1];
+      out.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
+      out.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+    }
+    out.push(cur[cur.length - 1]);
+    cur = out;
+  }
+  return cur;
+}
+
+function smoothPath(pts) {
+  if (!pts || pts.length < 3) return pts;
+  const simp = simplifyPts(pts, 0.14);
+  const curve = chaikin(simp, 2);
+  return simplifyPts(curve, 0.05);   // 曲线后再精简，避免点数膨胀
+}
 let drawMask = [];
 const drawQueue = [];
 let drawFlushing = false;
@@ -163,7 +214,14 @@ async function flushDrawQueue() {
       const st = drawQueue.shift();
       const r = await api('draw-add', 'POST', { strokes: [st] });
       const list = r.data && r.data.strokes;
-      if (r.ok && Array.isArray(list)) S.draw = list;
+      if (r.ok && Array.isArray(list)) {
+        S.draw = list;
+        const added = list[list.length - 1];
+        if (added && added.id) {
+          st.id = added.id;
+          if (st.raw) rawById.set(added.id, st.raw);
+        }
+      }
       else if (!r.ok) toast((r.data && r.data.error) || 'DRAW FAILED');
       draw();
     }
@@ -530,7 +588,7 @@ const steleAt = (x, y) => {
 cv.addEventListener('mousedown', e => {
   if (mode === 'draw') {
     const q = tileF(e);
-    stroke = { p: [[q.x, q.y]], s: brush.s, w: brush.w };
+    stroke = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p: [[q.x, q.y]], s: brush.s, w: brush.w };
     draw();
     return;
   }
@@ -563,6 +621,10 @@ window.addEventListener('mouseup', async () => {
     const st = stroke;
     stroke = null;
     if (st.p.length >= 2) {
+      if (st.p.length >= 3) {
+        st.raw = st.p.map(q => [q[0], q[1]]);   // 原始点，供 UNDO 撤销平滑
+        st.p = smoothPath(st.raw);
+      }
       S.draw = (S.draw || []).concat([st]);   // 本地先显示
       drawQueue.push(st);
       draw();
@@ -673,12 +735,30 @@ document.getElementById('mDraw').onclick = () => { mode = 'draw'; linkFrom = nul
 ['Dirt','Stone','Plank','Brick','Sand','Ice'].forEach(k => {
   document.getElementById('d' + k).onclick = () => { brush.s = k.toLowerCase(); sync(); draw(); };
 });
+STYLE_BTNS.forEach((id, i) => {
+  const btn = document.getElementById(id);
+  if (btn) btn.onclick = () => { brush.s = STYLES[i]; sync(); draw(); };
+});
 document.getElementById('dWide').onclick = () => { brush.w = Math.min(3, Math.round((brush.w + 0.25) * 4) / 4); sync(); draw(); };
 document.getElementById('dNarrow').onclick = () => { brush.w = Math.max(0.25, Math.round((brush.w - 0.25) * 4) / 4); sync(); draw(); };
 document.getElementById('dUndo').onclick = async () => {
   if (BUSY.has('undo')) return; BUSY.add('undo');
   try {
     const last = (S.draw || [])[S.draw.length - 1];
+    const rawPts = last ? (last.raw || (last.id && rawById.get(last.id))) : null;
+    if (last && last.id && rawPts) {
+      const raw = rawPts;
+      const rr = await api('draw-replace', 'POST', { id: last.id, p: raw });
+      const list2 = rr.data && rr.data.strokes;
+      if (rr.ok && Array.isArray(list2)) {
+        S.draw = list2;
+        rawById.delete(last.id);
+        delete last.raw;
+        draw();
+        toast('SMOOTHING UNDONE');
+        return;
+      }
+    }
     const r = await api('draw-undo', 'POST', last && last.id ? { id: last.id } : { n: 1 });
     const list = r.data && r.data.strokes;
     if (r.ok && Array.isArray(list)) { S.draw = list; }
@@ -708,8 +788,8 @@ function sync() {
   document.getElementById('mDraw').classList.toggle('on', mode === 'draw');
   const db = document.getElementById('drawBar');
   db.style.display = mode === 'draw' ? 'inline-flex' : 'none';
-  ['dDirt','dStone','dPlank','dBrick','dSand','dIce'].forEach((id, i) => {
-    document.getElementById(id).classList.toggle('on', brush.s === ['dirt','stone','plank','brick','sand','ice'][i]);
+  STYLE_BTNS.forEach((id, i) => {
+    document.getElementById(id).classList.toggle('on', brush.s === STYLES[i]);
   });
   document.getElementById('dWide').textContent = 'W+';
   document.getElementById('dNarrow').textContent = 'W-';
@@ -719,7 +799,7 @@ function sync() {
     : mode === 'create' ? 'Click a stele to edit · CREATE opens the form'
     : mode === 'post' ? 'Click an empty tile to place an unplaced stele'
     : mode === 'link' ? 'Click two steles: link (undirected prerequisite), or unlink if joined'
-    : mode === 'draw' ? 'Drag to paint a road · style ' + brush.s.toUpperCase() + ' · width ' + brush.w + ' · UNDO / CLEAR'
+    : mode === 'draw' ? ''
     : 'Click ground to add a start, click a start to remove';
   draw();
 }
