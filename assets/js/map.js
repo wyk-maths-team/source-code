@@ -1071,12 +1071,14 @@ function showLoot(reward, shares) {
     (shares && shares.length ? shares : [reward]).forEach(function (val, i) {
       var cell = document.createElement('div');
       cell.className = 'lootCell';
-      cell.innerHTML = '<img src="/assets/img/ys.png" alt=""><span>' + fmtTokens(val) + '</span>';
+      cell.innerHTML = '<img src="/assets/img/ys.png" alt="">';
       cell.style.animationDelay = (i * 70) + 'ms';
       grid.appendChild(cell);
     });
   }
   document.getElementById('lootAmt').textContent = '+' + fmtTokens(reward);
+  var rangeEl = document.getElementById('lootRange');
+  if (rangeEl) rangeEl.textContent = 'EACH SHARD ×0.70 – ×1.28';
   v.classList.add('on');
 }
 
