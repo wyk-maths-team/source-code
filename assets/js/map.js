@@ -86,12 +86,7 @@ function fitScale() {
     var chips = rail.querySelectorAll('.chip');
     if (chips.length !== G.CHAPTERS.length) return;
     Array.prototype.forEach.call(chips, function (b, i) { b.classList.toggle('on', i === ch - 1); });
-    var target = chips[ch - 1];
-    if (target) {
-      var want = target.offsetLeft - rail.clientWidth / 2 + target.offsetWidth / 2;
-      if (rail.scrollTo) rail.scrollTo({ left: Math.max(0, want), behavior: 'smooth' });
-      else rail.scrollLeft = Math.max(0, want);
-    }
+    // 章节栏不自动滚动，只同步高亮
   }
   sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
 })();
@@ -445,6 +440,7 @@ function paintReveal(k) {
   }
 }
 
+var dynSteles = {};   // 正在播放解锁演出的水晶：从静态层剔除，逐帧动态绘制
 var STATIC_CV = null, staticDirty = true, staticSig = '', scrollRaf = 0;
 
 function markStaticDirty() { staticDirty = true; }
@@ -485,6 +481,7 @@ function buildStatic() {
     });
     var gs = gateSourceIds();
     placed().forEach(function (n) {
+      if (dynSteles[n.id]) return;          // 演出中的水晶交给动态层
       var isGate = !!gs[n.id];
       G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0,
         locked: !isUnlocked(n), unlock: n.unlock || 0, big: isGate, gateBase: isGate });
@@ -516,6 +513,13 @@ function draw() {
 
   ensurePlayable();
 
+  Object.keys(dynSteles).forEach(function (id) {
+    var n = placed().filter(function (q) { return q.id === id; })[0];
+    if (!n) { delete dynSteles[id]; return; }
+    var isGate = !!gateSourceIds()[id];
+    G.stele(g, { x: n.x, y: n.y, label: n.id, problems: n.problems, solved: n.solved || 0,
+      locked: !isUnlocked(n), unlock: n.unlock || 0, big: isGate, gateBase: isGate });
+  });
   drawUnlockFx();
   startWeather();
 }
@@ -655,6 +659,7 @@ function triggerUnlockFx(source, beforeIds) {
     for (var i = 0; i < 6; i++) {
       shards.push({ a: (Math.PI * 2 * i) / 6 + Math.random() * 0.5, s: 10 + Math.random() * 16, sz: 1 + Math.floor(Math.random() * 2) });
     }
+    dynSteles[id] = true;
     unlockFx.push({
       toId: id,
       from: { x: source.x, y: source.y },
@@ -664,7 +669,7 @@ function triggerUnlockFx(source, beforeIds) {
       shards: shards,
     });
   });
-  if (unlockFx.length) startUnlockLoop();
+  if (unlockFx.length) { markStaticDirty(); draw(); startUnlockLoop(); }
 }
 
 function startUnlockLoop() {
@@ -759,6 +764,8 @@ function drawUnlockFx() {
     var target = placed().filter(function (q) { return q.id === fx.toId; })[0];
     if (p >= 1) {
       if (target) target.unlock = 0;
+      delete dynSteles[fx.toId];
+      markStaticDirty();
       unlockFx.splice(i, 1);
       // 完全解锁：向天发射水晶大小的激光
       pushLazer(fx.to.x, fx.to.y);
