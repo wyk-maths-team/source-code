@@ -144,15 +144,19 @@ function isUnlocked(n) {
   var preds = predecessors(n.id);
   if (!preds.length) return true;
   // 无向关系 → 只要邻接石碑中有一座已通过即可
+  // 被多座魔王水晶瞄准时：必须所有源头都满星才算解锁
+  var gates = preds.filter(function (p) { return p.type === 'gate' && p.dir === 'in'; });
+  if (gates.length) {
+    return gates.every(function (p) {
+      var q = S.steles.filter(function (s) { return s.id === p.id; })[0];
+      if (!q) return false;
+      var total = (q.problems || []).length;
+      return total > 0 && (q.solved || 0) >= total;
+    });
+  }
   return preds.some(function (p) {
     var q = S.steles.filter(function (s) { return s.id === p.id; })[0];
-    if (!q) return false;
-    if (p.type === 'gate') {
-      if (p.dir === 'out') return false;                    // 自己是源，这条连接不给自己解锁
-      var total = (q.problems || []).length;                 // 源必须满三星
-      return total > 0 && (q.solved || 0) >= total;
-    }
-    return hasMark(q);
+    return q ? hasMark(q) : false;
   });
 }
 
