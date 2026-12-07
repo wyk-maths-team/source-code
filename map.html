@@ -102,6 +102,11 @@ gap:14px;padding:0 14px;position:relative;z-index:2}
 display:grid;place-items:center;font-size:10px;cursor:pointer;margin-left:auto}
 .hp{width:640px}.help{padding:14px 16px;text-transform:none;font-size:13px;line-height:1.9}
 .dp{width:min(520px, calc(100vw - 64px));max-height:78vh;display:block;overflow:auto}
+@media (max-width: 900px) {
+  input, textarea, select { font-size: 16px !important; }
+  .dp { max-height: 86vh; }
+  #bigStele { max-height: 46vh; }
+}
 .dl{padding:14px;display:grid;place-items:center;background:#0a1410;border-right:2px solid var(--line)}
 .dr{padding:10px}
 .row{display:grid;grid-template-columns:30px 100px 1fr 18px;gap:10px;align-items:center;
@@ -1245,7 +1250,8 @@ function openStele(n) {
   var W = 460, H = 470;
   cv2.width = W; cv2.height = H;
   var c = cv2.getContext('2d');
-  var cx = W / 2, cy = H * 0.54, R = 150;
+  var isGate = !!gateSourceIds()[n.id];
+  var cx = W / 2, cy = H * 0.54, R = isGate ? 168 : 150;
   var list = n.problems || [];
   var A0 = 160, A1 = 380, N = list.length;
 
@@ -1303,30 +1309,30 @@ function openStele(n) {
     c.fillStyle = 'rgba(0,0,0,.45)';
     c.beginPath(); c.ellipse(cx, bY + 62, R * 1.38, 22, 0, 0, Math.PI * 2); c.fill();
 
-    c.fillStyle = '#221d29';
+    c.fillStyle = isGate ? '#160808' : '#221d29';
     c.beginPath(); c.ellipse(cx, bY + 62, R * 1.34, 34, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = mixHex('#2c2533', '#3a3220', st);
+    c.fillStyle = isGate ? mixHex('#2a0d0e', '#4a1010', st) : mixHex('#2c2533', '#3a3220', st);
     c.beginPath(); c.ellipse(cx, bY + 50, R * 1.30, 32, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = mixHex('#3b3345', '#54452a', st);
+    c.fillStyle = isGate ? mixHex('#3a1214', '#6a1a1a', st) : mixHex('#3b3345', '#54452a', st);
     c.beginPath(); c.ellipse(cx, bY + 34, R * 1.25, 30, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = mixHex('#4c4358', '#6b5733', st);
+    c.fillStyle = isGate ? mixHex('#4a1618', '#8c2222', st) : mixHex('#4c4358', '#6b5733', st);
     c.beginPath(); c.ellipse(cx, bY + 18, R * 1.19, 28, 0, 0, Math.PI * 2); c.fill();
 
     // 顶沿
-    c.fillStyle = mixHex('#6d6478', '#9a7c44', st);
+    c.fillStyle = isGate ? mixHex('#5a1a1c', '#a82e2e', st) : mixHex('#6d6478', '#9a7c44', st);
     c.beginPath(); c.ellipse(cx, bY, R * 1.14, 26, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = mixHex('#8a8090', '#c9a25a', st);
+    c.fillStyle = isGate ? mixHex('#6f2224', '#c84040', st) : mixHex('#8a8090', '#c9a25a', st);
     c.beginPath(); c.ellipse(cx, bY - 4, R * 1.14, 22, 0, 0, Math.PI * 2); c.fill();
 
-    // 顶沿金环
+    // 顶沿环
     c.lineWidth = 2;
-    c.strokeStyle = mixHex('rgba(190,175,140,.35)', 'rgba(255,220,130,.95)', st);
+    c.strokeStyle = isGate ? 'rgba(255,110,96,.95)' : mixHex('rgba(190,175,140,.35)', 'rgba(255,220,130,.95)', st);
     c.beginPath(); c.ellipse(cx, bY - 4, R * 1.14, 22, 0, 0, Math.PI * 2); c.stroke();
 
-    // 中层装饰金线
+    // 中层装饰线
     c.lineWidth = 1.4;
     c.globalAlpha = 0.45 + st * 0.4;
-    c.strokeStyle = mixHex('#b7a077', '#ffd45e', st);
+    c.strokeStyle = isGate ? 'rgba(255,120,100,.8)' : mixHex('#b7a077', '#ffd45e', st);
     c.beginPath(); c.ellipse(cx, bY + 34, R * 1.25, 30, 0, 0.15, Math.PI - 0.15); c.stroke();
     c.globalAlpha = 1;
 
