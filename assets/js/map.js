@@ -508,6 +508,8 @@ function draw() {
     paintReveal(Math.min(1, (performance.now() - REVEAL.t0) / REVEAL.dur));
     return;
   }
+  var liveSig = MAP_KEY + '|' + placed().map(function (n) { return n.id + ':' + (n.solved || 0); }).join(',');
+  if (liveSig !== staticSig) { staticSig = liveSig; staticDirty = true; }
   if (staticDirty) buildStatic();
   g.drawImage(STATIC_CV, 0, 0, cv.width, cv.height);
 
