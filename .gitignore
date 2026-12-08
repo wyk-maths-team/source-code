@@ -122,3 +122,6 @@ wykpybot/
 /_*.py
 .dev-cache/
 .git-rewrite/
+.plan-mode/
+
+PROJECT-CARDS.md
