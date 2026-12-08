@@ -59,7 +59,12 @@ function fitScale() {
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var smallScreen = Math.min(window.innerWidth, window.innerHeight) < 900;
   var basePx = (coarse || smallScreen) ? 2 : 3;
-  PX = Math.max(basePx, Math.min(5, Math.ceil(basePx * Math.max(1, ZOOM))));
+  var want = Math.max(basePx, Math.min(5, Math.ceil(basePx * Math.max(1, ZOOM))));
+  // iOS 单个 canvas 面积上限约 16.7MP，超了画布会直接画不出来；再给内存留裕量，压到 8MP 以内。
+  // MO 图 COLS=324，PX=3 就是 11.9MP（46MB），PX=5 会到 33MP —— 这里兜住。
+  var BUDGET = 8e6;
+  while (want > 1 && G.COLS * G.ROWS * 256 * want * want > BUDGET) want--;
+  PX = want;
   var cw = G.COLS * G.T * PX, chh = G.ROWS * G.T * PX;
   if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
 
@@ -233,6 +238,7 @@ function refresh() {
       var chapterLabel = document.querySelector('.hud .who small');
       if (chapterLabel) chapterLabel.textContent = G.CHAPTERS.length + ' CHAPTERS';
     }
+    markRewardDirty();
     draw(); hotspots(); drawReward(); syncHud(); focusCurrent();
   });
 }
@@ -268,100 +274,164 @@ function drawHallPortal() {
   G.rect(g, cx - 1, cy - R - 3, 2, 2, 'rgba(150,130,255,.5)');
 }
 
-var FX = { started: false, parts: [], bolt: null, nextBolt: 0, last: 0 };
+// ═════════ 天气粒子层：视口大小的固定画布（不再覆盖整张地图） ═════════
+// 原来 #fx 与地图同尺寸（MO 10k×512），每帧整块清屏+重画并把整张画布一起滚动，
+// iPad 上非常吃亏。现在只覆盖 .scroll 的可见区域，粒子用地图坐标，靠偏移跟随滚动。
+var FX = { started: false, parts: [], bolt: null, nextBolt: 0, last: 0, raf: 0, geom: null };
+var FX_VEILS = ['steleVeil', 'cardVeil', 'lootVeil', 'shopVeil', 'helpVeil', 'signinVeil'];
 
 function startWeather() {
   if (FX.started) return;
   FX.started = true;
   var fx = document.getElementById('fx');
+  var sc = document.getElementById('scroll');
   var mapCv = document.getElementById('map');
-  if (!fx || !mapCv) return;
+  if (!fx || !sc || !mapCv) return;
+
+  // 挂到 body 下：否则会被 #mapbox 的 will-change/transform 当成定位容器，
+  // 还会被当成那张 12k 宽地图的一部分一起滚动。
+  if (fx.parentNode !== document.body) document.body.appendChild(fx);
+
   var c = fx.getContext('2d');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var W0 = mapCv.width, H0 = mapCv.height;
+  if (reduce) { fx.style.display = 'none'; return; }
 
-  function sync() {
-    if (fx.width !== mapCv.width || fx.height !== mapCv.height) { fx.width = mapCv.width; fx.height = mapCv.height; }
-  }
-  function band(ci) {
-    var x0 = ci * G.CHW * G.T * PX;
-    return { x0: x0, x1: x0 + G.CHW * G.T * PX };
-  }
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  var minFrame = coarse ? 33 : 16;   // 触屏 30fps
+  var lastPaint = 0;
+  var dpr = 0;
+  var geom = { w: 0, h: 0, left: 0, top: 0 };
+  FX.geom = geom;
 
-  function spawn(ci) {
-    var b = band(ci);
-    var p = { ci: ci, x: b.x0 + Math.random() * (b.x1 - b.x0), y: Math.random() * H0,
-              vx: 0, vy: 0, r: 1.5, kind: 'dot' };
-    if (ci === 0) { p.vy = -6 - Math.random() * 8; p.vx = (Math.random() - .5) * 14; p.kind = 'firefly'; p.r = 1.6 + Math.random() * 1.4; p.ph = Math.random() * 6.28; }
-    else if (ci === 1) { p.vx = 150 + Math.random() * 220; p.vy = 6 + Math.random() * 14; p.kind = 'sand'; p.len = 6 + Math.random() * 14; }
-    else if (ci === 2) { p.vy = -14 - Math.random() * 22; p.vx = (Math.random() - .5) * 10; p.kind = 'ember'; p.r = 1.4; }
-    else if (ci === 3) { p.vy = -10 - Math.random() * 16; p.vx = (Math.random() - .5) * 8; p.kind = 'void'; p.r = 1.8; }
-    else if (ci === 4) { p.vy = 16 + Math.random() * 26; p.vx = (Math.random() - .5) * 12; p.kind = 'ash'; p.r = 1.2 + Math.random(); }
-    else if (ci === 5) { p.vy = -4 - Math.random() * 6; p.vx = (Math.random() - .5) * 10; p.kind = 'star'; p.r = 1.2; p.ph = Math.random() * 6.28; }
-    else { p.vy = 12 + Math.random() * 22; p.vx = (Math.random() - .5) * 18; p.kind = 'snow'; p.r = 1 + Math.random() * 1.4; }
+  function syncGeom() {
+    var r = sc.getBoundingClientRect();
+    var w = Math.max(1, Math.round(r.width));
+    var h = Math.max(1, Math.round(r.height));
+    var d = Math.min(2, window.devicePixelRatio || 1);   // 上限 2 倍，省填充率
+    if (geom.w !== w || geom.h !== h || dpr !== d) {
+      geom.w = w; geom.h = h; dpr = d;
+      fx.style.width = w + 'px'; fx.style.height = h + 'px';
+      fx.width = Math.round(w * d);
+      fx.height = Math.round(h * d);
+      c.setTransform(d, 0, 0, d, 0, 0);
+    }
+    if (geom.left !== r.left || geom.top !== r.top) {
+      geom.left = r.left; geom.top = r.top;
+      fx.style.left = r.left + 'px'; fx.style.top = r.top + 'px';
+    }
+  }
+  syncGeom();
+  window.addEventListener('resize', syncGeom);
+
+  function panelOpen() {
+    for (var i = 0; i < FX_VEILS.length; i++) {
+      var v = document.getElementById(FX_VEILS[i]);
+      if (v && v.classList.contains('on')) return true;
+    }
+    return false;
+  }
+  function stepPx() { return G.T * (PXCSS || 1); }        // 一格 = 多少 CSS px
+  function mapH() { return Math.round(G.ROWS * G.T * (PXCSS || 1)); }
+
+  // 粒子坐标用「地图 CSS 坐标」，滚动时靠 ox/oy 换算到屏幕
+  function spawn() {
+    var MP = stepPx();
+    var vx0 = sc.scrollLeft - 8, vx1 = vx0 + geom.w;
+    var chW = G.CHW * MP;
+    var cA = Math.max(1, Math.min(G.CHAPTERS.length, Math.floor(vx0 / chW) + 1));
+    var cB = Math.max(1, Math.min(G.CHAPTERS.length, Math.floor(vx1 / chW) + 1));
+    var cix = cA + Math.floor(Math.random() * (cB - cA + 1));
+    var b0 = (cix - 1) * chW, b1 = b0 + chW;
+    var sx0 = Math.max(b0, vx0 - 20), sx1 = Math.min(b1, vx1 + 20);
+    if (sx1 <= sx0) { sx0 = b0; sx1 = b1; }
+    var kind = (cix - 1) % 7;
+    var p = {
+      ci: cix, kind: kind, r: 1,
+      x: sx0 + Math.random() * (sx1 - sx0),
+      y: Math.random() * mapH(),
+      vx: 0, vy: 0
+    };
+    if (kind === 0) { p.kind = 'firefly'; p.vy = -3 - Math.random() * 4; p.vx = (Math.random() - .5) * 7; p.r = .9 + Math.random() * .7; p.ph = Math.random() * 6.28; }
+    else if (kind === 1) { p.kind = 'sand'; p.vx = 70 + Math.random() * 110; p.vy = 3 + Math.random() * 7; p.len = 4 + Math.random() * 8; }
+    else if (kind === 2) { p.kind = 'ember'; p.vy = -7 - Math.random() * 11; p.vx = (Math.random() - .5) * 5; p.r = .8; }
+    else if (kind === 3) { p.kind = 'void'; p.vy = -5 - Math.random() * 8; p.vx = (Math.random() - .5) * 4; p.r = 1; }
+    else if (kind === 4) { p.kind = 'ash'; p.vy = 8 + Math.random() * 13; p.vx = (Math.random() - .5) * 6; p.r = .7 + Math.random() * .5; }
+    else if (kind === 5) { p.kind = 'star'; p.vy = -2 - Math.random() * 3; p.vx = (Math.random() - .5) * 5; p.r = .7; p.ph = Math.random() * 6.28; }
+    else { p.kind = 'snow'; p.vy = 6 + Math.random() * 11; p.vx = (Math.random() - .5) * 9; p.r = .6 + Math.random() * .7; }
     FX.parts.push(p);
   }
 
-  var coarseFx = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  var minFrame = coarseFx ? 33 : 16;   // 触屏 30fps
-  var lastPaint = 0;
-  function loop(t) {
-    sync();
-    W0 = fx.width; H0 = fx.height;
-    if (reduce) { FX.raf = 0; return; }
-    if (t - lastPaint < minFrame) { FX.raf = requestAnimationFrame(loop); return; }
-    lastPaint = t;
-    c.clearRect(0, 0, W0, H0);
+  function paint(t) {
+    var h = geom.h, MH = mapH();
+    var ox = 8 - sc.scrollLeft;
+    // 地图比视口高时 flex 会按顶部对齐（安全对齐），否则垂直居中
+    var oy = (MH > h ? 0 : (h - MH) / 2) - (sc.scrollTop || 0);
+    var vx0 = -ox, vx1 = vx0 + geom.w;
+    c.clearRect(0, 0, geom.w, h);
     var dt = Math.min(0.05, (t - (FX.last || t)) / 1000);
     FX.last = t;
-    var want = Math.min(coarseFx ? 120 : 240, Math.round(W0 / (coarseFx ? 28 : 14)));
-    while (FX.parts.length < want) spawn(Math.floor(Math.random() * 7));
+
+    var want = Math.min(coarse ? 80 : 150, Math.round(geom.w / (coarse ? 26 : 13)));
     for (var i = FX.parts.length - 1; i >= 0; i--) {
       var q = FX.parts[i];
-      q.x += q.vx * dt; q.y += q.vy * dt;
-      var b = band(q.ci);
-      if (q.x < b.x0 - 20 || q.x > b.x1 + 20 || q.y < -20 || q.y > H0 + 20) { FX.parts.splice(i, 1); continue; }
-      if (q.kind === 'sand') {
-        c.strokeStyle = 'rgba(238,208,132,.62)'; c.lineWidth = 1.4;
-        c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.len, q.y - 2); c.stroke();
-      } else if (q.kind === 'firefly') {
-        var fl = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.003 + q.ph));
-        c.globalAlpha = fl; c.fillStyle = '#ffe98a'; c.fillRect(q.x, q.y, q.r * 2, q.r * 2);
-        c.globalAlpha = fl * 0.25; c.fillStyle = '#ffd45e'; c.fillRect(q.x - q.r * 2, q.y - q.r * 2, q.r * 6, q.r * 6);
-      } else if (q.kind === 'snow') {
-        c.fillStyle = 'rgba(235,245,255,.85)'; c.fillRect(q.x, q.y, q.r, q.r);
-      } else if (q.kind === 'ash') {
-        c.fillStyle = 'rgba(190,180,170,.55)'; c.fillRect(q.x, q.y, q.r, q.r);
-      } else if (q.kind === 'void') {
-        c.fillStyle = 'rgba(170,110,255,.85)'; c.fillRect(q.x, q.y, q.r, q.r);
-        c.globalAlpha = 0.2; c.fillStyle = '#9b5bff'; c.fillRect(q.x - q.r * 2, q.y - q.r * 2, q.r * 6, q.r * 6);
-      } else if (q.kind === 'star') {
-        var tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.002 + q.ph));
-        c.globalAlpha = tw; c.fillStyle = 'rgba(190,230,255,.9)'; c.fillRect(q.x, q.y, q.r, q.r);
+      if (q.x < vx0 - 90 || q.x > vx1 + 90 || q.y < -90 || q.y > MH + 90) FX.parts.splice(i, 1);
+    }
+    while (FX.parts.length < want) spawn();
+
+    for (var j = FX.parts.length - 1; j >= 0; j--) {
+      var p = FX.parts[j];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y < -60) { p.y = MH + 60; p.x = vx0 + Math.random() * geom.w; }
+      else if (p.y > MH + 60) { p.y = -60; p.x = vx0 + Math.random() * geom.w; }
+      var sx = p.x + ox, sy = p.y + oy;
+      if (sx < -30 || sx > geom.w + 30) continue;
+      if (p.kind === 'sand') {
+        c.strokeStyle = 'rgba(238,208,132,.62)'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - p.len, sy - 1); c.stroke();
+      } else if (p.kind === 'firefly') {
+        var fl = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.003 + p.ph));
+        c.globalAlpha = fl; c.fillStyle = '#ffe98a'; c.fillRect(sx, sy, p.r * 2, p.r * 2);
+        c.globalAlpha = fl * 0.25; c.fillStyle = '#ffd45e'; c.fillRect(sx - p.r * 2, sy - p.r * 2, p.r * 6, p.r * 6);
+      } else if (p.kind === 'snow') {
+        c.fillStyle = 'rgba(235,245,255,.85)'; c.fillRect(sx, sy, p.r, p.r);
+      } else if (p.kind === 'ash') {
+        c.fillStyle = 'rgba(190,180,170,.55)'; c.fillRect(sx, sy, p.r, p.r);
+      } else if (p.kind === 'void') {
+        c.fillStyle = 'rgba(170,110,255,.85)'; c.fillRect(sx, sy, p.r, p.r);
+        c.globalAlpha = 0.2; c.fillStyle = '#9b5bff'; c.fillRect(sx - p.r * 2, sy - p.r * 2, p.r * 6, p.r * 6);
+      } else if (p.kind === 'star') {
+        var tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.002 + p.ph));
+        c.globalAlpha = tw; c.fillStyle = 'rgba(190,230,255,.9)'; c.fillRect(sx, sy, p.r, p.r);
       } else {
-        c.fillStyle = q.ci === 2 ? 'rgba(255,170,90,.75)' : 'rgba(200,220,255,.6)';
-        c.fillRect(q.x, q.y, q.r, q.r);
+        c.fillStyle = p.kind === 'ember' ? 'rgba(255,170,90,.75)' : 'rgba(200,220,255,.6)';
+        c.fillRect(sx, sy, p.r, p.r);
       }
       c.globalAlpha = 1;
     }
+
+    // 闪电：只在视口内随机落下
     if (!FX.bolt || t - FX.bolt.t > 260) {
       if (t > FX.nextBolt) {
-        var ci = Math.random() < 0.6 ? 2 : 5;
-        var bb = band(ci);
-        FX.bolt = { t: t, ci: ci, x: bb.x0 + Math.random() * (bb.x1 - bb.x0) };
+        FX.bolt = { t: t, x: vx0 + Math.random() * geom.w };
         FX.nextBolt = t + 2400 + Math.random() * 3200;
       } else { FX.bolt = null; }
     }
     if (FX.bolt) {
       var age = (t - FX.bolt.t) / 260;
-      var b2 = band(FX.bolt.ci);
-      c.globalAlpha = 0.10 * (1 - age); c.fillStyle = '#cfe4ff'; c.fillRect(b2.x0, 0, b2.x1 - b2.x0, H0);
+      c.globalAlpha = 0.10 * (1 - age); c.fillStyle = '#cfe4ff';
+      c.fillRect(0, 0, geom.w, h);
       c.globalAlpha = 1 - age; c.strokeStyle = '#eaf4ff'; c.lineWidth = 2;
       c.beginPath();
-      var bx = FX.bolt.x, by = 0; c.moveTo(bx, by);
-      for (var s = 0; s < 6; s++) { bx += (Math.random() - .5) * 26; by += H0 * 0.14; c.lineTo(bx, by); }
+      var bx = FX.bolt.x + ox, by = 0; c.moveTo(bx, by);
+      for (var s = 0; s < 6; s++) { bx += (Math.random() - .5) * 26; by += h * 0.15; c.lineTo(bx, by); }
       c.stroke(); c.globalAlpha = 1;
     }
+  }
+
+  function loop(t) {
+    if (panelOpen()) { FX.raf = requestAnimationFrame(loop); return; }   // 面板打开时暂停绘制
+    syncGeom();
+    if (t - lastPaint >= minFrame) { lastPaint = t; paint(t); }
     FX.raf = requestAnimationFrame(loop);
   }
   FX.raf = requestAnimationFrame(loop);
@@ -911,10 +981,17 @@ function playChapterFx(ch) {
   chFxTimer = setTimeout(function () { bar.classList.remove('swap'); }, 720);
 }
 
+// 章节进度条 / 宝箱：只在「章节切换」或「数据变动」时重建。
+// 滚动时会高频调用 drawReward，所以这里必须能几乎零成本地提前返回。
+var rewardCh = 0;
+function markRewardDirty() { rewardCh = 0; }
+
 function drawReward() {
   var sl = document.getElementById('scroll');
+  if (!sl) return;
   var mid = sl.scrollLeft + sl.clientWidth / 2;
   var ch = chapterOfX(Math.floor(mid / (G.T * PXCSS)));
+  if (ch === rewardCh) return;                 // 同一章内滚动：无事可做
   if (lastCh && lastCh !== ch) playChapterFx(ch);
   var chap = G.CHAPTERS[ch - 1];
   var cfg = chapterCfg(ch);
@@ -960,6 +1037,7 @@ function drawReward() {
     if (ready) el.onclick = function () { claimChest(ch, idx, el); };
     track.appendChild(el);
   });
+  rewardCh = ch;
 }
 
 function fmtTokens(n) {
@@ -1122,6 +1200,7 @@ function claimChest(ch, idx, chestEl) {
       pendingLoot = { reward: reward, before: before };
       showLoot(reward, r.data.shares);
     }
+    markRewardDirty();
     drawReward();
     if (reward <= 0) toast('CHEST OPENED');
   });
@@ -1546,7 +1625,7 @@ function markSolved(stele, pid, answer) {
   if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
   stele.solved = stele.cleared.length;
   ballLoop.popPid = pid; ballLoop.popAt = performance.now();
-  syncHud(); draw(); hotspots(); drawReward();
+  markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
   triggerUnlockFx(stele, beforeUnlock);
   shatterCard();
   toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
@@ -1554,7 +1633,7 @@ function markSolved(stele, pid, answer) {
     if (adv.data && adv.data.passed) {
       if (adv.data.cleared) stele.cleared = adv.data.cleared;
       stele.solved = adv.data.solved;
-      syncHud(); draw(); hotspots(); drawReward();
+      markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
     }
   }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
 }
@@ -1865,7 +1944,7 @@ function doSubmit(goBtn) {
           if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
           stele.solved = adv.data.solved;
           ballLoop.popPid = pid; ballLoop.popAt = performance.now();
-          syncHud(); draw(); hotspots(); drawReward();
+          markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
           shatterCard();
         } else {
           msg.textContent = (adv.data && adv.data.error) || 'SUBMIT FAILED';
@@ -1878,12 +1957,18 @@ var REFRESH_CD = 30000;
 var refreshAt = 0;
 try { refreshAt = Number(sessionStorage.getItem('mapRefreshAt') || 0) || 0; } catch (e) {}
 
+var refreshTimer = 0;
 function tickRefresh() {
   var btn = document.getElementById('refreshBtn');
   if (!btn) return;
   var left = Math.ceil((refreshAt - Date.now()) / 1000);
-  if (left > 0) { btn.disabled = true; btn.textContent = '⟳ ' + left; }
-  else { btn.disabled = false; btn.textContent = '⟳'; }
+  if (left > 0) {
+    btn.disabled = true; btn.textContent = '⟳ ' + left;
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(tickRefresh, 250);   // 只在冷却期间轮询
+  } else {
+    btn.disabled = false; btn.textContent = '⟳';
+  }
 }
 
 // 滚轮/拖拽平移（无滚动条）
@@ -2042,7 +2127,6 @@ function bind() {
     refresh().then(function () { toast('MAP RELOADED'); });
   };
   tickRefresh();
-  setInterval(tickRefresh, 250);
   bindPan();
   document.getElementById('helpBtn').onclick = function () {
     var v = document.getElementById('helpVeil');
@@ -2125,7 +2209,12 @@ function bind() {
   });
 
   buildRail();
-  document.getElementById('scroll').addEventListener('scroll', function () { drawReward(); }, { passive: true });
+  // 滚动：合并到每帧一次，且 drawReward 在章节未变时直接返回
+  var rewardRaf = 0;
+  document.getElementById('scroll').addEventListener('scroll', function () {
+    if (rewardRaf) return;
+    rewardRaf = requestAnimationFrame(function () { rewardRaf = 0; drawReward(); });
+  }, { passive: true });
 
   var rz = null;
   window.addEventListener('resize', function () {
