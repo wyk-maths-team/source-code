@@ -1,11 +1,11 @@
-<!-- deep-ptc:project-cards v1 next=R1,F1,Q1,T8 -->
+<!-- deep-ptc:project-cards v1 next=R1,F1,Q1,T9 -->
 # Project cards
 
 > Maintained by Deep PTC in DeepSeek Harness: edit in a Deep PTC conversation, view 特点卡片 / Project cards.
 > User-approved settings guide this project. Features and requirements are records that can be checked and corrected.
 
 ## Completed tasks / 已完成任务
-<!-- card id=tasks kind=tasks rev=7 updated=2026-12-02T13:52:11.449Z -->
+<!-- card id=tasks kind=tasks rev=8 updated=2026-12-05T06:31:54.176Z -->
 
 - **T1** [done] 核对 C:\moj 项目中 AGENT.md 的描述与项目实际情况是否一致，并更正不准确之处。 — 核对 AGENT.md 并更正 15 处；已追加 log.md 记录；未提交 git。 (12/02)
 - **T2** [done] 定位子 agent 产出的、按比赛（HA 与 MO）分区、以技巧文件夹组织的题目分类成果，并抽样核查其准确性。 — 定位 HA(507)/MO(1329) 技巧分类产物，抽 14 道人工判标：9 通过、1 明确归错、4 存疑；结构体检全部通过；未改动分类数据。 (12/02)
@@ -14,3 +14,4 @@
 - **T5** [done] 给 /game 的传送门加更多动效、层次感与立体（3D）效果。 — 传送门立体化：透视倾斜、双层光斑、三层环+粒子、厚度分层、四角括号、地面倒影；隔离与 reduced-motion 均已验证。 (12/02)
 - **T6** [done] 去掉传送门内部的符号；hover 时内圈逐渐灌色 + 光圈旋转；点击时快速播放该效果后再执行动作（动作暂未定）。 — 去掉环心符号，改为 hover 灌色 + 光圈加速，点击先快放 420ms 再执行；reduced-motion 直通。 (12/02)
 - **T7** [done] 把 /game 做成闯关地图：点传送门后颜色冲出填满屏幕，URL 加 #HA / #MO 并加载对应关卡树；节点用石台 (12/02)
+- **T8** [done] /game 改造为后端返回页面：删除 /game 与 /admin/game 的前端文件（game.html、game. (12/05)
