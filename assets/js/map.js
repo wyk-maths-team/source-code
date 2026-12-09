@@ -1350,6 +1350,7 @@ function mixHex(a, b, k) {
 var ballLoop = { raf: 0, popPid: null, popAt: 0 };
 
 function openStele(n) {
+  applySteleBackdrop(n);
   if (!isUnlocked(n)) { toast('LOCKED · CLEAR PREVIOUS STELE'); return; }
   current = n;
   document.getElementById('steleVeil').classList.add('on');
