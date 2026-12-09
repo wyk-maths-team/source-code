@@ -1852,6 +1852,8 @@ function doSubmitSteps(btn) {
 }
 
 function loadPrevAnswer(pid) {
+  var mm = /^MO\d{2}FI(\d{1,2})$/.exec(String(pid || '').toUpperCase());
+  if (mm && (Number(mm[1]) % 4) === 1) { var b0 = document.getElementById('prevAnswerBox'); if (b0) b0.innerHTML = ''; return; }
   var box = document.getElementById('prevAnswerBox');
   if (!box) return;
   box.innerHTML = '';

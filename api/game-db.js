@@ -119,7 +119,8 @@ async function handler(req,res){
     const m=/^(MO\d{2})FI(\d{1,2})$/.exec(id);
     if(!m) return json(200,{ok:true,prev:null});
     const n=Number(m[2]);
-    if(n<=1) return json(200,{ok:true,prev:null});
+    // 段首（序号 % 4 === 1，如 FI01/FI05/FI09…）没有前置题，不给上一题答案
+    if(n<=1||n%4===1) return json(200,{ok:true,prev:null});
     const prevId=m[1]+'FI'+String(n-1).padStart(2,'0');
     const p=await problems.findOne({id:prevId},{projection:{_id:0,id:1,ans:1}});
     if(!p) return json(200,{ok:true,prev:null});
