@@ -545,7 +545,8 @@ function drawGroundDetail() {
       if (occ[tx + ',' + ty]) continue;                 // 水晶或道路
       var h = hash2(tx, ty);
       if (h % 9 !== 0) continue;                        // 密度约 1/9 格
-      var th = G.chapterOf(tx).theme || 'meadow';
+      var chObj = G.chapterOf(tx);
+      var th = (chObj && chObj.theme) || 'meadow';
       var set = DETAIL_SETS[th] || DETAIL_SETS.meadow;
       var pick = set.charAt(h % set.length);
       G.deco(g, th, pick, tx * G.T, ty * G.T);
@@ -578,7 +579,8 @@ function buildStatic() {
       for (var tx = 0; tx < G.COLS; tx++) {
         var sym = drow.charAt(tx);
         if (!sym || sym === '.' || occ[tx + ',' + ty]) continue;
-        G.deco(g, G.chapterOf(tx).theme, sym, tx * G.T, ty * G.T);
+        var chO = G.chapterOf(tx);
+        G.deco(g, (chO && chO.theme) || 'meadow', sym, tx * G.T, ty * G.T);
       }
     }
     drawGroundDetail();
@@ -1276,8 +1278,20 @@ function drawText(cnv, text, scale, color) {
   });
 }
 
+function applySteleBackdrop(n) {
+  var dl = document.querySelector('#steleVeil .dl');
+  if (!dl) return;
+  var ch = Math.max(1, Math.min(G.CHAPTERS.length, chapterOfX(n.x)));
+  var idx = MAP_KEY === 'HA' ? ch : 7 + ch;          // HA 1-7，MO 8-25
+  var num = (idx < 10 ? '0' : '') + idx;
+  var url = '/assets/bg/ch-' + num + '-2x.webp';
+  dl.style.backgroundImage =
+    'linear-gradient(rgba(6,10,16,.80), rgba(6,10,16,.93)), url(' + url + ')';
+}
+
 var bigCv = document.getElementById('bigStele');
 function drawBig(n) {
+  applySteleBackdrop(n);
   var P2 = 10, c = bigCv.getContext('2d');
   bigCv.width = 270; bigCv.height = 330;
   c.imageSmoothingEnabled = false;
@@ -1842,13 +1856,13 @@ function openCard(stele, pid, cleared) {
   document.getElementById('cardTitle').textContent = pid + ' · ' + stele.id;
   var body = document.getElementById('cardBody');
   body.innerHTML = '<div style="color:#94a3b8">LOADING…</div>';
-  document.getElementById('cardMsg').textContent = cleared ? 'ALREADY CLEARED' : '';
+  document.getElementById('cardMsg').textContent = cleared ? 'ALREADY CLEARED · YOU CAN SUBMIT AGAIN' : '';
   document.getElementById('cardInput').value = '';
-  document.getElementById('cardInput').disabled = !!cleared;
-  document.getElementById('cardGo').textContent = cleared ? 'CLEARED' : 'SUBMIT';
+  document.getElementById('cardInput').disabled = false;
+  document.getElementById('cardGo').textContent = 'SUBMIT';
   document.getElementById('cardSteps').value = '';
-  document.getElementById('cardSteps').disabled = !!cleared;
-  document.getElementById('cardGoSteps').textContent = cleared ? 'CLEARED' : 'SUBMIT';
+  document.getElementById('cardSteps').disabled = false;
+  document.getElementById('cardGoSteps').textContent = 'SUBMIT';
   document.getElementById('cardPreview').textContent = '';
   setCardMode('text');
   document.getElementById('cardVeil').classList.add('on');
@@ -2213,6 +2227,8 @@ function bind() {
       ITEMS.devilpass = r.data.left || 0;
       shopQty = 1;
       syncShop();
+      document.getElementById('shopVeil').classList.remove('on');
+      document.getElementById('steleVeil').classList.remove('on');
       var clearedList = r.data.cleared || [];
       var touched = [];
       clearedList.forEach(function (c) { if (touched.indexOf(c.steleId) < 0) touched.push(c.steleId); });
