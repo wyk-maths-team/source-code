@@ -740,7 +740,7 @@ function animatePassUnlocks(beforeIds, touchedSteleIds) {
     var n = placed().filter(function (q) { return q.id === id; })[0];
     if (!n) return;
     var total = (n.problems || []).length;
-    if (total && (n.solved || 0) >= total) pushLazer(n.x, n.y);
+    if (total && (n.solved || 0) >= total) pushLazer(n.x * G.T + 8, n.y * G.T + 5.5);
   });
 }
 
@@ -799,6 +799,7 @@ function startUnlockLoop() {
 var lazerCv = null, lazerCtx = null, lazerRaf = 0;
 
 function pushLazer(x, y) {
+  // x,y 是地图虚拟像素坐标（非格坐标）
   lazerFx.push({ x: x, y: y, t0: performance.now(), dur: 2400 });
   startLazerLoop();
 }
@@ -842,8 +843,8 @@ function paintLazer() {
     var L = lazerFx[i];
     var p2 = (now - L.t0) / L.dur;
     if (p2 >= 1) { lazerFx.splice(i, 1); continue; }
-    var sx = rect.left + (L.x * G.T + 8) * pxcss;
-    var sy = rect.top + (L.y * G.T + 8) * pxcss;
+    var sx = rect.left + L.x * pxcss;
+    var sy = rect.top + L.y * pxcss;
     var unit = Math.max(1, pxcss);
     var w = Math.max(3, 13 * (1 - p2 * 0.5)) * unit;
     var a = (1 - p2) * (1 - p2);
@@ -881,7 +882,11 @@ function drawUnlockFx() {
       markStaticDirty();
       unlockFx.splice(i, 1);
       // 完全解锁：向天发射水晶大小的激光
-      pushLazer(fx.to.x, fx.to.y);
+      // 以水晶绘制的实际中心为准（水晶底座中心在 y+5.5 而非格中心）
+      var tn = placed().filter(function (q) { return q.id === fx.toId; })[0];
+      var lx = (tn ? tn.x : fx.to.x) * G.T + 8;
+      var ly = (tn ? tn.y : fx.to.y) * G.T + 5.5;
+      pushLazer(lx, ly);
       continue;
     }
     if (target) target.unlock = Math.min(1, Math.pow(p, 0.65));
@@ -1287,8 +1292,14 @@ function applySteleBackdrop(n) {
   var url = '/assets/bg/ch-' + num + '-2x.webp';
   dl.style.backgroundImage =
     'linear-gradient(rgba(5,8,14,.18), rgba(5,8,14,.62)), url(' + url + ')';
-  dl.style.backgroundSize = 'cover';
-  dl.style.backgroundPosition = 'center';
+  // 同一章里，位置不同的水晶看到插画的不同局部
+  var chStart = (ch - 1) * G.CHW;
+  var relX = (n.x - chStart) / Math.max(1, G.CHW);
+  var relY = n.y / Math.max(1, G.ROWS);
+  relX = Math.min(1, Math.max(0, relX));
+  relY = Math.min(1, Math.max(0, relY));
+  dl.style.backgroundSize = 'auto 190%';
+  dl.style.backgroundPosition = Math.round(relX * 100) + '% ' + Math.round(relY * 100) + '%';
 }
 
 var bigCv = document.getElementById('bigStele');
