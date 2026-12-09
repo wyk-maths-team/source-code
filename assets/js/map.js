@@ -1090,11 +1090,11 @@ function drawReward() {
     var el = document.createElement('div');
     el.className = 'chest ' + (claimed ? 'opened' : (ready ? 'ready' : 'locked'));
     el.style.left = 'calc(22px + (100% - 44px) * ' + (need / maxStars).toFixed(4) + ')';
-    el.title = 'chest ' + (idx + 1) + ' @ ' + need + ' stars' + (rewards[idx] ? ' · +' + rewards[idx] + ' TOKEN' : '');
+    el.title = 'chest ' + (idx + 1) + ' @ ' + need + ' stars';
     var cnv = document.createElement('canvas');
     drawChest(cnv, claimed, ready);
     var label = document.createElement('small');
-    label.textContent = claimed ? 'OPENED' : (ready ? (rewards[idx] ? '+' + fmtTokens(rewards[idx]) : 'OPEN') : '★ ' + need);
+    label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : '★ ' + need);
     el.appendChild(cnv); el.appendChild(label);
     if (ready) el.onclick = function () { claimChest(ch, idx, el); };
     track.appendChild(el);
@@ -1211,7 +1211,7 @@ function showLoot(reward, shares) {
     (shares && shares.length ? shares : [reward]).forEach(function (val, i) {
       var cell = document.createElement('div');
       cell.className = 'lootCell';
-      cell.innerHTML = '<img src="/assets/img/ys.png" alt="">';
+      cell.innerHTML = '<img src="/assets/img/ys.png" alt=""><span>' + fmtTokens(val) + '</span>';
       cell.style.animationDelay = (i * 70) + 'ms';
       grid.appendChild(cell);
     });
