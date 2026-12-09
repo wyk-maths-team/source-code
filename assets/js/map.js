@@ -442,7 +442,8 @@ var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function buildTerrain() {
   var rows = MAP_KEY === 'MO' ? (window.MAP_TERRAIN_MO || []) : (window.MAP_TERRAIN || []);
-  TERRAIN_CV = G.terrainCanvas(rows, window.MAP_PALETTE || [], 2);
+  var opts = MAP_KEY === 'MO' ? { noise: 0.05, grad: 0.05 } : { noise: 0.09, grad: 0.09 };
+  TERRAIN_CV = G.terrainCanvas(rows, window.MAP_PALETTE || [], 2, opts);
 }
 
 var REVEAL = { on: false, t0: 0, dur: 460, blocks: [] };
@@ -515,6 +516,43 @@ var STATIC_CV = null, staticDirty = true, staticSig = '', scrollRaf = 0;
 
 function markStaticDirty() { staticDirty = true; }
 
+var DETAIL_SETS = {
+  meadow: 'TtBfFbS', orchard: 'TYbHHf', dusk: 'DRCd', hollow: 'DCRm', abyss: 'CRDd',
+  span: 'RCSL', crossing: 'RCLS', forest: 'TtTB', desert: 'RcRs', snow: 'Rr', cave: 'CRD'
+};
+
+function hash2(x, y) {
+  var h = (x * 73856093) ^ (y * 19349663);
+  h = (h ^ (h >> 13)) * 1274126177;
+  return (h ^ (h >> 16)) >>> 0;
+}
+
+function drawGroundDetail() {
+  var decoRows = MAP_KEY === 'MO' ? (window.MAP_DECOR_MO || []) : (window.MAP_DECOR || []);
+  var occ = {};
+  placed().forEach(function (n) { occ[n.x + ',' + n.y] = 1; });
+  (S.draw || []).forEach(function (st) {
+    (st.p || []).forEach(function (q) {
+      var tx = Math.floor(q[0]), ty = Math.floor(q[1]);
+      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) occ[(tx + dx) + ',' + (ty + dy)] = 1;
+    });
+  });
+  for (var ty = 0; ty < G.ROWS; ty++) {
+    var drow = decoRows[ty] || '';
+    for (var tx = 0; tx < G.COLS; tx++) {
+      var sym = drow.charAt(tx);
+      if (sym && sym !== '.') continue;                 // 已有手工装饰
+      if (occ[tx + ',' + ty]) continue;                 // 水晶或道路
+      var h = hash2(tx, ty);
+      if (h % 9 !== 0) continue;                        // 密度约 1/9 格
+      var th = G.chapterOf(tx).theme || 'meadow';
+      var set = DETAIL_SETS[th] || DETAIL_SETS.meadow;
+      var pick = set.charAt(h % set.length);
+      G.deco(g, th, pick, tx * G.T, ty * G.T);
+    }
+  }
+}
+
 function buildStatic() {
   if (!STATIC_CV) STATIC_CV = document.createElement('canvas');
   if (STATIC_CV.width !== cv.width || STATIC_CV.height !== cv.height) {
@@ -543,6 +581,7 @@ function buildStatic() {
         G.deco(g, G.chapterOf(tx).theme, sym, tx * G.T, ty * G.T);
       }
     }
+    drawGroundDetail();
     (S.draw || []).forEach(function (st) { G.paintStroke(g, st); });
     if (typeof drawHallPortal === 'function') drawHallPortal();
     if (typeof drawShopIcon === 'function') drawShopIcon();

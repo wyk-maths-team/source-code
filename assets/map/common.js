@@ -90,7 +90,10 @@ window.GP = (function () {
   const rect = (g,x,y,w,h,c) => { const px = g.__px; g.fillStyle = c; g.fillRect(Math.round(x*px), Math.round(y*px), w*px, h*px); };
 
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  function terrainCanvas(rows, palette, cell) {
+  function terrainCanvas(rows, palette, cell, opts) {
+    opts = opts || {};
+    const noise = Number(opts.noise) || 0;
+    const grad = Number(opts.grad) || 0;
     const cols = rows[0] ? rows[0].length : 0;
     const wPx = cols * cell, hPx = rows.length * cell;
     const cv = document.createElement('canvas');
@@ -103,7 +106,14 @@ window.GP = (function () {
         const idx = B64.indexOf(line.charAt(q));
         if (idx < 0) continue;
         const hex = palette[idx]; if (!hex) continue;
-        const R = parseInt(hex.slice(1,3),16), Gg = parseInt(hex.slice(3,5),16), Bb = parseInt(hex.slice(5,7),16);
+        let R = parseInt(hex.slice(1,3),16), Gg = parseInt(hex.slice(3,5),16), Bb = parseInt(hex.slice(5,7),16);
+        if (noise || grad) {
+          const nz = (((q * 37 + r * 91) % 23) - 11) / 110 * noise;      // 确定性噪声
+          const k = 1 + nz + (grad ? ((q / Math.max(1, cols)) - 0.5) * grad : 0);
+          R = Math.max(0, Math.min(255, Math.round(R * k)));
+          Gg = Math.max(0, Math.min(255, Math.round(Gg * k)));
+          Bb = Math.max(0, Math.min(255, Math.round(Bb * k)));
+        }
         for (let dy = 0; dy < cell; dy++) {
           const Y = r*cell + dy; if (Y >= hPx) break;
           for (let dx = 0; dx < cell; dx++) {
