@@ -1286,7 +1286,9 @@ function applySteleBackdrop(n) {
   var num = (idx < 10 ? '0' : '') + idx;
   var url = '/assets/bg/ch-' + num + '-2x.webp';
   dl.style.backgroundImage =
-    'linear-gradient(rgba(6,10,16,.80), rgba(6,10,16,.93)), url(' + url + ')';
+    'linear-gradient(rgba(5,8,14,.18), rgba(5,8,14,.62)), url(' + url + ')';
+  dl.style.backgroundSize = 'cover';
+  dl.style.backgroundPosition = 'center';
 }
 
 var bigCv = document.getElementById('bigStele');
