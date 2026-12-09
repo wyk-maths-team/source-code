@@ -4,6 +4,22 @@
 'use strict';
 var G = window.GP, PX = 3;
 
+// iOS Safari：标签栏/工具栏折叠时会允许整页上下拖动（body overflow:hidden 在触屏下不生效），
+// 这里只放行真正的滚动容器，其余纵向拖动一律拦掉。
+(function blockPagePan() {
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1) { if (e.cancelable) e.preventDefault(); return; }
+    var t = e.target;
+    while (t && t !== document.documentElement) {
+      var st = window.getComputedStyle(t);
+      var oy = st.overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && t.scrollHeight > t.clientHeight + 1) return;
+      t = t.parentElement;
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+})();
+
 // iOS Safari 会把双指手势升级成"整站页面缩放"，导致离开地图后全站卡在放大状态。
 // 这里明确拦截页面级手势，双指动作只交给地图自己的 pinch 逻辑。
 (function () {
