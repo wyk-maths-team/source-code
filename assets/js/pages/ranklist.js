@@ -122,13 +122,13 @@
                 <button class="period-btn" data-period="monthly">Monthly</button>
                 <button class="period-btn" data-period="weekly">Weekly</button>
                 <button class="period-btn" data-period="daily">Daily</button>
-              <button class="period-btn" data-period="map">Map</button>
               </div>
             </div>
             <div class="btn-group">
               <button class="btn btn-info" data-sort="solves">By Solves</button>
               <button class="btn" data-sort="rating">By Rating</button>
               <button class="btn" data-sort="tokens">By Tokens</button>
+              <button class="btn" data-sort="map">By Map</button>
               <a href="/charts" class="btn">Chart</a>
               <button class="btn" id="refreshBtn" title="Refresh leaderboard">
                 <i class="fas fa-rotate"></i> Refresh <span class="rf-time" id="refreshTime"></span>
@@ -227,7 +227,7 @@
     // ═══════════════ Leaderboard ═══════════════
     let isLoadingLeaderboard = false;
     let periodMode = 'overall';   // 'overall' | 'monthly' | 'weekly' | 'daily'
-    let sortMode = 'solves';      // 'solves' | 'rating' | 'tokens'
+    let sortMode = 'solves';      // 'solves' | 'rating' | 'tokens' | 'map'
     let lastData = null;
 
     // 财富显示：M / K / B / T，最多一位小数，数字+单位不超过 6 个字符
@@ -258,7 +258,7 @@
     // ⭐ 只有 overall 才允许按 rating 排序，其余周期榜强制按 solves
     function sortedEntries(entries) {
       if (periodMode !== 'overall') return entries;   // 周期榜 / Map 榜都由后端排好
-      if (sortMode === 'tokens') return entries;
+      if (sortMode === 'tokens' || sortMode === 'map') return entries;
       if (sortMode !== 'rating') return entries;
       return [...entries]
         .sort((a, b) => (b.rating - a.rating) || (b.solves - a.solves) || a.username.localeCompare(b.username))
@@ -272,7 +272,10 @@
     }
 
     function updateSortButtons() {
-      document.querySelectorAll('[data-sort]').forEach(btn => {
+      document.querySelectorAll('[data-sort]').forEach((b) => {
+      if (b.dataset.sort === 'map') b.addEventListener('click', () => { periodMode = 'overall'; updatePeriodButtons(); });
+    });
+    document.querySelectorAll('[data-sort]').forEach(btn => {
         const active = btn.dataset.sort === sortMode;
         btn.classList.toggle('btn-info', active);
         btn.disabled = active;
@@ -313,8 +316,8 @@
       let rendered = 0;
 
       entries.forEach(entry => {
-        if (periodMode === 'map' && !(Number(entry.stars) > 0)) return;
-        if (periodMode !== 'map' && sortMode !== 'tokens' && entry.solves === 0) return;   // 财富榜不按解题数过滤
+        if (sortMode === 'map' && !(Number(entry.stars) > 0)) return;
+        if (sortMode !== 'map' && sortMode !== 'tokens' && entry.solves === 0) return;   // 财富榜不按解题数过滤
         rendered++;
         leaderboardUserMap[entry.username] = entry;
         const isMe = (currentUsername && entry.username === currentUsername);
@@ -470,6 +473,7 @@
         let url = '/api/users?action=leaderboard';
         if (periodMode !== 'overall') {
           url += `&period=${encodeURIComponent(periodMode)}`;
+      if (sortMode === 'map') url += '&sort=map';
         }
         if (sortMode === 'tokens') {
           url += '&sort=tokens';
