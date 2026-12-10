@@ -33,11 +33,7 @@
 
   Page.ready(async () => {
     await loadData();
-    // Auto-refresh once when coming back from the problem page (tab switch / window focus) — no manual click needed
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') loadData({ silent: true });
-    });
-    window.addEventListener('focus', () => loadData({ silent: true }));
+    // 不再自动轮询：只在首次加载与主动领取时访问服务端
   });
 
   async function loadData(opts = {}) {
@@ -182,7 +178,12 @@
       if (res.tokens && window.updateTopbarTokens) {
         window.updateTopbarTokens(res.tokens.daily, res.tokens.global);
       }
-      await loadData({ silent: true });
+      // 只用服务端的成功响应做局部更新，不重新加载页面/整份数据
+      const q = state.quests.find((x) => x.id === questId);
+      if (q) q.claimed = true;
+      if (res.tokens) state.tokens = res.tokens;
+      renderQuests();
+      renderSummary();
     } catch (e) {
       DSHUI.toast(e.message || 'Claim failed', 'err');
       btn.disabled = false;
@@ -212,8 +213,16 @@
       '</div>';
     }).join('');
 
+    const next = (s.milestones || []).filter((m) => !m.claimed && m.days > s.days).sort((a, b) => a.days - b.days)[0];
+    const target = next ? next.days : (s.milestones || []).slice(-1)[0]?.days || s.days || 1;
+    const pct = Math.max(0, Math.min(100, (s.days / Math.max(1, target)) * 100));
     panel.innerHTML =
-      '<div class="streak-head"><i class="fas fa-fire" style="color:#e67e22"></i> Learning streak: ' + s.days + ' days</div>' +
+      '<div class="streak-top">' +
+        '<div class="streak-flame">🔥</div>' +
+        '<div><div class="streak-num">' + s.days + '</div><div class="streak-sub">day learning streak' +
+          (next ? ' · next milestone at ' + next.days : ' · all milestones claimed') + '</div></div>' +
+      '</div>' +
+      '<div class="streak-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       '<div class="streak-milestones">' + items + '</div>';
 
     panel.onclick = (e) => {
@@ -235,7 +244,12 @@
       if (res.tokens && window.updateTopbarTokens) {
         window.updateTopbarTokens(res.tokens.daily, res.tokens.global);
       }
-      await loadData({ silent: true });
+      // 只改本地状态，不重新拉整页
+      const m = state.streak && (state.streak.milestones || []).find((x) => x.days === days);
+      if (m) m.claimed = true;
+      if (res.tokens) state.tokens = res.tokens;
+      renderStreak();
+      renderQuests();
     } catch (e) {
       DSHUI.toast(e.message || 'Claim failed', 'err');
       btn.disabled = false;
@@ -293,7 +307,16 @@
       const res = await API.post('/api/token-hub', { action: 'buy_theme', theme: themeKey });
       if (!res.success) throw new Error(res.message || 'Purchase failed');
       DSHUI.toast(res.message, 'ok');
-      await loadData({ silent: true });
+      // 局部更新：只改主题相关状态，不重取整页
+      state.theme = themeKey;
+      state.ownedThemes = state.ownedThemes || [];
+      if (!state.ownedThemes.includes(themeKey)) state.ownedThemes.push(themeKey);
+      if (res.tokens) {
+        state.tokens = res.tokens;
+        if (window.updateTopbarTokens) window.updateTopbarTokens(res.tokens.daily, res.tokens.global);
+      }
+      renderThemes();
+      updatePreview(themeKey);
     } catch (e) {
       DSHUI.toast(e.message || 'Purchase failed', 'err');
       if (state) updatePreview(state.theme);
