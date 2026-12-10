@@ -8,6 +8,7 @@ import { calculateUserRating, getTier } from '../lib/rating.js';
 import { wrapHandler } from '../lib/errors.js';
 // ⭐ 排行榜內存緩存（30 秒）
 let _leaderboardCache = { data: null, expireAt: 0 };
+let _mapBoardCache = { data: null, expireAt: 0 };
 const _tokenBoardCache = new Map();   // 财富榜缓存：key -> { data, expireAt }
 const LEADERBOARD_TTL = 10_000;
 // ⭐ Charts 內存緩存（24 小時）
@@ -586,6 +587,61 @@ async function handler(req, res) {
     if (action === 'leaderboard') {
       res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
       const period = String(req.query.period || 'overall').toLowerCase();
+
+      // ─────────── 🗺 Map 总榜：全站用户的地图总星数（不是日/周/月增量）───────────
+      if (period === 'map') {
+        const hit = _mapBoardCache && _mapBoardCache.data && _mapBoardCache.expireAt > Date.now();
+        if (hit) return res.status(200).json(_mapBoardCache.data);
+
+        const starsOf = (solved, total) => {
+          const t = total || 0, k = solved || 0;
+          if (!t || k <= 0) return 0;
+          if (k >= t) return 3;
+          return Math.min(2, Math.ceil(3 * k / t));
+        };
+
+        const [steleDocs, progDocs, userDocs] = await Promise.all([
+          db.collection('game_steles').find({}, { projection: { _id: 0, id: 1, map: 1, problems: 1 } }).toArray(),
+          db.collection('game_progress').find({}, { projection: { _id: 0, user: 1, steleId: 1, map: 1, cleared: 1 } }).toArray(),
+          db.collection('users').find({}, { projection: { username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1 } }).toArray(),
+        ]);
+
+        const totals = new Map();
+        steleDocs.forEach((st) => totals.set((st.map || 'HA') + '|' + st.id, (st.problems || []).length));
+
+        const acc = new Map();   // username -> { stars, solved, steles }
+        progDocs.forEach((pr) => {
+          const total = totals.get((pr.map || 'HA') + '|' + pr.steleId) || 0;
+          const cleared = Array.isArray(pr.cleared) ? pr.cleared.length : 0;
+          const st = starsOf(cleared, total);
+          if (!st) return;
+          const cur = acc.get(pr.user) || { stars: 0, solved: 0, steles: 0 };
+          cur.stars += st;
+          cur.solved += cleared;
+          cur.steles += 1;
+          acc.set(pr.user, cur);
+        });
+
+        const rows = userDocs
+          .filter((u) => u.banned !== true && u.role !== 'team' && !/^\d+$/.test(u.username) && acc.has(u.username))
+          .map((u) => {
+            const a = acc.get(u.username);
+            return {
+              username: u.username,
+              displayName: u.displayName || u.username,
+              realName: u.realName || '',
+              pfp: u.pfp || '',
+              stars: a.stars, solved: a.solved, steles: a.steles,
+            };
+          })
+          .sort((x, y) => y.stars - x.stars || y.solved - x.solved)
+          .slice(0, 100)
+          .map((r, i) => ({ ...r, rank: i + 1 }));
+
+        const payload = { success: true, period: 'map', leaderboard: rows, total: rows.length };
+        _mapBoardCache = { data: payload, expireAt: Date.now() + 60_000 };
+        return res.status(200).json(payload);
+      }
 const VALID_PERIODS = new Set(['daily', 'weekly', 'monthly']);
 const isPeriodMode = VALID_PERIODS.has(period);
 

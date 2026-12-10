@@ -1205,22 +1205,66 @@ function gemBurst(amount, fromEl) {
 
 var pendingLoot = null;
 
-function showLoot(reward, shares) {
+function showLoot(reward, slots, crit) {
   var v = document.getElementById('lootVeil');
   var grid = document.getElementById('lootGrid');
-  if (grid) {
-    grid.innerHTML = '';
-    (shares && shares.length ? shares : [reward]).forEach(function (val, i) {
+  var amtEl = document.getElementById('lootAmt');
+  var list = (slots && slots.length) ? slots : [{ kind: 'token', value: reward }];
+  var critLeft = Math.max(0, Math.min(5, Number(crit) || 0));
+  var shown = 0, delay = 0;
+
+  grid.innerHTML = '';
+  amtEl.textContent = '+0';
+  amtEl.classList.remove('critBump');
+
+  list.forEach(function (slot) {
+    delay += 90;
+    setTimeout(function () {
       var cell = document.createElement('div');
       cell.className = 'lootCell';
-      cell.innerHTML = '<img src="/assets/img/ys.png" alt=""><span>' + fmtTokens(val) + '</span>';
-      cell.style.animationDelay = (i * 70) + 'ms';
-      grid.appendChild(cell);
-    });
-  }
-  document.getElementById('lootAmt').textContent = '+' + fmtTokens(reward);
+
+      if (slot.kind === 'pass') {
+        // 魔王通行证：先出乱码，再闪光，最后覆盖成通行证
+        cell.innerHTML = '<span class="lootGlitch">▓▓▓</span>';
+        grid.appendChild(cell);
+        setTimeout(function () {
+          cell.classList.add('lootFlash');
+          setTimeout(function () {
+            var c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            cell.innerHTML = '';
+            cell.appendChild(c);
+            drawDevilPass(c.getContext('2d'), 0, 0, 64);
+            cell.classList.remove('lootFlash');
+            cell.classList.add('lootPassOn');
+          }, 280);
+        }, 560);
+      } else {
+        var val = Number(slot.value) || 0;
+        cell.innerHTML = '<img src="/assets/img/ys.png" alt=""><span>' + fmtTokens(val) + '</span>';
+        grid.appendChild(cell);
+        shown += val;
+        amtEl.textContent = '+' + fmtTokens(shown * Math.pow(2, (Number(crit) || 0) - critLeft));
+
+        // 暴击：停顿 + 呼吸一次，面板数字翻倍
+        if (critLeft > 0) {
+          critLeft--;
+          setTimeout(function () {
+            cell.classList.add('lootCrit');
+            amtEl.classList.add('critBump');
+            setTimeout(function () {
+              cell.classList.remove('lootCrit');
+              amtEl.classList.remove('critBump');
+            }, 560);
+          }, 220);
+        }
+      }
+    }, delay);
+  });
+
+  setTimeout(function () { amtEl.textContent = '+' + fmtTokens(reward); }, delay + 420);
   var rangeEl = document.getElementById('lootRange');
-  if (rangeEl) rangeEl.textContent = 'EACH SHARD ×0.70 – ×1.28';
+  if (rangeEl) rangeEl.textContent = 'EACH SHARD ×0.70 – ×1.28 · CRIT ×2^n';
   v.classList.add('on');
 }
 
@@ -1262,7 +1306,7 @@ function claimChest(ch, idx, chestEl) {
     if (reward > 0) {
       S.token = before + reward;
       pendingLoot = { reward: reward, before: before };
-      showLoot(reward, r.data.shares);
+      showLoot(reward, r.data.slots, r.data.crit);
     }
     markRewardDirty();
     drawReward();
@@ -2245,15 +2289,18 @@ function bind() {
 
   document.getElementById('shopX').onclick = function () { document.getElementById('shopVeil').classList.remove('on'); };
   document.getElementById('shopVeil').onclick = function (e) { if (e.target.id === 'shopVeil') this.classList.remove('on'); };
-  document.getElementById('devilBuy').onclick = function () {
-    api('buy', 'POST', { item: 'devilpass', n: 1 }).then(function (r) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-buy-n]'), function (b) {
+    b.onclick = function () {
+      var n = Number(b.getAttribute('data-buy-n')) || 1;
+      api('buy', 'POST', { item: 'devilpass', n: n }).then(function (r) {
       if (!r.ok) return toast(r.data.error || 'BUY FAILED');
       ITEMS.devilpass = r.data.count || 0;
       if (typeof r.data.token === 'number') S.token = r.data.token;
       syncShop(); syncHud();
-      toast('BOUGHT DEVIL PASS · ' + fmtTokens(r.data.spent));
-    });
-  };
+        toast('BOUGHT ' + n + ' DEVIL PASS · ' + fmtTokens(r.data.spent));
+      });
+    };
+  });
   document.getElementById('useMinus').onclick = function () { shopQty = Math.max(1, shopQty - 1); syncShop(); };
   document.getElementById('usePlus').onclick = function () { shopQty = Math.min(Math.max(1, ITEMS.devilpass), shopQty + 1); syncShop(); };
   document.getElementById('useGo').onclick = function () {
