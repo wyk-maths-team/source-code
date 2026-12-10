@@ -798,7 +798,9 @@ function triggerUnlockFx(source, beforeIds) {
       shards: shards,
     });
   });
-  if (unlockFx.length) { markStaticDirty(); draw(); startUnlockLoop(); }
+  var had = unlockFx.length > 0;
+  if (had) { markStaticDirty(); draw(); startUnlockLoop(); }
+  return had;
 }
 
 function startUnlockLoop() {
@@ -1709,8 +1711,12 @@ function markSolved(stele, pid, answer) {
   stele.solved = stele.cleared.length;
   ballLoop.popPid = pid; ballLoop.popAt = performance.now();
   markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
-  triggerUnlockFx(stele, beforeUnlock);
+  var hadUnlockFx = triggerUnlockFx(stele, beforeUnlock);
   shatterCard();
+  // 没有解锁演出时，碎裂结束后回到这座水晶的详情页
+  if (!hadUnlockFx) {
+    setTimeout(function () { if (!unlockFx.length) openStele(stele); }, 640);
+  }
   toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
   api('solve', 'POST', { id: stele.id, problemId: pid, answer: answer }).then(function (adv) {
     if (adv.data && adv.data.passed) {
