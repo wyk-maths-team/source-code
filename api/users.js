@@ -589,7 +589,7 @@ async function handler(req, res) {
       const period = String(req.query.period || 'overall').toLowerCase();
 
       // ─────────── 🗺 Map 总榜：全站用户的地图总星数（不是日/周/月增量）───────────
-      if (period === 'map') {
+      if (String(req.query.sort || '').toLowerCase() === 'map' || period === 'map') {
         const hit = _mapBoardCache && _mapBoardCache.data && _mapBoardCache.expireAt > Date.now();
         if (hit) return res.status(200).json(_mapBoardCache.data);
 
@@ -631,14 +631,14 @@ async function handler(req, res) {
               displayName: u.displayName || u.username,
               realName: u.realName || '',
               pfp: u.pfp || '',
-              stars: a.stars, solved: a.solved, steles: a.steles,
+              stars: a.stars, solved: a.solved, solves: a.solved, steles: a.steles,
             };
           })
           .sort((x, y) => y.stars - x.stars || y.solved - x.solved)
           .slice(0, 100)
           .map((r, i) => ({ ...r, rank: i + 1 }));
 
-        const payload = { success: true, period: 'map', leaderboard: rows, total: rows.length };
+        const payload = { success: true, period: 'overall', sort: 'map', leaderboard: rows, total: rows.length };
         _mapBoardCache = { data: payload, expireAt: Date.now() + 60_000 };
         return res.status(200).json(payload);
       }
