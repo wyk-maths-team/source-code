@@ -1210,14 +1210,25 @@ function showLoot(reward, slots, crit) {
   var grid = document.getElementById('lootGrid');
   var amtEl = document.getElementById('lootAmt');
   var list = (slots && slots.length) ? slots : [{ kind: 'token', value: reward }];
-  var critLeft = Math.max(0, Math.min(5, Number(crit) || 0));
+  var critTotal = Math.max(0, Math.min(5, Number(crit) || 0));
+  var critLeft = critTotal;
   var shown = 0, delay = 0;
+
+  // 把暴击次数随机摊到若干 token 格上，避免光晕永远在第一个
+  var tokenIdx = [];
+  list.forEach(function (slot, i) { if (slot.kind !== 'pass') tokenIdx.push(i); });
+  for (var si = tokenIdx.length - 1; si > 0; si--) {
+    var sj = Math.floor(Math.random() * (si + 1));
+    var tmp = tokenIdx[si]; tokenIdx[si] = tokenIdx[sj]; tokenIdx[sj] = tmp;
+  }
+  var critAt = {};
+  tokenIdx.slice(0, Math.min(critTotal, tokenIdx.length)).forEach(function (ix) { critAt[ix] = true; });
 
   grid.innerHTML = '';
   amtEl.textContent = '+0';
   amtEl.classList.remove('critBump');
 
-  list.forEach(function (slot) {
+  list.forEach(function (slot, slotIndex) {
     delay += 90;
     setTimeout(function () {
       var cell = document.createElement('div');
@@ -1246,8 +1257,8 @@ function showLoot(reward, slots, crit) {
         shown += val;
         amtEl.textContent = '+' + fmtTokens(shown * Math.pow(2, (Number(crit) || 0) - critLeft));
 
-        // 暴击：停顿 + 呼吸一次，面板数字翻倍
-        if (critLeft > 0) {
+        // 暴击：在这些随机选中的格子上停顿 + 呼吸一次，面板数字翻倍
+        if (critAt[slotIndex] && critLeft > 0) {
           critLeft--;
           setTimeout(function () {
             cell.classList.add('lootCrit');
