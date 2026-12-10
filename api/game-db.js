@@ -450,8 +450,11 @@ async function handler(req,res){
     }
 
     // ② 再对剩余 token 内容做暴击判定：概率 = rating/100%，最多 5 连，每次翻倍
-    const rating=await getUserRating(db,who).catch(()=>1000);
-    const critChance=Math.max(0,Math.min(0.9,(Number(rating)||1000)/10000));
+    // getUserRating 返回的是对象 { rating, tier, ... }，直接 Number() 会得到 NaN，
+    // 一直是 10% 的兜底值。这里显式取 .rating。
+    const ratingRaw=await getUserRating(db,who).catch(()=>null);
+    const ratingNum=(ratingRaw&&Number(ratingRaw.rating))||(Number(ratingRaw)||1000);
+    const critChance=Math.max(0.02,Math.min(0.9,ratingNum/10000));
     let crit=0;
     while(crit<5&&Math.random()<critChance) crit++;
     const mult=Math.pow(2,crit);
@@ -459,7 +462,7 @@ async function handler(req,res){
     const reward=slots.reduce(function(n,x){ return n+((x.kind==='token'?(x.value||0):0)); },0)*mult;
     if(crit>0) slots.forEach(function(x){ if(x.kind==='token') x.value=(x.value||0)*mult; });
 
-    await claims.insertOne({...key,at:Date.now(),reward,slots,passes,crit,rating,map:MAP});
+    await claims.insertOne({...key,at:Date.now(),reward,slots,passes,crit,rating:ratingNum,critChance,map:MAP});
     if(reward>0){
       const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
       await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
