@@ -332,7 +332,12 @@ async function handler(req,res){
   }
 
   // ───────── 道具（items） ─────────
-  const ITEM_DEFS={ devilpass:{ price:200000, label:'DEVIL PASS' } };
+  const ITEM_DEFS={ devilpass:{ price:100000, label:'DEVIL PASS',
+    tiers:[{n:1,price:100000},{n:10,price:900000},{n:20,price:1600000},{n:50,price:4500000}] } };
+  function priceOf(def,n){
+    if(def&&Array.isArray(def.tiers)){ const t=def.tiers.find(function(x){return x.n===n;}); if(t) return t.price; }
+    return (def?def.price:0)*n;
+  }
   async function itemCount(user,item){
     const d=await itemsCol.findOne({user,item},{projection:{_id:0,count:1}});
     return (d&&d.count)||0;
@@ -348,14 +353,15 @@ async function handler(req,res){
     const item=String(body.item||'').trim();
     const def=ITEM_DEFS[item];
     if(!def) return json(400,{ok:false,error:'UNKNOWN ITEM'});
-    const n=Math.max(1,Math.min(10,Number(body.n)||1));
+    const n=Math.max(1,Math.min(50,Number(body.n)||1));
+    const price=priceOf(def,n);
     const me=await db.collection('users').findOne({username:who},{projection:{token:1}});
-    const paid=deductTokens(me&&me.token,def.price*n);
-    if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price:def.price*n});
+    const paid=deductTokens(me&&me.token,price);
+    if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price});
     await db.collection('users').updateOne({username:who},{$set:{token:paid.token}});
     await itemsCol.updateOne({user:who,item},{$inc:{count:n},$set:{updatedAt:Date.now()},$setOnInsert:{user:who,item}},{upsert:true});
     const count=await itemCount(who,item);
-    return json(200,{ok:true,item,count,spent:def.price*n,token:totalTokens(paid.token),taken:paid.taken});
+    return json(200,{ok:true,item,count,spent:price,token:totalTokens(paid.token),taken:paid.taken});
   }
   if(req.method==='POST'&&action==='use'){
     if(!needUser()) return;
@@ -428,19 +434,41 @@ async function handler(req,res){
     if(await claims.findOne(key)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
 
     const base=(conf&&Array.isArray(conf.rewards)&&conf.rewards[index])||0;
-    // 十等份权重：1×5、2×3、5、10（共 28），每份再乘 0.70~1.20
+    // 十等份权重：1×5、2×3、5、10（共 28），每份再乘 0.70~1.28
     const WEIGHTS=[1,1,1,1,1,2,2,2,5,10];
-    const shares=WEIGHTS.map(function(w){
-      const k=0.7+Math.random()*0.58;
-      return Math.round(base*w/28*k);
-    });
-    const reward=shares.reduce(function(a,b){return a+b;},0);
-    await claims.insertOne({...key,at:Date.now(),reward,shares,map:MAP});
+    const PASS_CHANCE=0.01;                       // 每个 slot 各自 1% 变通行证
+
+    // ① 先判定「魔王通行证」slot（优先级最高）
+    const slots=[];
+    let passes=0;
+    for(let i=0;i<WEIGHTS.length;i++){
+      if(Math.random()<PASS_CHANCE){ slots.push({kind:'pass'}); passes++; }
+      else {
+        const k=0.7+Math.random()*0.58;
+        slots.push({kind:'token',value:Math.round(base*WEIGHTS[i]/28*k)});
+      }
+    }
+
+    // ② 再对剩余 token 内容做暴击判定：概率 = rating/100%，最多 5 连，每次翻倍
+    const rating=await getUserRating(db,who).catch(()=>1000);
+    const critChance=Math.max(0,Math.min(0.9,(Number(rating)||1000)/10000));
+    let crit=0;
+    while(crit<5&&Math.random()<critChance) crit++;
+    const mult=Math.pow(2,crit);
+
+    const reward=slots.reduce(function(n,x){ return n+((x.kind==='token'?(x.value||0):0)); },0)*mult;
+    if(crit>0) slots.forEach(function(x){ if(x.kind==='token') x.value=(x.value||0)*mult; });
+
+    await claims.insertOne({...key,at:Date.now(),reward,slots,passes,crit,rating,map:MAP});
     if(reward>0){
       const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
       await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
     }
-    return json(200,{ok:true,chapter,index,reward,shares,threshold:thresholds[index],stars:stars});
+    if(passes>0){
+      await itemsCol.updateOne({user:who,item:'devilpass'},
+        {$inc:{count:passes},$set:{updatedAt:Date.now()},$setOnInsert:{user:who,item:'devilpass'}},{upsert:true});
+    }
+    return json(200,{ok:true,chapter,index,reward,slots,passes,crit,critChance,threshold:thresholds[index],stars:stars});
   }
 
   return json(404,{ok:false,error:'NO ACTION'});

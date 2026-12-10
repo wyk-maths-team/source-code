@@ -122,6 +122,7 @@
                 <button class="period-btn" data-period="monthly">Monthly</button>
                 <button class="period-btn" data-period="weekly">Weekly</button>
                 <button class="period-btn" data-period="daily">Daily</button>
+              <button class="period-btn" data-period="map">Map</button>
               </div>
             </div>
             <div class="btn-group">
@@ -256,7 +257,7 @@
 
     // ⭐ 只有 overall 才允许按 rating 排序，其余周期榜强制按 solves
     function sortedEntries(entries) {
-      if (periodMode !== 'overall') return entries;   // 周期榜（solves / tokens / rating 涨幅）都由后端排好
+      if (periodMode !== 'overall') return entries;   // 周期榜 / Map 榜都由后端排好
       if (sortMode === 'tokens') return entries;
       if (sortMode !== 'rating') return entries;
       return [...entries]
@@ -312,7 +313,8 @@
       let rendered = 0;
 
       entries.forEach(entry => {
-        if (sortMode !== 'tokens' && entry.solves === 0) return;   // 财富榜不按解题数过滤
+        if (periodMode === 'map' && !(Number(entry.stars) > 0)) return;
+        if (periodMode !== 'map' && sortMode !== 'tokens' && entry.solves === 0) return;   // 财富榜不按解题数过滤
         rendered++;
         leaderboardUserMap[entry.username] = entry;
         const isMe = (currentUsername && entry.username === currentUsername);
