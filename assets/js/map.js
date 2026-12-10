@@ -1254,6 +1254,7 @@ function showLoot(reward, slots, crit) {
             amtEl.classList.add('critBump');
             setTimeout(function () {
               cell.classList.remove('lootCrit');
+              cell.classList.add('lootCritDone');   // 暴击过的原石：常驻金色光晕
               amtEl.classList.remove('critBump');
             }, 560);
           }, 220);
@@ -1264,7 +1265,7 @@ function showLoot(reward, slots, crit) {
 
   setTimeout(function () { amtEl.textContent = '+' + fmtTokens(reward); }, delay + 420);
   var rangeEl = document.getElementById('lootRange');
-  if (rangeEl) rangeEl.textContent = 'EACH SHARD ×0.70 – ×1.28 · CRIT ×2^n';
+  if (rangeEl) rangeEl.textContent = '';   // 描述文字全部移除，只留「点击关闭」
   v.classList.add('on');
 }
 
