@@ -20,7 +20,7 @@ import { wrapHandler } from '../lib/errors.js';
 import { getUserRating } from '../lib/userRating.js';
 import { ensureDailyReset } from '../lib/token.js';
 import {
-  computeQuests, invalidateQuestCache, hktToday, STREAK_MILESTONES,
+  computeQuests, invalidateQuestCache, hktToday, streakMilestones,
 } from '../lib/quests.js';
 
 const THEME_COST = 300000;
@@ -128,9 +128,16 @@ async function claimQuest(db, username, questId) {
 
 // ── 领取连续学习里程碑 ──
 async function claimStreak(db, username, days) {
-  const milestone = STREAK_MILESTONES.find((m) => m.days === Number(days));
+  const want = Number(days);
+  // 档位不是写死的表：每 7 天一档、最多 STREAK_MAX_TIERS 档，奖励随 rating 提升。
+  // 曾经这里 find 旧的 [7,14,30] 静态表，导致 21/28/…/84 天全部报 Unknown milestone。
+  const rating = await getUserRating(db, username).catch(() => 1200);
+  const milestone = streakMilestones(rating).find((m) => m.days === want);
   if (!milestone) {
-    return { status: 400, body: { success: false, message: 'Unknown milestone' } };
+    return {
+      status: 400,
+      body: { success: false, message: 'Unknown milestone', validDays: streakMilestones(rating).map((m) => m.days) },
+    };
   }
 
   const doc = unwrap(await db.collection('users').findOneAndUpdate(
@@ -156,7 +163,7 @@ async function claimStreak(db, username, days) {
     body: {
       success: true,
       reward: milestone.reward,
-      message: `连续学习 ${milestone.days} 天！+ ${milestone.reward.toLocaleString('en-US')} tokens`,
+      message: `Accumulated ${milestone.days} Days! + ${milestone.reward.toLocaleString('en-US')} tokens`,
       tokens: tokenSnapshot(doc.token),
     },
   };
