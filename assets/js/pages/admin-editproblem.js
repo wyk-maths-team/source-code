@@ -1414,15 +1414,28 @@
         if (!result.success) throw new Error(result.message || 'Estimation failed');
 
         if (input && result.difficulty !== null) input.value = Number(result.difficulty).toFixed(2);
+
+        // 八维自动填入，等用户确认
+        if (result.dimensions) {
+          ['I','P','K','S','C','E','N','T'].forEach(function (k) {
+            var cell = document.querySelector('.dim-input[data-dim="' + k + '"]');
+            if (cell && result.dimensions[k] !== undefined && result.dimensions[k] !== null) {
+              cell.value = result.dimensions[k];
+              cell.disabled = false;
+            }
+          });
+          var gridEl = document.getElementById('dimsGrid');
+          if (gridEl) gridEl.hidden = false;
+          var hintEl = document.getElementById('dimHint');
+          if (hintEl) hintEl.textContent = 'AI filled the dimensions — adjust then press CALCULATE to confirm';
+        }
         if (note) {
           note.style.color = 'var(--text-secondary)';
           const band = result.band ? '[' + result.band + '] ' : '';
-          const dims = result.dimensions
-            ? '  (' + result.dimensions.steps + ' steps · ' + result.dimensions.insights + ' insights'
-              + (result.dimensions.cases ? ' · ' + result.dimensions.cases + ' cases' : '')
-              + (result.dimensions.proof ? ' · proof' : '') + ')'
+          const dimsTxt = result.dimensions
+            ? '  (' + ['I','P','K','S','C','E','N','T'].map(function (k) { return k + result.dimensions[k]; }).join(' ') + ')'
             : '';
-          note.textContent = band + (result.rationale || '') + dims
+          note.textContent = band + (result.rationale || '') + dimsTxt
             + (result.charged ? '  ·  −' + result.charged + ' tokens' : '');
         }
         flush();
