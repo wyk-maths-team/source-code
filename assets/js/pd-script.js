@@ -1434,6 +1434,7 @@ async function renderRichText(target, text) {
     '.diff-radar{position:fixed;z-index:9999;padding:8px;border:1px solid rgba(255,212,94,.28);border-radius:10px;',
     'background:rgba(6,10,18,.97);box-shadow:0 14px 44px rgba(0,0,0,.55);display:flex;justify-content:center;pointer-events:auto}',
     '.diff-plain{color:#8a97a8}',
+    '.diff-radar[hidden]{display:none !important}',
     '.diff-radar canvas{max-width:100%;height:auto;display:block}',
   ].join('');
   document.head.appendChild(st);
