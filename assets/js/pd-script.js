@@ -438,7 +438,9 @@
           </span>
           <span id="detailEditBtn"></span>
           <span style="margin-left:auto;font-size:.8rem">
-            <button type="button" class="diff-btn" id="detailDifficulty"${problem.dimensions ? '' : ' disabled'} data-dims="${problem.dimensions ? JSON.stringify(problem.dimensions).replace(/"/g, '&quot;') : ''}" title="${problem.dimensions ? 'Click for the eight-dimension breakdown' : 'No dimension breakdown yet'}">綜合難度 Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</button>
+            ${problem.dimensions
+              ? '<button type="button" class="diff-btn" id="detailDifficulty" data-dims="' + JSON.stringify(problem.dimensions).replace(/"/g, '&quot;') + '">Lv.' + (diff === 0 ? '∞' : diff.toFixed(2)) + '</button>'
+              : '<span class="diff-plain" id="detailDifficulty">Lv.' + (diff === 0 ? '∞' : diff.toFixed(2)) + '</span>'}
             <div class="diff-radar" id="diffRadar" hidden><canvas id="diffRadarCv" width="360" height="360"></canvas></div>
           </span>
           <span style="font-size:0.8rem" id="detailTags">${(problem.tags || []).join(', ')}</span>
@@ -1222,13 +1224,15 @@ async function renderRichText(target, text) {
         const diffEl = document.getElementById('detailDifficulty');
         if (diffEl) {
           const d = problem.difficulty ?? 0;
-          diffEl.textContent = '綜合難度 Lv.' + (d === 0 ? '∞' : d.toFixed(2));
+          diffEl.textContent = 'Lv.' + (d === 0 ? '∞' : d.toFixed(2));
           const dims0 = problem.dimensions || null;
           diffEl.dataset.dims = JSON.stringify(dims0);
           if (!dims0) {
+            if (diffEl.tagName === 'BUTTON') diffEl.className = 'diff-plain';
             diffEl.disabled = true;
+            diffEl.removeAttribute('data-dims');
             diffEl.title = 'No dimension breakdown for this problem yet';
-            diffEl.style.opacity = '.55';
+            diffEl.style.opacity = '';
             diffEl.style.cursor = 'default';
             const rb = document.getElementById('diffRadar');
             if (rb) rb.hidden = true;
@@ -1427,9 +1431,10 @@ async function renderRichText(target, text) {
     '.diff-btn{background:transparent;border:1px solid rgba(255,212,94,.45);color:#ffd43b;',
     'border-radius:999px;padding:2px 10px;font:inherit;font-size:.78rem;cursor:pointer;letter-spacing:.02em}',
     '.diff-btn:hover{background:rgba(255,212,94,.12)}',
-    '.diff-radar{margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,.10);border-radius:8px;',
-    'background:rgba(8,12,20,.6);display:flex;justify-content:center}',
-    '.diff-radar canvas{max-width:100%;height:auto}',
+    '.diff-radar{position:fixed;z-index:9999;padding:8px;border:1px solid rgba(255,212,94,.28);border-radius:10px;',
+    'background:rgba(6,10,18,.97);box-shadow:0 14px 44px rgba(0,0,0,.55);display:flex;justify-content:center;pointer-events:auto}',
+    '.diff-plain{color:#8a97a8}',
+    '.diff-radar canvas{max-width:100%;height:auto;display:block}',
   ].join('');
   document.head.appendChild(st);
 
@@ -1443,6 +1448,22 @@ async function renderRichText(target, text) {
     if (!dims) return;
     if (btn.disabled) return;
     box.hidden = !box.hidden;
-    if (!box.hidden && typeof window.drawDimensionRadar === 'function') window.drawDimensionRadar(document.getElementById('diffRadarCv'), dims);
+    if (!box.hidden) {
+      const r = btn.getBoundingClientRect();
+      box.style.left = Math.max(8, Math.min(window.innerWidth - 380, r.left - 120)) + 'px';
+      box.style.top = (r.bottom + 8) + 'px';
+      if (typeof window.drawDimensionRadar === 'function') window.drawDimensionRadar(document.getElementById('diffRadarCv'), dims);
+    }
   });
+})();
+
+// 点击浮层以外的地方关闭雷达
+(function __diffRadarClose() {
+  document.addEventListener('click', function (e) {
+    const box = document.getElementById('diffRadar');
+    if (!box || box.hidden) return;
+    const t = e.target;
+    if (t && (t.id === 'detailDifficulty' || box.contains(t))) return;
+    box.hidden = true;
+  }, true);
 })();
