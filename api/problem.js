@@ -246,6 +246,28 @@ async function handler(req, res) {
         if (statement !== undefined) upd.statement = statement;
         if (ans !== undefined) upd.ans = String(ans);
         if (difficulty !== undefined) upd.difficulty = Number(difficulty) || 0;
+        // 八维评分：整套传入才写，避免部分更新把已有维度覆盖成 null
+        if (req.body.dimensions && typeof req.body.dimensions === 'object') {
+          const keys = ['I','P','K','S','C','E','N','T'];
+          const dims = {};
+          let ok = true;
+          for (const k of keys) {
+            const v = Number(req.body.dimensions[k]);
+            if (!Number.isFinite(v) || v < 1 || v > 9) { ok = false; break; }
+            dims[k] = Math.round(v);
+          }
+          if (ok) {
+            upd.dimensions = dims;
+            const rs = req.body.dimensionReasons;
+            if (rs && typeof rs === 'object') {
+              const clean = {};
+              keys.forEach((k) => { clean[k] = String(rs[k] || '').slice(0, 300); });
+              upd.dimensionReasons = clean;
+            }
+            const derived = combineDimensions(dims);
+            if (derived !== null) upd.difficulty = derived;
+          }
+        }
         if (tags !== undefined) upd.tags = Array.isArray(tags) ? tags : [];
         if (isPublic !== undefined) upd.public = isPublic === false ? false : true;
         if (logic !== undefined) upd.logic = logic;
@@ -280,7 +302,7 @@ async function handler(req, res) {
         }
 
           if (Array.isArray(ids) && ids.length) {
-          // ⭐ 限制一次最多刪 50 題，防止一鍵掃蕩
+          //  限制一次最多刪 50 題，防止一鍵掃蕩
           if (ids.length > 50) {
             return res.status(400).json({
               success: false,
@@ -295,8 +317,8 @@ async function handler(req, res) {
             await db.collection('userstats').updateMany({}, { $unset: { [`states.${pid}`]: '' } });
           }
 
-          // ⭐ 寫 N 筆 audit_logs（保持完整），但只發 1 條 webhook
-          // ⭐ 每筆只寫 DB 不發通知（避免 Discord 被掃屏）
+          //  寫 N 筆 audit_logs（保持完整），但只發 1 條 webhook
+          //  每筆只寫 DB 不發通知（避免 Discord 被掃屏）
           for (const prob of problems) {
             await auditLog(db, 'problem_delete', {
               problemId: String(prob.id),
@@ -307,7 +329,7 @@ async function handler(req, res) {
             }, req.user.username, null);   // level=null → 只寫 DB
           }
 
-          // ⭐ 一條匯總通知
+          //  一條匯總通知
           await auditLog(db, 'problem_delete_batch', {
             ids: problems.map(p => p.id),
             count: problems.length,
@@ -924,7 +946,7 @@ async function handler(req, res) {
         let canView = problem.public;
         if (!canView) {
           const now = new Date();
-          // ⭐ 检查是否属于某个进行中的 special contest 的队伍
+          //  检查是否属于某个进行中的 special contest 的队伍
           const team = await db.collection('teams').findOne({
             members: req.user.username,
             startTime: { $lte: now }   // 用 contests 的关联条件
@@ -944,7 +966,7 @@ async function handler(req, res) {
           });
           if (contest) canView = true;
           
-          // ⭐ Team 检查
+          //  Team 检查
           if (!canView) {
             const activeSpecials = await db.collection('contests').find({
               special: true,
@@ -1046,7 +1068,7 @@ async function handler(req, res) {
 
     // 輕量 id 列表
     if (ids === '1') {
-      // ⭐ 非管理員只能看到 public 題目；访客还要排除华夏杯（HX）
+      //  非管理員只能看到 public 題目；访客还要排除华夏杯（HX）
       const idFilter = adminUser
         ? excludeFromBank()
         : (guestBlockedFromProblem(req.user, 'HX')
@@ -1327,4 +1349,17 @@ async function fetchProblemsWithSolves(db, filter, sortBy, order) {
 }
 
 // 统一错误兜底：未捕获异常 -> { success:false, code, message, detail, requestId }
+// 任何返回题目的地方都过一遍：维度原样返回，综合难度用品维度重算（有维度才覆盖存储值）
+function withDimensions(problem) {
+  if (!problem || typeof problem !== 'object') return problem;
+  const dims = problem.dimensions && typeof problem.dimensions === 'object' ? problem.dimensions : null;
+  const derived = combineDimensions(dims);
+  return Object.assign({}, problem, {
+    dimensions: dims,
+    dimensionReasons: problem.dimensionReasons || null,
+    derivedDifficulty: derived,
+    difficulty: derived !== null ? derived : problem.difficulty,
+  });
+}
+
 export default wrapHandler(handler);
