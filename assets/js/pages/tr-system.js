@@ -534,7 +534,7 @@
   async function loadDetail(id) {
     if (state.currentDetail && state.currentDetail.id === id) return state.currentDetail;
 
-    // ⭐ 1) 從已載入的題庫找（list-all 已含全部渲染所需欄位）
+    //  1) 從已載入的題庫找（list-all 已含全部渲染所需欄位）
     const local = state.items.find(it => it.id === id);
     if (local) {
       state.currentDetail = local;
@@ -686,7 +686,7 @@
     saveState();
   }
 
-  // ⭐ KaTeX 渲染
+  //  KaTeX 渲染
   function renderKatex(root) {
     if (typeof renderMathInElement !== 'function') return;
     try {

@@ -2,7 +2,7 @@
       window.location.href = '/index.html';
     }
 
-    /* ⭐ 題目列表解析 */
+    /*  題目列表解析 */
     const problemListInput = document.getElementById('problemListInput');
     const problemListPreview = document.getElementById('problemListPreview');
 
@@ -36,7 +36,7 @@
       return out;
     }
 
-    /* ⭐ 即時預覽 */
+    /*  即時預覽 */
     function updateProblemListPreview() {
       const problems = parseProblemList(problemListInput.value);
       if (!problems.length) {
@@ -71,7 +71,7 @@
         return;
       }
 
-      // ⭐ 先解析 problems，再做檢查
+      //  先解析 problems，再做檢查
       const problems = parseProblemList(problemListInput.value);
       if (!problems.length) {
         document.getElementById('message').textContent = 'Please add at least one problem.';

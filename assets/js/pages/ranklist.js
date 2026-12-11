@@ -6,7 +6,7 @@
 
     function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
 
-    // ⭐ 相对时间
+    //  相对时间
     function formatLastSeen(ts) {
       if (!ts) return 'never';
       const d = new Date(ts);
@@ -37,7 +37,7 @@
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
     }
 
-    // ⭐ 头像 + 绿点
+    //  头像 + 绿点
     function avatarHtml(user, size = 24) {
       const pfp = user.pfp;
       const online = user.online;
@@ -49,7 +49,7 @@
     }
 
     /* ═══════════════════════════════════════════════
-       ⭐ Rating 字重 + 徽章
+        Rating 字重 + 徽章
        ═══════════════════════════════════════════════ */
 
     function ratingWeight(rating) {
@@ -255,7 +255,7 @@
       return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     }
 
-    // ⭐ 只有 overall 才允许按 rating 排序，其余周期榜强制按 solves
+    //  只有 overall 才允许按 rating 排序，其余周期榜强制按 solves
     function sortedEntries(entries) {
       if (periodMode !== 'overall') return entries;   // 周期榜 / Map 榜都由后端排好
       if (sortMode === 'tokens' || sortMode === 'map') return entries;
@@ -469,7 +469,7 @@
       if (btn) { btn.disabled = true; btn.classList.add('spinning'); }
 
       try {
-        // ⭐ 根据 period 拼接 API
+        //  根据 period 拼接 API
         let url = '/api/users?action=leaderboard';
         if (periodMode !== 'overall') {
           url += `&period=${encodeURIComponent(periodMode)}`;

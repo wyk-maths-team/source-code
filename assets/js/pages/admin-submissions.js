@@ -12,7 +12,7 @@ const state = { user: '', problem: '', result: '', start: '', end: '', page: 1 }
   state.user = p.get('user') || '';
   state.problem = p.get('problem') || '';
   state.result = p.get('result') || '';
-  // ⭐ 時間區間：保留 datetime-local 原生格式，直接回填到控件
+  //  時間區間：保留 datetime-local 原生格式，直接回填到控件
   state.start = p.get('starttime') || '';
   state.end = p.get('endtime') || '';
   state.page = Math.max(1, parseInt(p.get('page')) || 1);
@@ -45,7 +45,7 @@ const RESULT_LABELS = {
   accepted: 'Accepted', wrong: 'Wrong Answer', partial: 'Partial Score', pending: 'Pending', system: 'System Error'
 };
 
-// ⭐ 自动补全核心逻辑
+//  自动补全核心逻辑
 function setupAutocomplete(inputId, dropdownId, actionType, onSelectCallback) {
   const input = document.getElementById(inputId);
   const dropdown = document.getElementById(dropdownId);
@@ -257,7 +257,7 @@ function bindFilterEvents() {
   const selfBtn = document.getElementById('selfBtn');
   if (selfBtn) selfBtn.addEventListener('click', () => { state.user = currentUsername; state.page = 1; applyFilters(); });
 
-  // ⭐ 時間區間
+  //  時間區間
   const formTime = document.getElementById('formTime');
   if (formTime) {
     formTime.addEventListener('submit', e => {
@@ -320,7 +320,7 @@ async function loadSubmissions() {
   if (state.user) params.set('user', state.user);
   if (state.problem) params.set('problem_id', state.problem);
   if (state.result) params.set('status', state.result);
-  // ⭐ datetime-local 是本地时间（无时区），转 ISO 再传，避免服务器 UTC 偏移
+  //  datetime-local 是本地时间（无时区），转 ISO 再传，避免服务器 UTC 偏移
   if (state.start) params.set('starttime', new Date(state.start).toISOString());
   if (state.end)   params.set('endtime',   new Date(state.end).toISOString());
   try {

@@ -15,7 +15,7 @@
     el._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
   }
 
-  // ⭐ 侧边栏切换逻辑
+  //  侧边栏切换逻辑
   const NAV = {
     init() {
       document.querySelectorAll('.nav-item').forEach(item => {

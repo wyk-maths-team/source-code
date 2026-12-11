@@ -14,7 +14,7 @@
 
   function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
 
-  // ⭐ 顯示真實錯誤（不再一律 Network error）
+  //  顯示真實錯誤（不再一律 Network error）
   function extractErrMsg(err) {
     return err?.data?.message
         || err?.data?.error
@@ -34,7 +34,7 @@
 
   // ═══════════ 狀態 ═══════════
   let _reports = [];
-  let _busyIds = new Set();   // ⭐ 正在處理中的 reportId，防重複點擊
+  let _busyIds = new Set();   //  正在處理中的 reportId，防重複點擊
 
   // ═══════════ 載入 ═══════════
   async function loadReports() {
@@ -151,7 +151,7 @@
     html += '</tbody></table>';
     container.innerHTML = html;
 
-    // ⭐ 用事件委託，取代 inline onclick
+    //  用事件委託，取代 inline onclick
     container.addEventListener('change', onCheckboxChange);
     container.addEventListener('click', onActionClick);
   }
@@ -163,7 +163,7 @@
 
     const reportId = cb.dataset.reportId;
     if (!reportId || _busyIds.has(reportId)) {
-      // ⭐ 忙 → 回滾 checkbox 狀態
+      //  忙 → 回滾 checkbox 狀態
       cb.checked = !cb.checked;
       return;
     }
@@ -265,7 +265,7 @@
       } catch (err) {
         console.error('[reports] delete failed:', err);
 
-        // ⭐ 404 = 別人刪了 → 從 UI 移除
+        //  404 = 別人刪了 → 從 UI 移除
         if (err?.status === 404 || /not found/i.test(err?.message || '')) {
           _reports = _reports.filter(x => String(x._id) !== reportId);
           const row = btn.closest('tr');

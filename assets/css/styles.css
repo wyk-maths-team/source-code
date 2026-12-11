@@ -817,13 +817,13 @@ ul {
     color: #e89a9a
 }
 
-/* ⭐ 修復：td: not → td:not */
+/*  修復：td: not → td:not */
 :root[data-theme="dark"] .grid-table td:not(.state-passed):not(.state-failed):not(.empty-cell) {
     background: #21262d;
     color: var(--text-primary)
 }
 
-/* ⭐ 修復：td.state-passed: hover → td.state-passed:hover */
+/*  修復：td.state-passed: hover → td.state-passed:hover */
 :root[data-theme="dark"] .grid-table td.state-passed:hover {
     background: #22442f
 }

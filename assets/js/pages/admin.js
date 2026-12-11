@@ -19,7 +19,7 @@
         subtitle.textContent = `歡迎回來，${name} · ${roleLabel}`;
       }
 
-      // ⭐ Danger Zone 完全 root only
+      //  Danger Zone 完全 root only
       const dangerSection = document.querySelector('.danger-section');
       if (user.role === 'root') {
         const dangerRootBlock = document.getElementById('rootOnlyDangerBlock');
@@ -71,7 +71,7 @@
     const TREE_CACHE_TTL = 5 * 60 * 1000;   // 5 分鐘
     const MAX_FILES_PER_GROUP = 30;         // 每組超過 30 檔 → 用通配符
 
-    // ⭐ fallback 清單：GitHub API 掛掉時使用
+    //  fallback 清單：GitHub API 掛掉時使用
     const PURGE_FALLBACK = [
       { id: 'web_css', label: 'Stylesheet', icon: 'fas fa-brush',
         files: ['web_css/styles.css', 'web_css/submissions.css'] },
@@ -82,7 +82,7 @@
         files: ['static/_problems/*'] }
     ];
 
-    // ⭐ 目錄友善名稱
+    //  目錄友善名稱
     const DIR_LABELS = {
       web_css:  { label: 'Stylesheet',   icon: 'fas fa-brush' },
       script:   { label: 'Scripts',      icon: 'fas fa-broom' },
@@ -344,7 +344,7 @@
       container.querySelectorAll('input[data-file]:checked').forEach(cb => {
         files.push(cb.dataset.file);
       });
-      return filterPurgeList(files);   // ⭐ 过滤
+      return filterPurgeList(files);   //  过滤
     }
 
     // ── 單一 URL 清空 ──
@@ -373,7 +373,7 @@
         }
       }
     }
-    // ⭐ 新增：排除 static/ 目录
+    //  新增：排除 static/ 目录
     function filterPurgeList(files) {
       return files.filter(f => {
         // 通配符 static/* 也排除
@@ -499,7 +499,7 @@
     // ── 啟動 ──
     bindPurgeButtons();
     refreshCooldownUI();
-    initCatalog();   // ⭐ 異步
+    initCatalog();   //  異步
     // ═══════════════════════════════════════════════════════
 //              Danger Zone: Database Backup
 // ═══════════════════════════════════════════════════════
@@ -679,7 +679,7 @@
     listEl.querySelectorAll('input[name="backup-pick"]').forEach(r => {
       r.addEventListener('change', () => {
         selectedReleaseId = r.value;
-        // ⭐ 用的 data-id（對應 dataset.id），不是 dataset.dir ——
+        //  用的 data-id（對應 dataset.id），不是 dataset.dir ——
         //    之前寫成 .dir 導致高亮永遠不生效
         listEl.querySelectorAll('.backup-item').forEach(el => {
           el.classList.toggle('selected', el.dataset.id === selectedReleaseId);
@@ -694,7 +694,7 @@
 
     restoreBtn.addEventListener('click', async () => {
     if (!selectedReleaseId) return;
-    // ⭐ 備份物件的主鍵是 id（GitHub release id），不是 dir。
+    //  備份物件的主鍵是 id（GitHub release id），不是 dir。
     //    之前寫 x.dir，b 恆為 undefined，接下來讀 b.totalSize 就會拋錯。
     const b = backups.find(x => String(x.id) === String(selectedReleaseId));
     if (!b) {
@@ -705,7 +705,7 @@
 
     clearLog();
 
-    // ⭐ STEP 0: Re-authentication
+    //  STEP 0: Re-authentication
     try {
       log(`[${new Date().toLocaleTimeString()}] Re-authentication required…`, 'log-info');
       await ensureReauth();
@@ -715,7 +715,7 @@
       return;
     }
 
-    // ⭐ STEP 1: Backup integrity check
+    //  STEP 1: Backup integrity check
     const MIN_SIZE = 900 * 1024;   // 900K
     const MIN_COLLECTIONS = 18;
     const sizeMB = b.totalSize / 1024 / 1024;
@@ -811,7 +811,7 @@
         return;
       }
       log(`✓ Restore complete: ${data.collectionsRestored} collections, ${data.totalDocs} docs`, 'log-ok');
-      // ⭐ 後端在恢復前會自動打一次快照，把它印出來 —— 出事了要能找回這個 tag
+      //  後端在恢復前會自動打一次快照，把它印出來 —— 出事了要能找回這個 tag
       if (data.preRestoreBackup) {
         log(`   ↳ Pre-restore snapshot: ${data.preRestoreBackup}`, 'log-info');
         log(`     (restore the current state back from this release if needed)`, 'log-dim');

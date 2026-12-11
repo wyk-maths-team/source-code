@@ -320,7 +320,7 @@ function getSubmissionPayload() {
   return { error: 'Unknown mode' };
 }
 
-// ⭐ 等待计时器
+//  等待计时器
 let waitInterval = null;
 
 // ── 流式批改进度 ──────────────────────────────────────────
@@ -515,8 +515,8 @@ function stopWaiting() {
   if (waitInterval) { clearInterval(waitInterval); waitInterval = null; }
 }
 
-// ⭐ 移除 Polling，改为直接同步处理
-// ⭐ 流式批改：同一个 POST，Accept 换成 text/event-stream
+//  移除 Polling，改为直接同步处理
+//  流式批改：同一个 POST，Accept 换成 text/event-stream
 // 服务端每到一个阶段就推一条事件，前端用转圈 + 阶段文字 + 进度条显示。
 // 老调用方（course.js / mobile）不带这个 Accept，仍然拿一次性 JSON。
 async function handleStepsSubmit(stepsText, checkBtn) {
@@ -720,7 +720,7 @@ function bindAnswerInteractions() {
       workbench.saveDraft('text', answerInput.value);         // 切换 tab / 题目时的即时兜底
       updateExprPreview();
     });
-    // ⭐ 修复了原本少括号的问题
+    //  修复了原本少括号的问题
     answerInput.addEventListener('blur', () => saveAnswerNow(problemId, answerInput.value));
   }
 
@@ -824,7 +824,7 @@ function bindSubmitEvent() {
           return; 
         }
 
-        // ⭐ 直接同步等，不需要任何 taskId 判断
+        //  直接同步等，不需要任何 taskId 判断
         startWaiting();
         try {
           const gradeRes = await apiCall('/api/image-grade', 'POST', { problemId, subid: result.subid, imageUrl });
@@ -890,7 +890,7 @@ function bindSubmitEvent() {
         }));
       } catch (e) {}
       if (result.unlockedAchievements && typeof showAchievementToasts === 'function') showAchievementToasts(result.unlockedAchievements);
-            // ⭐ 刷新 Topbar 的 Token
+            //  刷新 Topbar 的 Token
       if (window.updateTopbarTokens) {
         try {
           const tokenRes = await apiCall('/api/token');

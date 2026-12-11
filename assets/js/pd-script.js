@@ -114,7 +114,7 @@
       s.src = src;
       s.onload = () => resolve();
       s.onerror = () => {
-        _scriptCache.delete(src);   // ⭐ 清掉失敗緩存
+        _scriptCache.delete(src);   //  清掉失敗緩存
         reject(new Error(`Failed to load ${src}`));
       };
       document.head.appendChild(s);
@@ -206,7 +206,7 @@
       name: problem.name || '',
       tags: Array.isArray(problem.tags) ? problem.tags : [],
       difficulty: Number(problem.difficulty) || 0,
-      FS: problem.FS === true,        // ⭐ 新增
+      FS: problem.FS === true,        //  新增
       updatedAt: Date.now(),
     };
 
@@ -249,7 +249,7 @@
     try { localStorage.setItem(USER_STATES_KEY, JSON.stringify(cache)); } catch {}
   }
 
-  // ⭐ 同時更新 S.userStates 和 localStorage
+  //  同時更新 S.userStates 和 localStorage
   function setProblemState(pid, state) {
     if (!pid || !state) return;
     S.userStates[pid] = state;
@@ -285,7 +285,7 @@
     }
   }
 
-  // ⭐ 全局註冊表
+  //  全局註冊表
   window.PD = {
     S, problemId, mainContainer, PAGE_LOAD_AT,
     esc, debounce, executeScriptsIn, loadScript, loadCssOnce,
@@ -293,11 +293,11 @@
     answersStore, saveAnswerDebounced, saveAnswerNow,
     setWorkbenchStatus, setWorkbenchStatusHtml, statusBoxHtml,
     updateProblemDetailIcon,
-    // ⭐ 快取相關
+    //  快取相關
     getCachedState,
     setCachedState,
     setProblemState,
-    // ⭐ 數學渲染（新增）
+    //  數學渲染（新增）
     waitForKaTeX,
     renderMath,
     renderRichText,
@@ -1048,7 +1048,7 @@ async function renderRichText(target, text) {
       const cached = getCachedProblem(problemId);
 
       if (cached) {
-        // ⭐ 從 localStorage 同步讀 state
+        //  從 localStorage 同步讀 state
         const cachedState = getCachedState(problemId);
 
         S.problem = {
@@ -1060,7 +1060,7 @@ async function renderRichText(target, text) {
         };
         S.problemName = cached.name || problemId;
 
-        // ⭐ 用快取 state 渲染
+        //  用快取 state 渲染
         S.userStates = cachedState !== 'not_started'
           ? { [problemId]: cachedState }
           : {};
@@ -1106,7 +1106,7 @@ async function renderRichText(target, text) {
       S.userStates = (pageData.state && pageData.state !== 'not_started')
         ? { [problemId]: pageData.state }
         : {};
-      // ⭐ 同步到 localStorage（權威來源）
+      //  同步到 localStorage（權威來源）
       setCachedState(problemId, pageData.state || 'not_started');
       S.favorites = new Set(pageData.favorited ? [problemId] : []);
       
@@ -1124,7 +1124,7 @@ async function renderRichText(target, text) {
         updateProblemDetailIcon();
         document.title = S.problemName + ' - WYK Maths Team';
       } else {
-        // ⭐ 有快取 → 只更新變化部分，不重渲染骨架
+        //  有快取 → 只更新變化部分，不重渲染骨架
         const stmtChanged = (cached.statement || '') !== (problem.statement || '');
 
         if (stmtChanged) {
@@ -1154,7 +1154,7 @@ async function renderRichText(target, text) {
           starIcon.style.color = isFav ? '#f1c40f' : '#aaa';
         }
       }
-      // ⭐ FS 檢查：若強制 steps，禁用 text tab
+      //  FS 檢查：若強制 steps，禁用 text tab
       if (S.problem && S.problem.FS === true) {
         const textTab = document.querySelector('.wb-tab[data-mode="text"]');
         if (textTab && !textTab.disabled) {
