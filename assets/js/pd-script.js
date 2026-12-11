@@ -400,6 +400,8 @@
     }
   }
 
+  window.drawDimensionRadar = drawDimensionRadar;
+
   // ─────────────────────────────────────────────────────────────
   // [6] 骨架 HTML
   // ─────────────────────────────────────────────────────────────
@@ -1441,6 +1443,6 @@ async function renderRichText(target, text) {
     if (!dims) return;
     if (btn.disabled) return;
     box.hidden = !box.hidden;
-    if (!box.hidden) drawDimensionRadar(document.getElementById('diffRadarCv'), dims);
+    if (!box.hidden && typeof window.drawDimensionRadar === 'function') window.drawDimensionRadar(document.getElementById('diffRadarCv'), dims);
   });
 })();
