@@ -160,7 +160,7 @@ async function runDifficultyTask(ctx) {
 
     let out;
     try {
-      out = await askDeepSeekStream(split.prompt, { effort: 'low', timeoutMs: 280_000, signal: controller.signal });
+      out = await askDeepSeekStream(split.prompt, { effort: 'low', timeoutMs: 280_000, signal: controller.signal, jsonMode: true });
     } catch (e) {
       if (cancelSeen || controller.signal.aborted) return patch({ status: 'cancelled' });
       return patch({ status: 'error', error: String((e && e.message) || 'AI_ERROR').slice(0, 200) });
@@ -363,6 +363,7 @@ async function handler(req, res) {
   let out;
   try {
     out = await askDeepSeekStream(split.prompt, {
+      jsonMode: true,
       // high 的思考链能写到五万字符（HA0001 实测 50980 字符），把 max_tokens
       // 从 8000 加到 16000 还是被吃穿。降到 low，同题只剩一万多字符，
       // 预算再放到 32000，两头留够。判定质量靠的是 rubric 本身，不是想多久。
