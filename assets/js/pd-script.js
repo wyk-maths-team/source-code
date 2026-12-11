@@ -436,7 +436,7 @@
           </span>
           <span id="detailEditBtn"></span>
           <span style="margin-left:auto;font-size:.8rem">
-            <button type="button" class="diff-btn" id="detailDifficulty" title="Click for the eight-dimension breakdown">綜合難度 Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</button>
+            <button type="button" class="diff-btn" id="detailDifficulty"${problem.dimensions ? '' : ' disabled'} title="${problem.dimensions ? 'Click for the eight-dimension breakdown' : 'No dimension breakdown yet'}">綜合難度 Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</button>
             <div class="diff-radar" id="diffRadar" hidden><canvas id="diffRadarCv" width="360" height="360"></canvas></div>
           </span>
           <span style="font-size:0.8rem" id="detailTags">${(problem.tags || []).join(', ')}</span>
@@ -1220,7 +1220,22 @@ async function renderRichText(target, text) {
         const diffEl = document.getElementById('detailDifficulty');
         if (diffEl) {
           const d = problem.difficulty ?? 0;
-          diffEl.textContent = 'Lv.' + (d === 0 ? '∞' : d.toFixed(2));
+          diffEl.textContent = '綜合難度 Lv.' + (d === 0 ? '∞' : d.toFixed(2));
+          const dims0 = problem.dimensions || null;
+          diffEl.dataset.dims = JSON.stringify(dims0);
+          if (!dims0) {
+            diffEl.disabled = true;
+            diffEl.title = 'No dimension breakdown for this problem yet';
+            diffEl.style.opacity = '.55';
+            diffEl.style.cursor = 'default';
+            const rb = document.getElementById('diffRadar');
+            if (rb) rb.hidden = true;
+          } else {
+            diffEl.disabled = false;
+            diffEl.title = 'Click for the eight-dimension breakdown';
+            diffEl.style.opacity = '';
+            diffEl.style.cursor = 'pointer';
+          }
         }
 
         // 更新狀態 icon（可能從 not_started 變成 passed）

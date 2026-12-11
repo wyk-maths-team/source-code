@@ -400,8 +400,22 @@
 
       document.addEventListener('click', function (e) {
         const t = e.target;
+        if (t && t.id === 'dimToggle') {
+          e.preventDefault();
+          const grid = document.getElementById('dimsGrid');
+          if (grid) {
+            grid.hidden = !grid.hidden;
+            t.textContent = grid.hidden ? 'DIMENSIONS ▸' : 'DIMENSIONS ▾';
+          }
+        }
         if (t && t.id === 'dimCalc') {
           e.preventDefault();
+          const grid = document.getElementById('dimsGrid');
+          if (grid && grid.hidden) {
+            grid.hidden = false;
+            const tg = document.getElementById('dimToggle');
+            if (tg) tg.textContent = 'DIMENSIONS ▾';
+          }
           setDisabled(false);
           recompute();
         }
@@ -509,11 +523,11 @@
               <label>Difficulty: <input type="number" id="editDifficulty" step="0.01" value="${problem.difficulty || 0}" /></label>
             <div class="dims-block">
               <div class="dims-head">
-                <span>Dimensions (1/3/5/7/9)</span>
+                <button type="button" class="btn" id="dimToggle">DIMENSIONS ▸</button>
                 <button type="button" class="btn" id="dimCalc">CALCULATE</button>
-                <span class="dims-hint" id="dimHint">editing a dimension recomputes the difficulty</span>
+                <span class="dims-hint" id="dimHint">collapsed by default</span>
               </div>
-              <div class="dims-grid">${['I','P','K','S','C','E','N','T'].map(function (k) {
+              <div class="dims-grid" id="dimsGrid" hidden>${['I','P','K','S','C','E','N','T'].map(function (k) {
                 const d = (problem.dimensions && problem.dimensions[k]) || '';
                 return '<label class="dim-cell">' + k + '<input type="number" min="1" max="9" step="2" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
               }).join('')}</div>
