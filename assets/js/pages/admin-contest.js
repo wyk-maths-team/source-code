@@ -68,7 +68,7 @@
         window.location.href = '/admin/create/contest';
       });
 
-      // ⭐ 只綁一次：用 data-delete-id
+      //  只綁一次：用 data-delete-id
       document.querySelectorAll('.btn-danger[data-delete-id]').forEach(btn => {
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();

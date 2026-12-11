@@ -47,7 +47,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Inter',
 /* ── 桌面 ── */
 #os-desktop{position:relative;flex:1;overflow:hidden;z-index:1;min-height:0}
 #os-wallpaper{
-  position:fixed;inset:0;               /* ⭐ absolute → fixed，延伸到狀態欄下 */
+  position:fixed;inset:0;               /*  absolute → fixed，延伸到狀態欄下 */
   background-size:cover;background-position:center;background-repeat:no-repeat;
   pointer-events:none;z-index:0;transition:opacity .3s;
 }
@@ -73,7 +73,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Inter',
 .os-win-header .os-win-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;pointer-events:none;min-width:0}
 .os-win-header .os-win-title i{color:#8bb4ff;font-size:14px;flex-shrink:0}
 .os-win-header .os-win-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* ⭐ 上一頁 / 下一頁 */
+/*  上一頁 / 下一頁 */
 .os-win-nav {
   display: flex;
   gap: 2px;
@@ -99,7 +99,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Inter',
 .os-win-btn.minimize:hover{background:#f39c12;color:#fff}
 .os-win-btn.copy:hover{background:#9b59b6;color:#fff}
 .os-win-btn.snapshot:hover{background:#e67e22;color:#fff}
-/* ⭐ 視窗縮放顯示 */
+/*  視窗縮放顯示 */
 .os-win-zoom-val {
   display: flex;
   align-items: center;
@@ -325,7 +325,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Inter',
   color: #fff;
   text-shadow: 0 2px 20px rgba(100, 150, 220, .5);
 }
-/* ⭐ 秒針小字 */
+/*  秒針小字 */
 .os-lock-sec {
   font-size: 0.28em;
   font-weight: 300;
@@ -352,7 +352,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Inter',
   animation: osHintPulse 2.4s ease-in-out infinite;
 }
 .os-lock-hint i { font-size: 1.1rem; color: #8bb4ff; }
-/* ⭐ 無縫解鎖：View Transitions API */
+/*  無縫解鎖：View Transitions API */
 .os-lock {
   view-transition-name: os-lock-screen;
 }
@@ -508,7 +508,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Inter',
   .os-login-avatar { width: 64px; height: 64px; font-size: 2rem; margin-bottom: 12px; }
   .os-login-title { font-size: 1.25rem; }
 }
-/* ⭐ Settings 內的 toggle 樣式 */
+/*  Settings 內的 toggle 樣式 */
 .os-toggle-row {
   display: flex;
   align-items: center;

@@ -31,7 +31,7 @@
       adjacency: {},
       startAt: null,
       openPanelIndex: null,
-      isSpectator: false,   // ⭐ 观众标志
+      isSpectator: false,   //  观众标志
     };
         // ═══════════════ 答题弹窗 ═══════════════
     const pkModal = document.getElementById('pkProblemModal');
@@ -47,7 +47,7 @@
     let selectedAns = null;
     let lockExpiresAt = 0;
     let timerHandle = null;
-    let modalState = 'idle';     // ⭐ 'idle' | 'opening' | 'opened' | 'closing'
+    let modalState = 'idle';     //  'idle' | 'opening' | 'opened' | 'closing'
 
     function sleep(ms) {
       return new Promise(r => setTimeout(r, ms));
@@ -116,7 +116,7 @@
       }
     }
     async function openProblem(problemId) {
-      // ⭐ 防刷屏：動畫或請求出發中，直接忽略
+      //  防刷屏：動畫或請求出發中，直接忽略
       if (modalState !== 'idle') return;
       modalState = 'opening';
 
@@ -358,7 +358,7 @@
 
         if (!reg.unlocked) el.classList.add('locked');
 
-        // ⭐ 歸屬判定：統一以「我=紅 / 對手=藍」為準
+        //  歸屬判定：統一以「我=紅 / 對手=藍」為準
         const c = reg.counts;
         const myCount    = meIsHost ? c.host : c.guest;
         const otherCount = meIsHost ? c.guest : c.host;
@@ -411,7 +411,7 @@
 
       panelTitle.textContent = `Island ${index}`;
       panelBadge.textContent = `PART ${reg.part}`;
-      state.openPanelIndex = index;   // ⭐ 记录
+      state.openPanelIndex = index;   //  记录
 
       slotGrid.innerHTML = reg.problems.map(p => {
         let cls = 'slot';
@@ -442,7 +442,7 @@
       // 未占的格子点击 → 下一轮做题目弹窗，现在只提示
       slotGrid.querySelectorAll('.slot:not(.owned)').forEach(el => {
         el.addEventListener('click', () => {
-          // ⭐ 观众不能打开题目
+          //  观众不能打开题目
           if (state.isSpectator) {
             return;
           }
@@ -456,13 +456,13 @@
 
     function closeIslandPanel() {
       panel.classList.remove('show');
-      state.openPanelIndex = null;    // ⭐
+      state.openPanelIndex = null;    // 
     }
     document.getElementById('panelClose').addEventListener('click', closeIslandPanel);
     panel.addEventListener('click', e => {
       if (e.target === panel) closeIslandPanel();
     });
-    // ⭐ 分享觀戰連結
+    //  分享觀戰連結
     (function () {
       const btn = document.getElementById('shareWatchBtn');
       if (!btn) return;
@@ -499,7 +499,7 @@
         state.isSpectator = isSpectator;
 
         if (isSpectator) {
-          // ⭐ 观众：host 永远是红方，guest 永远是蓝方
+          //  观众：host 永远是红方，guest 永远是蓝方
           state.me    = r.host;    // 红
           state.other = r.guest;   // 蓝
           state.meIsHost = true;
@@ -514,11 +514,11 @@
         state.regions = r.regions || [];
         state.adjacency = r.adjacency || {};
 
-        // ⭐ 显示/隐藏观众横幅
+        //  显示/隐藏观众横幅
         const specBanner = document.getElementById('spectatorBanner');
         if (specBanner) specBanner.hidden = !isSpectator;
 
-        // ⭐ 观众隐藏「随机/等待对手」等元素（如果你有的话）
+        //  观众隐藏「随机/等待对手」等元素（如果你有的话）
         // 目前 header 元素通用，不额外处理
 
         // Header（統一用 state.me / state.other，觀眾也適用）
@@ -549,7 +549,7 @@
         renderConnections();
         renderIslands();
 
-        // ⭐ 面板开着 → 用最新 state 重新渲染
+        //  面板开着 → 用最新 state 重新渲染
         if (state.openPanelIndex !== null) {
           openIslandPanel(state.openPanelIndex);
         }

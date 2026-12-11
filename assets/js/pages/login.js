@@ -7,10 +7,10 @@ if (typeof isLoggedIn === 'function' && isLoggedIn()) {
 
 const loginForm = document.getElementById('loginForm');
 const loginError = document.getElementById('loginError');
-const agreeTerms = document.getElementById('agreeTerms'); // ⭐ 新增：免责声明复选框
-const msLoginBtn = document.getElementById('msLoginBtn'); // ⭐ 新增：微软登录按钮
+const agreeTerms = document.getElementById('agreeTerms'); //  新增：免责声明复选框
+const msLoginBtn = document.getElementById('msLoginBtn'); //  新增：微软登录按钮
 
-// ⭐ 被会话检查踢回登录页时，明确告诉用户为什么。
+//  被会话检查踢回登录页时，明确告诉用户为什么。
 // 以前这条路径是静默的：token 解析失败/过期 → 删 token → 跳首页 →
 // 用户看到的是「登录了但没登录」，没有任何线索。
 (function showSessionNotice() {
@@ -138,18 +138,18 @@ loginForm.addEventListener('submit', async (e) => {
       let redirect = new URLSearchParams(window.location.search).get('redirect') || '/';
       if (result.banned) redirect = '/index.html';
 
-      // ⭐ 1. 卡片轻微下沉
+      //  1. 卡片轻微下沉
       const card = document.querySelector('.login-card');
       if (card) card.classList.add('sinking');
 
-      // ⭐ 2. 遮罩从按钮位置扩散铺满
+      //  2. 遮罩从按钮位置扩散铺满
       const rect = btn.getBoundingClientRect();
       const veil = document.getElementById('loginVeil');
       veil.style.setProperty('--fx', (rect.left + rect.width  / 2) + 'px');
       veil.style.setProperty('--fy', (rect.top  + rect.height / 2) + 'px');
       veil.classList.add('active');
 
-      // ⭐ 4. 动画跑完再跳
+      //  4. 动画跑完再跳
       setTimeout(() => { window.location.href = redirect; }, 680);
       return;   // ⚠️ 走这条路不恢复按钮
     }

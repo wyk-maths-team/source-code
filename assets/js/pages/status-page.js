@@ -279,8 +279,8 @@ function renderVercelSection(container, data) {
     }
     html += `</div>`;
   }
-    // ⭐ 原始数据（调试用）
-    // ⭐ 完整服务列表（包括零值）
+    //  原始数据（调试用）
+    //  完整服务列表（包括零值）
   if (data.allServiceNames && data.allServiceNames.length) {
     html += `
       <details style="margin-top:1rem;">

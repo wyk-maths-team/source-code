@@ -1,6 +1,6 @@
 // publichttps://cdn.jsdelivr.net/gh/wyk-math-team/resources/script/auth.js
 //
-// ⭐ JWT payload 解码（必须用 base64url，不能用裸 atob）
+//  JWT payload 解码（必须用 base64url，不能用裸 atob）
 //
 // JWT 的 payload 段是 base64url（RFC 4648 §5）：'+' 写成 '-'，'/' 写成 '_'，
 // 并省略末尾的 '='。而 atob() 只接受标准 base64，遇到 '-' 或 '_' 会直接抛
@@ -58,7 +58,7 @@ window.readUrlToken = readUrlToken;
   const token = readUrlToken();
   if (!token) return;
 
-  // ⭐ 解析 payload，判断是不是真正的登录 token
+  //  解析 payload，判断是不是真正的登录 token
   let payload;
   try {
     payload = decodeJwtPayload(token);
@@ -68,7 +68,7 @@ window.readUrlToken = readUrlToken;
 
   // setup / reset token 有 action 字段，不是登录 token → 忽略
   if (payload.action === 'setup' || payload.action === 'reset') {
-    return;   // ⭐ 让页面自己处理 URL 里的 token
+    return;   //  让页面自己处理 URL 里的 token
   }
 
   // 真登录 token 必须有 username 和 role
@@ -182,7 +182,7 @@ async function login(username, password) {
 function logout() {
   const token = getToken();
 
-  // ⭐ 1. 通知後端離線
+  //  1. 通知後端離線
   // （HttpOnly cookie 前端 JS 讀不到，只能請後端清）
   if (token) {
     try {
@@ -195,7 +195,7 @@ function logout() {
   }
   // root-session 已永久取消：root_persist cookie 不再存在，无需清理。
 
-  // ⭐ 2. 只清认证相关的 key
+  //  2. 只清认证相关的 key
   //
   // 原来这里是 localStorage.clear() —— 清空全部。问题是这个函数不只由「用户点了
   // 登出」触发，任何一个 API 返回 401 且消息里带 unauthorized/expired 也会调它
@@ -210,7 +210,7 @@ function logout() {
     // 私密模式可能抛错，此时本来也删不掉，忽略
   }
 
-  // ⭐ 3. 清 sessionStorage（全部）
+  //  3. 清 sessionStorage（全部）
   try {
     sessionStorage.clear();
   } catch (e) {
@@ -219,7 +219,7 @@ function logout() {
     } catch {}
   }
 
-  // ⭐ 4. 清所有 JS 可訪問的 cookie
+  //  4. 清所有 JS 可訪問的 cookie
   // （HttpOnly cookie 這裡清不到，但上面 API 已經請後端清了）
   try {
     const cookies = document.cookie ? document.cookie.split(';') : [];
@@ -254,7 +254,7 @@ function logout() {
     }
   } catch (e) {}
 
-  // ⭐ 5. 清快取（Cache Storage）
+  //  5. 清快取（Cache Storage）
   try {
     if ('caches' in window) {
       caches.keys().then(keys => {
@@ -263,7 +263,7 @@ function logout() {
     }
   } catch (e) {}
 
-  // ⭐ 6. 清 IndexedDB（如果有用）
+  //  6. 清 IndexedDB（如果有用）
   try {
     if (indexedDB && indexedDB.databases) {
       indexedDB.databases().then(dbs => {
@@ -274,12 +274,12 @@ function logout() {
     }
   } catch (e) {}
 
-  // ⭐ 7. 記憶體狀態
+  //  7. 記憶體狀態
   try {
     currentUser = null;
   } catch (e) {}
 
-  // ⭐ 8. 跳轉（用 replace 避免用戶按「上一頁」回到已登入頁）
+  //  8. 跳轉（用 replace 避免用戶按「上一頁」回到已登入頁）
   window.location.replace('/');
 }
 
@@ -482,7 +482,7 @@ window.saveBanInfo = saveBanInfo;
 window.logout = logout;
 window.apiCall = apiCall;
 // ═══════════════════════════════════════════════════════
-// ⭐ 跨页过渡：从登录页跳过来时，播放"揭幕"动画
+//  跨页过渡：从登录页跳过来时，播放"揭幕"动画
 // ═══════════════════════════════════════════════════════
 (function () {
   let shouldPlay = false;

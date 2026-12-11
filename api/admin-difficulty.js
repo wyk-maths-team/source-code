@@ -9,6 +9,7 @@
 // 模板占位符：{{ID}} {{CURRENT}} {{HAS_ANSWER}} {{STATEMENT}}
 // 缺 {{STATEMENT}} 的模板视为无效（否则模型看不到题面，只会瞎猜）。
 
+import { waitUntil } from '@vercel/functions';
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler, sendError } from '../lib/errors.js';
@@ -73,6 +74,108 @@ function parseReply(raw) {
   } catch (e) { return null; }
 }
 
+// ═══════════ 异步任务模式（后台跑 AI，前端轮询）═══════════
+// rate_task_list：一条任务一行，expireAt 上建 TTL 索引，到期由 MongoDB 自动删除。
+const RATE_TASKS = 'rate_task_list';
+const TASK_TTL_MS = 30 * 60 * 1000;
+
+function newTaskId() {
+  return 'rt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function clampParsed(parsed) {
+  if (!parsed) return { ok: false };
+  const band = String(parsed.band || '').toUpperCase();
+  const evidence = String((parsed.evidence || parsed.rationale) || '').slice(0, 400);
+  if (parsed.difficulty === null || band === 'R5') {
+    return { ok: true, difficulty: null, band: band || 'R5', reason: evidence || 'Not a problem statement (handout or meta page).' };
+  }
+  let value = Number(parsed.difficulty);
+  if (!Number.isFinite(value)) return { ok: false };
+  const range = bandRange(band);
+  if (range) value = Math.min(range[1], Math.max(range[0], value));
+  if (parsed.proof === true) value = Math.max(6, value);
+  return {
+    ok: true,
+    difficulty: Math.round(Math.min(MAX_DIFFICULTY, Math.max(MIN_DIFFICULTY, value)) * 100) / 100,
+    band: band || null,
+    reason: evidence,
+    dimensions: {
+      steps: Number(parsed.steps) || 0,
+      insights: Number(parsed.insights) || 0,
+      cases: Number(parsed.cases) || 0,
+      proof: parsed.proof === true,
+    },
+  };
+}
+
+// 后台任务：每 10 秒查一次 cancelRequested，被取消就 abort 掉 AI 请求
+async function runDifficultyTask(ctx) {
+  const { db, taskId, problemId, user } = ctx;
+  const col = db.collection(RATE_TASKS);
+  const controller = new AbortController();
+  let cancelSeen = false;
+
+  const watcher = setInterval(async () => {
+    try {
+      const doc = await col.findOne({ _id: taskId }, { projection: { cancelRequested: 1 } });
+      if (doc && doc.cancelRequested) { cancelSeen = true; controller.abort(); clearInterval(watcher); }
+    } catch (e) {}
+  }, 10_000);
+
+  const patch = (obj) => col.updateOne(
+    { _id: taskId },
+    { $set: Object.assign({ updatedAt: new Date(), expireAt: new Date(Date.now() + TASK_TTL_MS) }, obj) }
+  ).catch(() => {});
+
+  try {
+    const problem = await db.collection('problems').findOne({ id: problemId });
+    if (!problem) return patch({ status: 'error', error: 'NOT_FOUND' });
+
+    const tpl = await loadTemplate(db);
+    const split = splitTemplate(fillTemplate(tpl.text, problem));
+
+    let out;
+    try {
+      out = await askDeepSeekStream(split.prompt, { effort: 'low', timeoutMs: 280_000, signal: controller.signal });
+    } catch (e) {
+      if (cancelSeen || controller.signal.aborted) return patch({ status: 'cancelled' });
+      return patch({ status: 'error', error: String((e && e.message) || 'AI_ERROR').slice(0, 200) });
+    }
+    if (cancelSeen) return patch({ status: 'cancelled' });
+
+    const parsed = clampParsed(parseReply(out.content));
+    if (!parsed.ok) return patch({ status: 'error', error: 'GRADE_ERROR' });
+
+    let charged = 0, tokens = null;
+    try {
+      const base = computeAiCharge(out.usage || {});
+      charged = Math.max(1, Math.round(base * billingMultiplier(new Date())));
+      const t = await consumeTokens(db, user, charged);
+      tokens = { daily: t.daily, global: t.global };
+      addAiUsage(db, user, charged).catch(() => {});
+      const spent = Number(out.usage && out.usage.total) || 0;
+      if (spent > 0) addTokensUsed(db, spent).catch(() => {});
+    } catch (e) {
+      console.error('[auto-difficulty:task] billing failed:', e && e.message);
+    }
+
+    return patch({
+      status: 'done',
+      difficulty: parsed.difficulty,
+      band: parsed.band,
+      reason: parsed.reason,
+      dimensions: parsed.dimensions || null,
+      previous: Number(problem.difficulty) || 0,
+      charged, tokens,
+    });
+  } catch (e) {
+    return patch({ status: 'error', error: String((e && e.message) || 'TASK_ERROR').slice(0, 200) });
+  } finally {
+    clearInterval(watcher);
+  }
+}
+
 async function handler(req, res) {
   const decoded = await verifyToken(req);
   if (!decoded) return sendError(req, res, 'UNAUTHORIZED', 'Unauthorized');
@@ -94,6 +197,81 @@ async function handler(req, res) {
   }))) return;
 
   const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
+  const action = String(body.action || req.query.action || '').trim();
+
+  // ── 异步任务模式：start / poll / terminate ──
+  if (action === 'start' || action === 'poll' || action === 'terminate') {
+    const tdb = await connectToDatabase();
+    const tcol = tdb.collection(RATE_TASKS);
+
+    if (action === 'start') {
+      const pid = String(body.problemId || body.id || '').trim();
+      if (!pid) return sendError(req, res, 'BAD_REQUEST', 'Missing problemId');
+      const exists = await tdb.collection('problems').findOne({ id: pid }, { projection: { id: 1 } });
+      if (!exists) return sendError(req, res, 'NOT_FOUND', 'Problem not found');
+
+      const bal = await getTokenBalance(tdb, decoded.username);
+      if (((Number(bal.daily) || 0) + (Number(bal.global) || 0)) <= 0) {
+        return res.status(402).json({
+          success: false, code: 'INSUFFICIENT_TOKENS',
+          message: 'Out of tokens. Estimating a difficulty costs tokens, same as AI grading.',
+          tokens: { daily: bal.daily, global: bal.global },
+        });
+      }
+
+      const taskId = newTaskId();
+      await tcol.insertOne({
+        _id: taskId,
+        user: decoded.username,
+        problemId: pid,
+        status: 'running',
+        cancelRequested: false,
+        difficulty: null, band: null, reason: null, error: null,
+        createdAt: new Date(), updatedAt: new Date(),
+        expireAt: new Date(Date.now() + TASK_TTL_MS),
+      });
+
+      // 先把「已开始 + 唯一标识符」返回给前端，再让任务在后台跑
+      res.status(202).json({ success: true, taskId, status: 'running' });
+      waitUntil(runDifficultyTask({ db: tdb, taskId, problemId: pid, user: decoded.username }));
+      return;
+    }
+
+    if (action === 'terminate') {
+      const tid = String(body.taskId || req.query.taskId || '').trim();
+      if (!tid) return sendError(req, res, 'BAD_REQUEST', 'Missing taskId');
+      await tcol.updateOne(
+        { _id: tid, user: decoded.username },
+        { $set: { cancelRequested: true, status: 'cancelling', updatedAt: new Date() } }
+      );
+      return res.status(200).json({ success: true, taskId: tid, status: 'cancelling' });
+    }
+
+    // poll
+    const tid = String(body.taskId || req.query.taskId || '').trim();
+    if (!tid) return sendError(req, res, 'BAD_REQUEST', 'Missing taskId');
+    const doc = await tcol.findOne({ _id: tid });
+    if (!doc) return res.status(404).json({ success: false, code: 'TASK_NOT_FOUND', message: 'Task expired or not found' });
+    if (doc.user !== decoded.username && !['admin', 'root'].includes(decoded.role)) {
+      return sendError(req, res, 'FORBIDDEN', 'Not your task');
+    }
+    return res.status(200).json({
+      success: true,
+      taskId: tid,
+      status: doc.status,
+      problemId: doc.problemId,
+      difficulty: doc.difficulty === null || doc.difficulty === undefined ? null : Number(doc.difficulty),
+      band: doc.band || null,
+      reason: doc.reason || null,
+      error: doc.error || null,
+      previous: doc.previous,
+      dimensions: doc.dimensions || null,
+      charged: doc.charged || 0,
+      tokens: doc.tokens || null,
+      createdAt: doc.createdAt, updatedAt: doc.updatedAt,
+    });
+  }
+
   const problemId = String(body.problemId || body.id || '').trim();
   if (!problemId) return sendError(req, res, 'BAD_REQUEST', 'Missing problemId');
 

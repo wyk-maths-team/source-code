@@ -102,7 +102,7 @@
     });
     pkImgWidth.addEventListener('input', refreshImageFields);
 
-    // ⭐ Ctrl+V 粘贴图片上传
+    //  Ctrl+V 粘贴图片上传
     document.addEventListener('paste', (e) => {
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;

@@ -633,7 +633,7 @@
       }
       (Array.isArray(problem.hints) ? problem.hints : []).forEach(addHintRow);
       document.getElementById('addHintBtn').addEventListener('click', () => addHintRow({}));
-            // ⭐ 檢測 paper-mount → 渲染答案表格
+            //  檢測 paper-mount → 渲染答案表格
       (function detectPaper() {
         const m = String(rawStatement || '').match(/<div[^>]*class=["'][^"']*paper-mount[^"']*["'][^>]*>/i);
         if (!m) return;
@@ -669,7 +669,7 @@
         let currentUrl = '';
         let isUploading = false;
 
-        // ⭐ Statement 光標位置追蹤
+        //  Statement 光標位置追蹤
         const stmtTA = document.getElementById('editStatement');
         let stmtPos = { start: null, end: null };
         function recordStmtPos() {
@@ -682,7 +682,7 @@
             stmtTA.addEventListener(ev, recordStmtPos));
         }
 
-        // ⭐ width 留空 → 66.67%（auto 的 2/3）
+        //  width 留空 → 66.67%（auto 的 2/3）
         function buildImgHtml(url) {
           const w = (widthEl.value || '').trim();
           const style = w
@@ -719,7 +719,7 @@
           });
         }
 
-        // ⭐ 把圖片插到 Statement 的記錄光標處（無光標則 append 到末尾）
+        //  把圖片插到 Statement 的記錄光標處（無光標則 append 到末尾）
         function insertImageIntoStatement(url) {
           if (!stmtTA) return;
           const html = buildImgHtml(url);
@@ -741,7 +741,7 @@
           stmtPos.end   = newPos;
         }
 
-        // ⭐ 上传（autoInsert=true 时上传完自动插入）
+        //  上传（autoInsert=true 时上传完自动插入）
         async function uploadFile(file, { autoInsert = false } = {}) {
           if (isUploading) return;
           isUploading = true;
@@ -780,7 +780,7 @@
           }
         }
 
-        // ⭐ 從 clipboardData 提取圖片 file
+        //  從 clipboardData 提取圖片 file
         function extractImageFile(cd) {
           if (!cd || !cd.items) return null;
           for (let i = 0; i < cd.items.length; i++) {
@@ -793,7 +793,7 @@
           return null;
         }
 
-        // ⭐ Ctrl+V 粘貼處理（textarea + 全局）
+        //  Ctrl+V 粘貼處理（textarea + 全局）
         async function handlePaste(e) {
           const file = extractImageFile(e.clipboardData);
           if (!file) return;                     // 剪貼板無圖片 → 不攔截
@@ -1253,56 +1253,68 @@
       if (bodyEl) { bodyEl.textContent = ''; bodyEl.hidden = true; }
 
       try {
-        const resp = await fetch('/api/admin-difficulty', {
+        // ── 异步任务：先 start 拿 taskId，再每 4 秒轮询，超过 3 分钟可终止 ──
+        pushReasoning('Waiting...\n');
+        const startResp = await fetch('/api/admin-difficulty', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
-          body: JSON.stringify({ problemId }),
+          body: JSON.stringify({ action: 'start', problemId }),
         });
-
-        const ctype = resp.headers.get('content-type') || '';
-        if (!resp.ok || ctype.indexOf('text/event-stream') < 0) {
-          const data = await resp.json().catch(function () { return {}; });
-          throw new Error(data.message || ('Estimation failed (' + resp.status + ')'));
+        const startData = await startResp.json().catch(function () { return {}; });
+        if (!startResp.ok || !startData.taskId) {
+          throw new Error(startData.message || ('Cannot start task (' + startResp.status + ')'));
         }
 
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder();
-        let buf = '';
-        let result = null;
-        let failure = null;
-
+        const taskId = startData.taskId;
+        const t0 = Date.now();
+        let warnedLong = false;
         while (true) {
-          const step = await reader.read();
-          if (step.done) break;
-          buf += decoder.decode(step.value, { stream: true });
+          await new Promise(function (r) { setTimeout(r, 4000); });
 
-          let cut;
-          while ((cut = buf.indexOf('\n\n')) >= 0) {
-            const chunk = buf.slice(0, cut);
-            buf = buf.slice(cut + 2);
+          const pollResp = await fetch('/api/admin-difficulty', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
+            body: JSON.stringify({ action: 'poll', taskId: taskId }),
+          });
+          const pd = await pollResp.json().catch(function () { return {}; });
+          if (!pollResp.ok || pd.code === 'TASK_NOT_FOUND') {
+            throw new Error(pd.message || 'Task expired');
+          }
 
-            let evName = 'message';
-            const dataLines = [];
-            chunk.split('\n').forEach(function (line) {
-              if (line.indexOf('event:') === 0) evName = line.slice(6).trim();
-              else if (line.indexOf('data:') === 0) dataLines.push(line.slice(5).trim());
-            });
-            if (!dataLines.length) continue;
+          const waited = Math.round((Date.now() - t0) / 1000);
+          if (pd.status === 'running' || pd.status === 'cancelling') {
+            pushReasoning('Waiting... ' + waited + 's\n');
+          }
 
-            let payload;
-            try { payload = JSON.parse(dataLines.join('\n')); } catch (e) { continue; }
+          if (pd.status === 'done') {
+            result = {
+              success: true,
+              difficulty: pd.difficulty,
+              band: pd.band,
+              dimensions: pd.dimensions,
+              rationale: pd.reason,
+              previous: pd.previous,
+              charged: pd.charged || 0,
+              tokens: pd.tokens,
+            };
+            break;
+          }
+          if (pd.status === 'cancelled') throw new Error('Task cancelled');
+          if (pd.status === 'error') throw new Error(pd.error || 'Estimation failed');
 
-            if (evName === 'reasoning') {
-              pushReasoning(payload.text || '');
-            } else if (evName === 'done') {
-              result = payload;
-            } else if (evName === 'error') {
-              failure = payload;
+          if (!warnedLong && waited > 180) {
+            warnedLong = true;
+            if (window.confirm('AI has been running for over 3 minutes. Terminate it?')) {
+              await fetch('/api/admin-difficulty', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
+                body: JSON.stringify({ action: 'terminate', taskId: taskId }),
+              }).catch(function () {});
+              pushReasoning('Terminating...\n');
             }
           }
         }
 
-        if (failure) throw new Error(failure.message || 'Estimation failed');
         if (!result) throw new Error('Stream ended without a result');
         if (!result.success) throw new Error(result.message || 'Estimation failed');
 

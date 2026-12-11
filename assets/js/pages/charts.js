@@ -18,7 +18,7 @@
     let seriesDataCache = {};
     let currentIsRelative = false;
 
-    // ⭐ 鼠標位置 & 當前日期 & pin 狀態
+    //  鼠標位置 & 當前日期 & pin 狀態
     let mouseClientX = 0, mouseClientY = 0;
     let currentDateMs = null;
     const tooltipState = { pinned: false, dateMs: null };
@@ -135,7 +135,7 @@
           const s = seriesMap[cb.dataset.username];
           if (!s) return;
           if (cb.checked) s.show(); else s.hide();
-          // ⭐ 若已 pinned，重新渲染 tooltip 以反映勾選變化
+          //  若已 pinned，重新渲染 tooltip 以反映勾選變化
           if (tooltipState.pinned && tooltipState.dateMs != null) {
             showTooltipForDate(tooltipState.dateMs, currentIsRelative);
           }
@@ -163,7 +163,7 @@
       Object.keys(seriesMap).forEach(k => delete seriesMap[k]);
     }
 
-    // ⭐ 全局鼠標跟蹤
+    //  全局鼠標跟蹤
     document.addEventListener('mousemove', (e) => {
       mouseClientX = e.clientX;
       mouseClientY = e.clientY;
@@ -171,7 +171,7 @@
     });
 
     function positionTooltip() {
-      if (tooltipState.pinned) return;   // ⭐ pinned 不跟隨
+      if (tooltipState.pinned) return;   //  pinned 不跟隨
 
       // 鼠标已经落在浮层上就别再挪它了。
       // 浮层在鼠标右侧 16px，跟着鼠标走；一旦它跟到鼠标底下，
@@ -194,7 +194,7 @@
     }
 
     function hideTooltip() {
-      if (tooltipState.pinned) return;   // ⭐ pinned 不隱藏
+      if (tooltipState.pinned) return;   //  pinned 不隱藏
       tooltipEl.style.display = 'none';
     }
 
@@ -325,7 +325,7 @@
       });
       activeUsersCache = activeUsers;
 
-      // ⭐ 重置 pin 狀態
+      //  重置 pin 狀態
       tooltipState.pinned = false;
       tooltipState.dateMs = null;
       currentDateMs = null;
@@ -412,7 +412,7 @@
       attachCursorTracking(cursor, xAxis, isRelative);
       setupRangeControls(xAxis, dates, isRelative);
 
-      // ⭐ 圖表區域點擊 → pin / unpin
+      //  圖表區域點擊 → pin / unpin
       const chartMain = document.getElementById('chartMain');
       chartMain.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
@@ -421,7 +421,7 @@
         if (currentDateMs != null) pinTooltip();
       });
 
-      // ⭐ 點擊圖表外部 → 解除 pin
+      //  點擊圖表外部 → 解除 pin
       document.addEventListener('click', (e) => {
         if (!tooltipState.pinned) return;
         if (chartMain.contains(e.target)) return;

@@ -7,7 +7,7 @@
 
   const CDN_BASE = 'https://cdn.jsdelivr.net/gh/wyk-math-team/resources/';
 
-  // ⭐ 遊戲清單（要加新遊戲，這裡加一行就好）
+  //  遊戲清單（要加新遊戲，這裡加一行就好）
   const GAMES = [
     { id: 'genshin',  label: 'Genshin',  dir: 'music/genshin/'  },
     { id: 'honkai3',  label: 'Honkai 3', dir: 'music/honkai3/'  },
@@ -24,11 +24,11 @@
 
   const AUDIO_EXT_RE = /\.(mp3|m4a|ogg|oga|wav|flac|aac)$/i;
 
-  // ⭐ 單例 Audio（同一時間只播一首）
+  //  單例 Audio（同一時間只播一首）
   let _audio = null;
   let _audioBound = false;
 
-  // ⭐ 音訊快取（Cache API）
+  //  音訊快取（Cache API）
   const _blobURLCache = new Map();   // url -> blob: URL
   const _pendingLoads = new Map();   // url -> Promise
 
@@ -140,7 +140,7 @@
 
   const all = [];
   for (const g of GAMES) {
-    // ⭐ manifest 是「目錄」，永遠要拿最新版：
+    //  manifest 是「目錄」，永遠要拿最新版：
     //   1) 加時間戳 → 繞開 jsDelivr 邊緣快取
     //   2) cache:'no-store' → 繞開瀏覽器 HTTP 快取
     const baseUrl = CDN_BASE + g.dir + MANIFEST_NAME;
@@ -167,7 +167,7 @@
           fileName,
           trackKey:  g.id + '/' + fileName,
           name:      fileName.replace(/\.[^.]+$/, '').replace(/[._-]+/g, ' ').trim() || fileName,
-          // ⭐ 音檔 URL 保持乾淨（Cache API 用它當 key，不能帶時間戳）
+          //  音檔 URL 保持乾淨（Cache API 用它當 key，不能帶時間戳）
           url:       CDN_BASE + g.dir + encodeURIComponent(fileName),
           size:      0,
         });
@@ -698,12 +698,12 @@
       setMode(_state.mode);
       refresh(false);
 
-      // ⭐ 請求持久化儲存，降低瀏覽器在空間壓力下清掉音樂快取的機率
+      //  請求持久化儲存，降低瀏覽器在空間壓力下清掉音樂快取的機率
       if (navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(() => {});
       }
 
-      // ⭐ 關窗時暫停音樂
+      //  關窗時暫停音樂
       if (win && typeof win.close === 'function') {
         const origClose = win.close.bind(win);
         win.close = function () {
@@ -715,7 +715,7 @@
         };
       }
 
-      // ⭐ 若同個 OS 實例已經有 audio 在播放，UI 要同步
+      //  若同個 OS 實例已經有 audio 在播放，UI 要同步
       if (_audio && _audio.src) {
         _state.playing = !_audio.paused;
         const list = getSelectedTracks();

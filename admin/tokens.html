@@ -3,29 +3,29 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='193c494b';</script>
+<script>window.__BUILD_V='7f8a93fb';</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Token Management - WYK Maths Team</title>
-  <link rel="stylesheet" href="/assets/css/styles.css?v=193c494b">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=7f8a93fb">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   
-  <script src="/assets/js/core/ui.js?v=193c494b"></script>
-  <script src="/assets/js/core/net.js?v=193c494b"></script>
-  <script src="/assets/js/core/ban-guard.js?v=193c494b"></script>
-  <script src="/assets/js/core/latex-doc.js?v=193c494b"></script>
-  <script src="/assets/js/core/status-badge.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=193c494b">
-  <script src="/assets/js/core/script-panel.js?v=193c494b"></script>
-  <script src="/assets/js/core/api.js?v=193c494b"></script>
-  <script src="/assets/js/core/padstore.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=193c494b">
-  <script src="/assets/js/core/radial-menu.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=193c494b">
-  <script src="/assets/js/core/ban-screen.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=193c494b">
-  <script src="/assets/js/core/ban-index.js?v=193c494b"></script>
-  <script src="/assets/js/core/page.js?v=193c494b"></script>
+  <script src="/assets/js/core/ui.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/net.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/ban-guard.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/latex-doc.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/status-badge.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=7f8a93fb">
+  <script src="/assets/js/core/script-panel.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/api.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/padstore.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=7f8a93fb">
+  <script src="/assets/js/core/radial-menu.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=7f8a93fb">
+  <script src="/assets/js/core/ban-screen.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=7f8a93fb">
+  <script src="/assets/js/core/ban-index.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/page.js?v=7f8a93fb"></script>
   
   <style>
     .tm-container { max-width: 1100px; margin: 20px auto; padding: 24px; background: var(--card-bg); border-radius: 6px; border: 1px solid var(--border-color); box-shadow: 0 4px 24px rgba(0,0,0,0.15); display: flex; flex-direction: column; gap: 20px; }
@@ -96,7 +96,7 @@
     <main class="main-content" id="mainContent">
       <div class="tm-container">
         
-        <!-- ⭐ 余额监控 -->
+        <!--  余额监控 -->
         <div class="tm-balance-card">
           <div class="tm-balance-header">
             <h2 class="tm-balance-title"><i class="fas fa-wallet" style="color: var(--accent);"></i> API Balance Monitor</h2>
@@ -171,7 +171,7 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=193c494b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=7f8a93fb" data-part="body"></script>
 <!-- moj-core-body:end -->            
   <script>
     Page.boot({ title: 'Token Management', requireAuth: true, skeleton: true });
@@ -210,7 +210,7 @@
       loadTokens();
     });
 
-    // ⭐ 余额监控逻辑
+    //  余额监控逻辑
     async function loadDeepSeekBalance() {
       const content = document.getElementById('balanceContent');
       const icon = document.getElementById('refreshIcon');
@@ -226,7 +226,7 @@
         const { totalBalance, grantedBalance, toppedUpBalance, estTokens, estUnit, available, currency,
                 totalUsd, currencyUsd, usdSource, estUnitUsd } = res;
         
-        // ⭐ 存入全局变量
+        //  存入全局变量
         globalEstTokens = estTokens;
         updateEconomyStats();
 
@@ -296,8 +296,8 @@ function formatTokens(n) {
     }
     document.getElementById('refreshBalanceBtn').addEventListener('click', loadDeepSeekBalance);
 
-    // ⭐ 表格逻辑
-    // ⭐ 表格逻辑
+    //  表格逻辑
+    //  表格逻辑
     async function loadTokens() {
       const tbody = document.querySelector('#tokenTable tbody');
       const search = document.getElementById('searchInput').value.trim();
@@ -306,7 +306,7 @@ function formatTokens(n) {
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 40px;"><span class="spinner"></span> Loading...</td></tr>';
       
       try {
-        // ⭐ 修复：手动构造 URLSearchParams，而不是用一个不存在的 url 变量
+        //  修复：手动构造 URLSearchParams，而不是用一个不存在的 url 变量
         const params = new URLSearchParams({
           search: search,
           sortBy: sortBy,
@@ -318,7 +318,7 @@ function formatTokens(n) {
         
         currentUsers = res.users;
         
-        // ⭐ 计算流通中的总 Token
+        //  计算流通中的总 Token
         circulatingTokens = currentUsers.reduce((sum, u) => sum + (u.daily || 0) + (u.global || 0), 0);
         updateEconomyStats();
 

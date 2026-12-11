@@ -1,6 +1,6 @@
 (function(){
   try {
-    // ⭐ 只在頂層窗口執行，iframe 內不重定向
+    //  只在頂層窗口執行，iframe 內不重定向
     if (window.top !== window.self) return;
 
     var isStandalone = window.matchMedia('(display-mode: standalone)').matches

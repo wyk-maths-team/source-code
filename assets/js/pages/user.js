@@ -242,7 +242,7 @@
           ? `<img src="${escapeHtml(imgUrl(pfp, 'avatar'))}" alt="avatar">`
           : `<div class="placeholder">👤</div>`;
 
-        // ⭐ 增加权限判断：不能操作自己、不能操作同级/上级
+        //  增加权限判断：不能操作自己、不能操作同级/上级
         const isSelf = (currentUser.username === username);
         const canFlag = isAdmin && !isSelf && (
           currentUser.role === 'root' ? (data.role !== 'root') : (data.role === 'student')
@@ -347,7 +347,7 @@
         const myName = (getCurrentUser() || {}).username;
 
         if (pkBtn && data.username !== myName) {
-          // ⭐ 离线时按钮加个提示样式（但仍然可点）
+          //  离线时按钮加个提示样式（但仍然可点）
           if (!data.online) {
             pkBtn.title = 'Opponent is offline — invite will still be sent';
             pkBtn.classList.add('offline');

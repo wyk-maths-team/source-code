@@ -125,7 +125,7 @@
       try {
         const data = await apiCall(`/api/contests?action=page&id=${contestId}`);
         if (data.success && data.contest) {
-          // ⭐ 特殊竞赛 → 重定向
+          //  特殊竞赛 → 重定向
           if (data.contest.special === true) {
             location.replace(`/tcontest/${contestId}`);
             return null;

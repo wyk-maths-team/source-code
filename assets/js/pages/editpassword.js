@@ -48,7 +48,7 @@
 
         if (result.success) {
           if (result.reauth) {
-            // ⭐ 改密码会撤销全部会话（tokenVersion + 1），当前 token 同样失效。
+            //  改密码会撤销全部会话（tokenVersion + 1），当前 token 同样失效。
             //   与其让用户继续点页面、然后每个请求都 401，不如立刻引导重新登录。
             messageEl.textContent = 'Password changed. Please sign in again with your new password.';
             messageEl.className = 'message success';

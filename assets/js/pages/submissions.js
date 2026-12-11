@@ -11,7 +11,7 @@
     let user = params.get('user') || '';
     let problem = params.get('problem') || '';
     let result = params.get('result') || '';
-    // ⭐ 時間區間。這裡保留 datetime-local 的原生格式（YYYY-MM-DDTHH:mm），
+    //  時間區間。這裡保留 datetime-local 的原生格式（YYYY-MM-DDTHH:mm），
     //    因為要直接塞回 <input> 的 value；轉成 ISO 只在請求時做一次。
     let start = params.get('starttime') || '';
     let end = params.get('endtime') || '';
@@ -43,7 +43,7 @@
 
   const RESULT_LABELS = { accepted: 'Accepted', wrong: 'Wrong Answer', partial: 'Partial Score', pending: 'Pending', system: 'System Error', violation: 'Violation' };
 
-  // ⭐ 自动补全核心逻辑（同 Admin 版本）
+  //  自动补全核心逻辑（同 Admin 版本）
   function setupAutocomplete(inputId, dropdownId, actionType, onSelectCallback) {
     const input = document.getElementById(inputId);
     const dropdown = document.getElementById(dropdownId);
@@ -213,7 +213,7 @@
     const formResult = document.getElementById('formResult');
     if (formResult) formResult.addEventListener('submit', e => { e.preventDefault(); state.result = document.getElementById('filterResult').value; state.page = 1; applyFilters(); });
 
-    // ⭐ 時間區間
+    //  時間區間
     const formTime = document.getElementById('formTime');
     if (formTime) formTime.addEventListener('submit', e => {
       e.preventDefault();
@@ -276,7 +276,7 @@
 
   function updateURL() {
     const params = new URLSearchParams(); let path = '/submissions';
-    // ⭐ 有時間區間時不能走 /submissions/user/xxx 這種短路徑 ——
+    //  有時間區間時不能走 /submissions/user/xxx 這種短路徑 ——
     //    那條路徑沒有位置放 starttime/endtime，會把時間條件吃掉。
     const hasTime = !!(state.start || state.end);
     if (state.user && !state.problem && !state.result && !hasTime) path = `/submissions/user/${encodeURIComponent(state.user)}`;
@@ -319,7 +319,7 @@
     if (state.user) params.set('user', state.user);
     if (state.problem) params.set('problem', state.problem);
     if (state.result) params.set('result', state.result);
-    // ⭐ datetime-local 给的是本地时间（无时区），必须转成 ISO 再传，
+    //  datetime-local 给的是本地时间（无时区），必须转成 ISO 再传，
     //    否则服务器在 UTC 时会整体偏 8 小时。
     if (state.start) params.set('starttime', new Date(state.start).toISOString());
     if (state.end)   params.set('endtime',   new Date(state.end).toISOString());

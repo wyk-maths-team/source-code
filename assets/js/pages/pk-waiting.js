@@ -3,7 +3,7 @@
 
     const params = new URLSearchParams(location.search);
     const inviteId = params.get('invite');
-        // ⭐ 拉邀请里的 toDisplay 显示对方名字
+        //  拉邀请里的 toDisplay 显示对方名字
     
     if (!inviteId) {
       document.getElementById('mainContent').innerHTML =
@@ -24,8 +24,8 @@
     const subEl    = document.getElementById('pkWaitSub');
     const cancelBtn = document.getElementById('pkCancelBtn');
 
-    let expiresAt = null;      // ⭐ 由服務端提供
-    let createdAt = null;      // ⭐ 用來算進度條
+    let expiresAt = null;      //  由服務端提供
+    let createdAt = null;      //  用來算進度條
     let ended = false;
 
     function tick() {
@@ -61,7 +61,7 @@
         if (!data.success) return;
         const inv = data.invite;
 
-        // ⭐ 首次拿到時間戳
+        //  首次拿到時間戳
         if (expiresAt === null && inv.expiresAt) {
           expiresAt = new Date(inv.expiresAt).getTime();
         }
