@@ -1,5 +1,6 @@
 // api/problem.js
 import { connectToDatabase } from './_db.js';
+import { combineDimensions } from '../lib/difficulty-model.js';
 import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
