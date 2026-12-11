@@ -66,13 +66,35 @@ export async function loadTemplate(db) {
 
 function parseReply(raw) {
   const text = String(raw || '');
-  const a = text.indexOf('{');
-  const b = text.lastIndexOf('}');
-  if (a < 0 || b <= a) return null;
-  try {
-    const obj = JSON.parse(text.slice(a, b + 1));
-    return obj && typeof obj === 'object' ? obj : null;
-  } catch (e) { return null; }
+  if (!text) return null;
+  // 逐个 '{' 尝试：用括号配对（跳过字符串里的花括号）取最外层对象，
+  // 这样理由里出现 LaTeX 花括号或模型多写几句也不会整段解析失败。
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '{') continue;
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < text.length; j++) {
+      const c = text[j];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') { inStr = true; continue; }
+      if (c === '{') depth++;
+      else if (c === '}') {
+        depth--;
+        if (depth === 0) {
+          try {
+            const obj = JSON.parse(text.slice(i, j + 1));
+            if (obj && typeof obj === 'object') return obj;
+          } catch (e) {}
+          break;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 // ═══════════ 异步任务模式（后台跑 AI，前端轮询）═══════════
@@ -90,10 +112,13 @@ function clampParsed(parsed) {
     return { ok: true, difficulty: null, band: 'R5', dimensions: null, reasons: null,
       reason: 'Not a solvable problem (handout, index page or meta text).' };
   }
+  const norm = {};
+  Object.keys(parsed).forEach(function (k) { norm[String(k).trim().toUpperCase()] = parsed[k]; });
+
   const dims = {};
   const reasons = {};
   for (const k of DIMENSION_KEYS) {
-    const cell = parsed[k];
+    const cell = norm[k];
     const raw = (cell && typeof cell === 'object') ? cell.score : cell;
     const score = Number(raw);
     if (!Number.isFinite(score) || score < 1 || score > 9) return { ok: false };
@@ -142,7 +167,11 @@ async function runDifficultyTask(ctx) {
     }
     if (cancelSeen) return patch({ status: 'cancelled' });
 
-    const parsed = clampParsed(parseReply(out.content));
+    const parsedRawObj = parseReply(out.content);
+    const parsed = clampParsed(parsedRawObj);
+    if (!parsed.ok) {
+      return patch({ status: 'error', error: 'GRADE_ERROR', rawSample: String(out.content || '').slice(0, 600) });
+    }
     if (!parsed.ok) return patch({ status: 'error', error: 'GRADE_ERROR' });
 
     let charged = 0, tokens = null;
