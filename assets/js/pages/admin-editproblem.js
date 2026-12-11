@@ -523,11 +523,11 @@
               <label>Difficulty: <input type="number" id="editDifficulty" step="0.01" value="${problem.difficulty || 0}" /></label>
             <div class="dims-block">
               <div class="dims-head">
-                <button type="button" class="btn" id="dimToggle">DIMENSIONS ▸</button>
+                <span>Dimensions</span>
                 <button type="button" class="btn" id="dimCalc">CALCULATE</button>
-                <span class="dims-hint" id="dimHint">collapsed by default</span>
+                <span class="dims-hint" id="dimHint">editing a dimension recomputes the difficulty</span>
               </div>
-              <div class="dims-grid" id="dimsGrid" hidden>${['I','P','K','S','C','E','N','T'].map(function (k) {
+              <div class="dims-grid" id="dimsGrid">${['I','P','K','S','C','E','N','T'].map(function (k) {
                 const d = (problem.dimensions && problem.dimensions[k]) || '';
                 return '<label class="dim-cell">' + k + '<input type="number" min="1" max="9" step="2" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
               }).join('')}</div>
