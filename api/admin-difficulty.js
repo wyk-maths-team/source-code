@@ -23,6 +23,7 @@ import { billingMultiplier } from '../lib/pricing.js';
 // 模板搬到了 lib/difficulty-prompt.js —— 那里分成 SYSTEM 和 USER 两段，
 // 评分规则不再和题面混在同一条 message 里。
 import { DEFAULT_TEMPLATE, splitTemplate } from '../lib/difficulty-prompt.js';
+import { DIMENSION_KEYS, combineDimensions } from '../lib/difficulty-model.js';
 
 export { DEFAULT_TEMPLATE };
 
@@ -84,29 +85,26 @@ function newTaskId() {
 }
 
 function clampParsed(parsed) {
-  if (!parsed) return { ok: false };
-  const band = String(parsed.band || '').toUpperCase();
-  const evidence = String((parsed.evidence || parsed.rationale) || '').slice(0, 400);
-  if (parsed.difficulty === null || band === 'R5') {
-    return { ok: true, difficulty: null, band: band || 'R5', reason: evidence || 'Not a problem statement (handout or meta page).' };
+  if (!parsed || typeof parsed !== 'object') return { ok: false };
+  if (parsed.R5 === true) {
+    return { ok: true, difficulty: null, band: 'R5', dimensions: null, reasons: null,
+      reason: 'Not a solvable problem (handout, index page or meta text).' };
   }
-  let value = Number(parsed.difficulty);
-  if (!Number.isFinite(value)) return { ok: false };
-  const range = bandRange(band);
-  if (range) value = Math.min(range[1], Math.max(range[0], value));
-  if (parsed.proof === true) value = Math.max(6, value);
-  return {
-    ok: true,
-    difficulty: Math.round(Math.min(MAX_DIFFICULTY, Math.max(MIN_DIFFICULTY, value)) * 100) / 100,
-    band: band || null,
-    reason: evidence,
-    dimensions: {
-      steps: Number(parsed.steps) || 0,
-      insights: Number(parsed.insights) || 0,
-      cases: Number(parsed.cases) || 0,
-      proof: parsed.proof === true,
-    },
-  };
+  const dims = {};
+  const reasons = {};
+  for (const k of DIMENSION_KEYS) {
+    const cell = parsed[k];
+    const raw = (cell && typeof cell === 'object') ? cell.score : cell;
+    const score = Number(raw);
+    if (!Number.isFinite(score) || score < 1 || score > 9) return { ok: false };
+    // 只接受 1/3/5/7/9，其它就近吸附，避免模型给 4 分
+    dims[k] = Math.min(9, Math.max(1, Math.round(score)));
+    reasons[k] = String((cell && cell.reason) || '').slice(0, 300);
+  }
+  const difficulty = combineDimensions(dims);
+  if (difficulty === null) return { ok: false };
+  const band = 'B' + Math.min(10, Math.max(0, Math.floor(difficulty)));
+  return { ok: true, difficulty, band, dimensions: dims, reasons, reason: reasons.I || '' };
 }
 
 // 后台任务：每 10 秒查一次 cancelRequested，被取消就 abort 掉 AI 请求
@@ -164,6 +162,8 @@ async function runDifficultyTask(ctx) {
       status: 'done',
       difficulty: parsed.difficulty,
       band: parsed.band,
+      dimensions: parsed.dimensions,
+      reasons: parsed.reasons,
       reason: parsed.reason,
       dimensions: parsed.dimensions || null,
       previous: Number(problem.difficulty) || 0,
@@ -374,10 +374,8 @@ async function handler(req, res) {
   if (rBuf) { send('reasoning', { text: rBuf }); rBuf = ''; }
   if (cBuf) { send('content', { text: cBuf }); cBuf = ''; }
 
-  const parsed = parseReply(out.content);
-
-  const band = String((parsed && parsed.band) || '').toUpperCase();
-  const evidence = String((parsed && (parsed.evidence || parsed.rationale)) || '').slice(0, 400);
+  const parsed = clampParsed(parseReply(out.content));
+  const evidence = (parsed && parsed.reasons && parsed.reasons.I) || '';
 
   let charged = 0;
   let tokens = { daily: balance.daily, global: balance.global };
@@ -399,41 +397,18 @@ async function handler(req, res) {
     try { res.end(); } catch (e) {}
   };
 
-  if (!parsed) {
+  if (!parsed.ok) {
     return finish({ success: false, code: 'GRADE_ERROR', message: 'The estimator returned an unreadable value', charged, tokens });
   }
-
-  if (parsed.difficulty === null || band === 'R5') {
-    return finish({
-      success: true, problemId, difficulty: null, band: band || 'R5',
-      rationale: evidence || 'Not a problem statement (handout or meta page).',
-      promptSource: tpl.source, charged, tokens,
-    });
-  }
-
-  let value = Number(parsed.difficulty);
-  if (!Number.isFinite(value)) {
-    return finish({ success: false, code: 'GRADE_ERROR', message: 'The estimator returned an unreadable value', charged, tokens });
-  }
-
-  const range = bandRange(band);
-  if (range) value = Math.min(range[1], Math.max(range[0], value));
-  if (parsed.proof === true) value = Math.max(6, value);
-
-  const difficulty = Math.round(Math.min(MAX_DIFFICULTY, Math.max(MIN_DIFFICULTY, value)) * 100) / 100;
 
   finish({
     success: true,
     problemId,
-    difficulty,
-    band: band || null,
+    difficulty: parsed.difficulty,
+    band: parsed.band,
     previous: Number(problem.difficulty) || 0,
-    dimensions: {
-      steps: Number(parsed.steps) || 0,
-      insights: Number(parsed.insights) || 0,
-      cases: Number(parsed.cases) || 0,
-      proof: parsed.proof === true,
-    },
+    dimensions: parsed.dimensions,
+    reasons: parsed.reasons,
     rationale: evidence,
     promptSource: tpl.source,
     charged,
