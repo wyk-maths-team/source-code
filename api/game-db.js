@@ -14,6 +14,7 @@ import { wrapHandler } from '../lib/errors.js';
 import { addTokens, totalTokens, deductTokens } from '../lib/wallet.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
+import { combineDimensions } from '../lib/difficulty-model.js';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw', PG='game_progress', IT='items';
 const cleanStroke=(st)=>{
@@ -109,7 +110,7 @@ async function handler(req,res){
     if(!id) return json(400,{ok:false,error:'MISSING ID'});
     const p=await problems.findOne({id},{projection:{_id:0,id:1,name:1,statement:1,difficulty:1,tags:1,type:1}});
     if(!p) return json(404,{ok:false,error:'PROBLEM NOT FOUND'});
-    return json(200,{ok:true,problem:{id:p.id,name:p.name||'',statement:sanitizeStatement(p.statement),difficulty:p.difficulty||0,tags:p.tags||[],type:p.type||'text'}});
+    return json(200,{ok:true,problem:{id:p.id,name:p.name||'',statement:sanitizeStatement(p.statement),difficulty:(combineDimensions(p.dimensions)!==null?combineDimensions(p.dimensions):(p.difficulty||0)),dimensions:p.dimensions||null,tags:p.tags||[],type:p.type||'text'}});
   }
 
   // MOxxFIyy 链式题：返回同组上一题的标准答案

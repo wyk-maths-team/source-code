@@ -347,6 +347,67 @@
       }
     }
 
+    // ── 八维评分交互（全局只装一次）──
+    (function __dimWired() {
+      if (window.__dimWired) return;
+      window.__dimWired = true;
+
+      const KEYS = ['I','P','K','S','C','E','N','T'];
+      const W = { I: .22, P: .18, K: .15, S: .13, C: .11, E: .09, N: .07, T: .05 };
+
+      function combine(d) {
+        let r = 0;
+        for (const k of KEYS) r += W[k] * Number(d[k]);
+        const x = Math.max(0, Math.min(1, (r - 1) / 8));
+        let D = 1 + 9 * Math.pow(x, 1.18);
+        if (Number(d.P) >= 7) D = Math.max(D, 6.2);
+        if (Number(d.I) <= 2 && Number(d.S) <= 2) D = Math.min(D, 3.0);
+        if (Number(d.T) <= 2 && Number(d.C) <= 3) D = Math.max(1, D - 0.6);
+        return Math.round(Math.max(1, Math.min(10, D)) * 100) / 100;
+      }
+
+      function dimInputs() { return Array.from(document.querySelectorAll('.dim-input')); }
+
+      function readDims() {
+        const out = {};
+        dimInputs().forEach((el) => {
+          const v = Number(el.value);
+          if (Number.isFinite(v) && v >= 1 && v <= 9) out[el.dataset.dim] = Math.round(v);
+        });
+        return out;
+      }
+
+      function setDisabled(on) {
+        dimInputs().forEach((el) => { el.disabled = on; });
+        const hint = document.getElementById('dimHint');
+        if (hint) hint.textContent = on ? 'difficulty is manual — dimensions locked' : 'editing a dimension recomputes the difficulty';
+      }
+
+      function recompute() {
+        const d = readDims();
+        if (KEYS.some((k) => d[k] === undefined)) return;
+        const val = combine(d);
+        const diff = document.getElementById('editDifficulty');
+        if (diff) diff.value = val.toFixed(2);
+      }
+
+      document.addEventListener('input', function (e) {
+        const t = e.target;
+        if (!t) return;
+        if (t.classList && t.classList.contains('dim-input')) { recompute(); }
+        else if (t.id === 'editDifficulty') { setDisabled(true); }
+      });
+
+      document.addEventListener('click', function (e) {
+        const t = e.target;
+        if (t && t.id === 'dimCalc') {
+          e.preventDefault();
+          setDisabled(false);
+          recompute();
+        }
+      });
+    })();
+
     function renderForm(problem, discussions) {
       if (!problem) {
         mainContainer.innerHTML = '<div class="error-msg">Problem not found.</div>';
@@ -446,6 +507,17 @@
             </div>
             <div class="form-group">
               <label>Difficulty: <input type="number" id="editDifficulty" step="0.01" value="${problem.difficulty || 0}" /></label>
+            <div class="dims-block">
+              <div class="dims-head">
+                <span>Dimensions (1/3/5/7/9)</span>
+                <button type="button" class="btn" id="dimCalc">CALCULATE</button>
+                <span class="dims-hint" id="dimHint">editing a dimension recomputes the difficulty</span>
+              </div>
+              <div class="dims-grid">${['I','P','K','S','C','E','N','T'].map(function (k) {
+                const d = (problem.dimensions && problem.dimensions[k]) || '';
+                return '<label class="dim-cell">' + k + '<input type="number" min="1" max="9" step="2" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
+              }).join('')}</div>
+            </div>
               <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
                 <button type="button" id="autoDifficultyBtn" class="btn btn-secondary" style="padding:4px 10px;font-size:.78rem;">
                   <i class="fas fa-wand-magic-sparkles"></i> Auto
@@ -856,6 +928,15 @@
         const ans = document.getElementById('editAns').value.trim();
         const exact = document.getElementById('editExact').value.trim();
         const difficulty = parseFloat(document.getElementById('editDifficulty').value) || 0;
+      // 八维：全部填好才提交，否则不带（后端会保留旧值）
+      const dimInputs = Array.from(document.querySelectorAll('.dim-input'));
+      const dims = {};
+      let dimsComplete = dimInputs.length === 8;
+      dimInputs.forEach(function (el) {
+        const v = Number(el.value);
+        if (!Number.isFinite(v) || v < 1 || v > 9) { dimsComplete = false; return; }
+        dims[el.dataset.dim] = Math.round(v);
+      });
         const tags = document.getElementById('editTags').value.split(',').map(t => t.trim()).filter(t => t);
         const isPublic = document.getElementById('editPublic').checked;
         const logic = document.getElementById('editLogic').value.trim();
@@ -870,7 +951,7 @@
           .filter((h) => h.content);
         try {
           const result = await apiCall('/api/problem?action=adminProblems', 'PUT', {
-            id: problemId, name, statement, ans, exact, difficulty, tags, public: isPublic, logic, FS, hints, allowScript
+            id: problemId, name, statement, ans, exact, difficulty, tags, public: isPublic, logic, FS, hints, allowScript, ...(dimsComplete ? { dimensions: dims } : {})
           });
           const msgEl = document.getElementById('message');
           msgEl.textContent = result.message;
