@@ -367,7 +367,7 @@ async function handler(req, res) {
       // high 的思考链能写到五万字符（HA0001 实测 50980 字符），把 max_tokens
       // 从 8000 加到 16000 还是被吃穿。降到 low，同题只剩一万多字符，
       // 预算再放到 32000，两头留够。判定质量靠的是 rubric 本身，不是想多久。
-      effort: 'low',
+      effort: 'high',
       timeoutMs: 280_000,
       // 只有这里开 JSON Output：整站共用的 askDeepSeek 默认仍是普通文本，
       // tutor、hint、批改那些地方一个字都不会变成 json。
