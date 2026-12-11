@@ -95,7 +95,7 @@ async function loadProblems() {
     ]);
     const stats = statRes.summary?.[subject]?.states || {};
     
-    // ⭐ 映射状态
+    //  映射状态
     allProblems = probRes.items.map(p => ({ 
       ...p, 
       status: stats[p.id] || 'none' 
@@ -136,7 +136,7 @@ async function loadProblems() {
   }
 }
 
-// ⭐ 优化的题库列表渲染
+//  优化的题库列表渲染
 function renderList() {
   const keyword = (document.getElementById('searchInput').value || '').toLowerCase().trim();
   // 原来只匹配 id / chapterName，搜「三角」「Geometry」这类内容完全搜不到
@@ -204,7 +204,7 @@ window.selectProblem = async function(id) {
     ? window.DOMPurify.sanitize(rawStmt, { FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form'] })
     : String(rawStmt).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
   
-  // ⭐ 修复：兼容 ans 字段
+  //  修复：兼容 ans 字段
   document.getElementById('ppAnswer').innerHTML = p.ans || p.answer || 'No answer.';
 
   renderMathInElement(document.getElementById('problemPanel'), { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
@@ -369,7 +369,7 @@ async function loadSettings() {
   };
 }
 
-// ⭐ Admin 弹窗兼容 ans
+//  Admin 弹窗兼容 ans
 window.openAdminModal = function() {
   if (!currentProblem) return DSHUI.toast('Select a problem first', 'warn');
   document.getElementById('adminPid').value = currentProblem.id;
@@ -386,7 +386,7 @@ window.saveProblem = async function() {
   const ans = document.getElementById('adminAnswer').value;
 
   try {
-    // ⭐ 传 ans 字段
+    //  传 ans 字段
     await API.post('/api/port/problems?action=update', { id, maxScore, statement, ans });
     DSHUI.toast('Saved successfully', 'ok');
     document.getElementById('adminModal').style.display = 'none';

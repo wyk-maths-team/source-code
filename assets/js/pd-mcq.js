@@ -172,7 +172,7 @@
     catch { absolutePdfUrl = pdfUrl; }
     const googlePreviewUrl = toGooglePreviewUrl(absolutePdfUrl);
 
-    // ⭐ 不再 injectStyle（CSS 已由 loadMcq 載入）
+    //  不再 injectStyle（CSS 已由 loadMcq 載入）
 
     const quizMount = document.getElementById('mc-quiz-mount');
     const hasQuiz   = !!quizMount;
@@ -294,7 +294,7 @@
     if (mount.dataset.mcqRendered === '1') return;
     mount.dataset.mcqRendered = '1';
 
-    // ⭐ 不再 injectStyle（CSS 已由 loadMcq 載入）
+    //  不再 injectStyle（CSS 已由 loadMcq 載入）
 
     const TOTAL   = clampInt(mount.dataset.total,   1, 200, 45);
     const OPTIONS = clampInt(mount.dataset.options, 2, 26,  4);

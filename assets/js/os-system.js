@@ -9,7 +9,7 @@
   let isRoot  = false;
   let displayName = 'Guest';
   let APPS = [];
-    /* ⭐ 設備檢測 */
+    /*  設備檢測 */
   const UA = navigator.userAgent;
   const IS_IPAD = /iPad/.test(UA) ||
                   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -82,7 +82,7 @@
       category:'Tools', width:560, height:700,
       scriptUrl: CDN_BASE + 'os-app-music.js' + assetV(),
     },
-    // ⭐ 之前加過的
+    //  之前加過的
     pomodoro: {
       id:'pomodoro', title:'Pomodoro', icon:'fa-stopwatch',
       category:'Tools', width:420, height:640,
@@ -109,7 +109,7 @@
       scriptUrl: CDN_BASE + 'os-app-random.js' + assetV(),
     },
 
-    // ⭐ 本次新增
+    //  本次新增
     draw: {
       id:'draw', title:'Draw', icon:'fa-paintbrush',
       category:'Tools', width:1000, height:720,
@@ -148,7 +148,7 @@
     'fa-compass','fa-location-dot','fa-search','fa-filter','fa-wrench','fa-hammer','fa-key','fa-lock',
   ];
 
-    /* ⭐ 詳情跳轉規則（用戶可在 Settings 個別開關）*/
+    /*  詳情跳轉規則（用戶可在 Settings 個別開關）*/
   const DETAIL_RULES = [
     { id:'problem',    re:/^\/problems\/[^/?#]+$/,            icon:'fa-file-lines',  title:'Problem',         desc:'/problems/xxx' },
     { id:'submission', re:/^\/submissions\/[^/?#]+\/detail$/, icon:'fa-circle-info', title:'Submission',      desc:'/submissions/xxx/detail' },
@@ -159,7 +159,7 @@
 
   const matchDetailUrl = (pathname) => {
     for (const r of DETAIL_RULES) {
-      // ⭐ 用戶關掉的規則直接跳過
+      //  用戶關掉的規則直接跳過
       if (state.detailRules[r.id] === false) continue;
       if (r.re.test(pathname)) return r;
     }
@@ -177,7 +177,7 @@
     selectedIconId: null,
     fullscreen: false,
     taskviewOpen: false,
-    // ⭐ 詳情跳轉開關：{ problem: true, submission: false, ... }
+    //  詳情跳轉開關：{ problem: true, submission: false, ... }
     //   缺省為 true（undefined 視作開啟）
     detailRules: (() => {
       try { return JSON.parse(localStorage.getItem('osDetailRules') || '{}'); }
@@ -196,7 +196,7 @@
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[m]));
   const getScale = () => state.scale / 100;
   const uid = p => (p || 'i') + '-' + Math.random().toString(36).slice(2, 9);
-      // ⭐ 從 iframe title 抽取乾淨的頁面名稱
+      //  從 iframe title 抽取乾淨的頁面名稱
     //    1. 去掉品牌後綴（如 " - WYK Maths Team"）
     //    2. 若只剩下品牌名 → 用 fallback
     //    3. 過長截斷
@@ -322,7 +322,7 @@
             <i class="fas ${escapeHtml(this.icon)}"></i>
             <span>${escapeHtml(this.title)}</span>
           </div>
-          <!-- ⭐ 上一頁 / 下一頁 -->
+          <!--  上一頁 / 下一頁 -->
           <div class="os-win-nav">
             <button class="os-win-btn nav-back"    title="Back"    disabled><i class="fas fa-chevron-left"></i></button>
             <button class="os-win-btn nav-forward" title="Forward" disabled><i class="fas fa-chevron-right"></i></button>
@@ -331,7 +331,7 @@
             <button class="os-win-btn copy"     title="Copy URL"><i class="fas fa-link"></i></button>
             <button class="os-win-btn snapshot" title="Screenshot (JPG)"><i class="fas fa-camera"></i></button>
             <button class="os-win-btn refresh"  title="Refresh"><i class="fas fa-rotate"></i></button>
-            <!-- ⭐ 縮放控制 -->
+            <!--  縮放控制 -->
             <button class="os-win-btn zoom-out" title="Zoom Out (Ctrl+-)"><i class="fas fa-magnifying-glass-minus"></i></button>
             <span class="os-win-zoom-val" title="Click to reset zoom">100%</span>
             <button class="os-win-btn zoom-in"  title="Zoom In (Ctrl+=)"><i class="fas fa-magnifying-glass-plus"></i></button>
@@ -370,7 +370,7 @@
           body{overflow:auto!important}`;
         (doc.head || doc.documentElement).appendChild(st);
 
-        // ⭐ 阻止 iframe 內的右鍵默認菜單
+        //  阻止 iframe 內的右鍵默認菜單
         doc.addEventListener('contextmenu', e => e.preventDefault(), true);
       }
 
@@ -392,7 +392,7 @@
           ev.stopPropagation();
           OS.openDetail(u.pathname + u.search, rule);
         }, true);
-                // ⭐ Ctrl + / Ctrl - 縮放
+                //  Ctrl + / Ctrl - 縮放
         doc.addEventListener('keydown', (ev) => {
           if (!ev.ctrlKey && !ev.metaKey) return;
           if (ev.key === '=' || ev.key === '+') {
@@ -407,7 +407,7 @@
           }
         });
       }
-            // ⭐ 從 iframe 讀取頁面標題，作為視窗標題
+            //  從 iframe 讀取頁面標題，作為視窗標題
       try {
         const rawTitle = doc.title || '';
         const pageTitle = extractPageTitle(rawTitle, this.title);
@@ -416,7 +416,7 @@
         }
       } catch (e) { /* cross-origin */ }
 
-      // ⭐ 更新上一頁 / 下一頁按鈕可用狀態
+      //  更新上一頁 / 下一頁按鈕可用狀態
       setTimeout(() => this.updateNavButtons(), 100);
 
       
@@ -443,12 +443,12 @@
         h.addEventListener('pointerdown', e => this._onResizeStart(e, dir));
       });
       this.el.addEventListener('pointerdown', () => this.focus(), true);
-            // ⭐ 縮放控制
+            //  縮放控制
       $('.os-win-btn.zoom-in',  this.el).addEventListener('click', e => { e.stopPropagation(); this.zoomBy(+0.1); });
       $('.os-win-btn.zoom-out', this.el).addEventListener('click', e => { e.stopPropagation(); this.zoomBy(-0.1); });
       $('.os-win-zoom-val',     this.el).addEventListener('click', e => { e.stopPropagation(); this.resetZoom(); });
 
-      // ⭐ Ctrl + 滾輪縮放
+      //  Ctrl + 滾輪縮放
       const bodyEl = $('.os-win-body', this.el);
       if (bodyEl) {
         bodyEl.addEventListener('wheel', (ev) => {
@@ -581,7 +581,7 @@
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
         document.body.style.cursor = '';
-        OS.scheduleSaveSession();   // ⭐ 拖動結束後保存
+        OS.scheduleSaveSession();   //  拖動結束後保存
       };
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
@@ -612,7 +612,7 @@
       const onUp = () => {
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
-        OS.scheduleSaveSession();   // ⭐ 縮放結束後保存
+        OS.scheduleSaveSession();   //  縮放結束後保存
       };
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
@@ -638,7 +638,7 @@
       this.minimized = false;
       this.el.classList.remove('minimized');
       this.focus();
-      OS.renderTaskbar();          // ⭐ 強制重繪任務欄
+      OS.renderTaskbar();          //  強制重繪任務欄
       OS.scheduleSaveSession();
     }
     toggleMaximize() {
@@ -671,7 +671,7 @@
       try { this.iframe.contentWindow.location.reload(); }
       catch (e) { this.iframe.src = this.url; }
     }
-        // ⭐ 上一頁 / 下一頁
+        //  上一頁 / 下一頁
     goBack() {
       try {
         this.iframe.contentWindow.history.back();
@@ -729,7 +729,7 @@
         state.windows.delete(this.id);
         if (state.focusedId === this.id) state.focusedId = null;
         OS.renderTaskbar();
-        OS.scheduleSaveSession();   // ⭐ 關閉後保存
+        OS.scheduleSaveSession();   //  關閉後保存
       }, 180);
     }
   }
@@ -883,7 +883,7 @@
       return false;
     }
 
-    // ⭐ 超過 7 天的舊 session 自動丟棄
+    //  超過 7 天的舊 session 自動丟棄
     if (session.savedAt && Date.now() - session.savedAt > 7 * 24 * 60 * 60 * 1000) {
       console.log('[OS] Session expired (>7 days), discarding');
       clearSession();
@@ -1040,7 +1040,7 @@
       const win = new OSWindow({ ...opts, x, y, w: defW, h: defH });
       state.windows.set(opts.id, win);
       this.renderTaskbar();
-      this.scheduleSaveSession();   // ⭐ 開窗後保存
+      this.scheduleSaveSession();   //  開窗後保存
       return win;
     },
 
@@ -1088,11 +1088,11 @@
       $('#os-zoom-value').textContent = percent + '%';
       $('#os-zoom-slider').value = percent;
 
-      // ⭐ 同步給所有同源 iframe（跨域 iframe 會被 try/catch 跳過）
+      //  同步給所有同源 iframe（跨域 iframe 會被 try/catch 跳過）
       state.windows.forEach(w => this.applyScaleToWindow(w, ratio));
     },
 
-    // ⭐ 給單一視窗的 iframe 內容注入 zoom
+    //  給單一視窗的 iframe 內容注入 zoom
     applyScaleToWindow(win, ratio) {
       if (!win || !win.iframe) return;
       try {
@@ -1107,7 +1107,7 @@
     scheduleSaveSession,
     restoreSession,
     clearSession,
-        // ⭐ 請求全屏
+        //  請求全屏
     async requestFullscreen() {
       if (!CAN_FULLSCREEN) return false;
       const el = document.documentElement;
@@ -1122,7 +1122,7 @@
       }
     },
 
-    // ⭐ 退出全屏
+    //  退出全屏
     async exitFullscreen() {
       if (!document.fullscreenElement && !document.webkitFullscreenElement) return true;
       const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
@@ -1135,7 +1135,7 @@
       }
     },
 
-    // ⭐ 應用 hideStatusBar 設定
+    //  應用 hideStatusBar 設定
     async applyHideStatusBar(enabled, { silent = false } = {}) {
       state.hideStatusBar = !!enabled;
       try { localStorage.setItem(HIDE_STATUSBAR_KEY, enabled ? 'true' : 'false'); }
@@ -1180,8 +1180,8 @@
       $('#os-taskview-modal').classList.remove('show');
     },
 
-    // ⭐ 顯示桌面：最小化所有 + 打開縮圖任務視圖
-        // ⭐ 顯示桌面：toggle 行為，僅最小化 / 恢復視窗（不打開任務視圖）
+    //  顯示桌面：最小化所有 + 打開縮圖任務視圖
+        //  顯示桌面：toggle 行為，僅最小化 / 恢復視窗（不打開任務視圖）
     showDesktop() {
       const tray = $('#os-show-desktop-btn');
       if (tray && tray.dataset.tempFullscreen === '1') {
@@ -1247,7 +1247,7 @@
           e.stopPropagation();
           const now = Date.now();
 
-          // ⭐ 500ms 內第二次點擊 → 視作雙擊，直接打開
+          //  500ms 內第二次點擊 → 視作雙擊，直接打開
           if (now - lastClickTime < 400) {
             lastClickTime = 0;
             OS.launchIcon(id);
@@ -1537,7 +1537,7 @@
         if (!confirm('All the windows will be closed')) return;
       }
       hideStartMenu();
-      OS.clearSession();   // ⭐ 明確退出時清空
+      OS.clearSession();   //  明確退出時清空
       window.location.href = '/';
     });
   }
@@ -1693,7 +1693,7 @@
     if (url) { pv.src = url; pv.classList.add('show'); }
     else { pv.src = ''; pv.classList.remove('show'); }
   }
-    /* ⭐ 初始化 Hide Status Bar toggle */
+    /*  初始化 Hide Status Bar toggle */
   let _statusBarToggleBound = false;
   function initStatusBarToggle() {
     const row = $('#os-statusbar-row');
@@ -1716,7 +1716,7 @@
     if (!_statusBarToggleBound) {
       _statusBarToggleBound = true;
             toggle.addEventListener('change', (e) => {
-        // ⭐ 直接在事件回调里同步触發全屏，避免手勢過期
+        //  直接在事件回调里同步触發全屏，避免手勢過期
         if (e.target.checked) {
           // 開：立即請求全屏（同步部分）
           const el = document.documentElement;
@@ -1819,12 +1819,12 @@
     $('#os-settings-btn').addEventListener('click', e => {
       e.stopPropagation(); hideStartMenu(); OS.openSettings();
     });
-    // ⭐ 顯示桌面按鈕（時間右邊）
+    //  顯示桌面按鈕（時間右邊）
     $('#os-show-desktop-btn').addEventListener('click', e => {
       e.stopPropagation(); hideStartMenu(); OS.showDesktop();
     });
 
-    // ⭐ 全局阻止右鍵默認菜單（捕獲階段，最先執行）
+    //  全局阻止右鍵默認菜單（捕獲階段，最先執行）
     document.addEventListener('contextmenu', (e) => {
       e.preventDefault();
 
@@ -1910,7 +1910,7 @@
       const btn = $('#os-fullscreen-btn i');
       if (btn) btn.className = state.fullscreen ? 'fas fa-compress' : 'fas fa-expand';
 
-      // ⭐ 若原本是全屏，但現在不是 → 表示被系統手勢退出
+      //  若原本是全屏，但現在不是 → 表示被系統手勢退出
       if (wasFullscreen && !state.fullscreen && window.innerWidth <= 768) {
         flashToast('Fullscreen exited — tap ⛶ to re-enter');
         // 讓右下角的「顯示桌面」按鈕暫時變成「恢復全屏」
@@ -1924,7 +1924,7 @@
       if (state.hideStatusBar && wasFullscreen && !state.fullscreen) {
         flashToast('Click ⛶ to restore fullscreen');
       }
-      // ⭐ 如果使用者沒開 Hide Status Bar 但進入了全屏 → 同步 toggle
+      //  如果使用者沒開 Hide Status Bar 但進入了全屏 → 同步 toggle
       if (!state.hideStatusBar && !wasFullscreen && state.fullscreen) {
         // 不強制寫 localStorage，只在本次會話同步
       }
@@ -1978,8 +1978,8 @@
         w.el.style.top  = Math.min(w.el.offsetTop,  Math.max(0, maxH - 40)) + 'px';
       });
     });
-        // ⭐ 長按 = 右鍵（觸控 / 觸控筆）
-        /* ⭐ 長按 = 右鍵（觸控 / 觸控筆） */
+        //  長按 = 右鍵（觸控 / 觸控筆）
+        /*  長按 = 右鍵（觸控 / 觸控筆） */
     let _lpTimer = null;
     let _lpStart = null;
     let _lpTarget = null;
@@ -2073,7 +2073,7 @@
 
   /* ═══════════ 15. 啟動 ═══════════ */
   function init() {
-    // ⭐ 重新讀用户信息（鎖屏期間可能剛登入）
+    //  重新讀用户信息（鎖屏期間可能剛登入）
     user = (typeof getCurrentUser === 'function' ? getCurrentUser() : null) || {};
     isAdmin = user.role === 'admin' || user.role === 'root';
     isRoot  = user.role === 'root';
@@ -2093,9 +2093,9 @@
     loadWallpaper();
     OS.loadDesktop();
 
-    // ⭐ 嘗試從會話恢復；若無 → 開預設 App
+    //  嘗試從會話恢復；若無 → 開預設 App
     OS.restoreSession();
-        // ⭐ 若設定了 Hide Status Bar，等第一次手勢再自動進全屏
+        //  若設定了 Hide Status Bar，等第一次手勢再自動進全屏
     if (state.hideStatusBar && CAN_FULLSCREEN) {
       const onceFullscreen = async () => {
         document.removeEventListener('pointerdown', onceFullscreen, true);
@@ -2110,7 +2110,7 @@
     }
   }
 
-  // ⭐ 每次載入都先顯示鎖屏；解鎖後才啟動 OS
+  //  每次載入都先顯示鎖屏；解鎖後才啟動 OS
   const boot = () => {
     if (typeof window.__setupOSLockScreen !== 'function') {
       // 保險：無鎖屏函式時直接啟動
@@ -2127,7 +2127,7 @@
   } else {
     boot();
   }
-    // ⭐ 頁面卸載前，最後保存一次（避免 debounce 還未觸發）
+    //  頁面卸載前，最後保存一次（避免 debounce 還未觸發）
   window.addEventListener('pagehide', () => {
     if (_saveTimer) {
       clearTimeout(_saveTimer);

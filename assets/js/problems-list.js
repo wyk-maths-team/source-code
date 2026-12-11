@@ -117,7 +117,7 @@
     const mainContainer = document.getElementById('mainContent');
 
     // ========== 标签分类配置 ==========
-    // ⭐ 修改这里即可调整分类与标签
+    //  修改这里即可调整分类与标签
     const TAG_CATEGORIES = [
       {
         title: 'Learn',
@@ -150,7 +150,7 @@
         ],
       },
     ];
-        // ⭐ 互斥组：同组内只能选一个
+        //  互斥组：同组内只能选一个
     const EXCLUSIVE_GROUPS = [
       // 来源互斥
       ['DSE', 'HKMHASC', 'HKMO', 'IMO Prelim', 'IMO Shortlist', 'CMO', 'APMO','CHSML'],
@@ -158,7 +158,7 @@
       ['Algebra', 'NumberTheory', 'Geometry', 'Combinatorics'],
     ];
 
-    // ⭐ 统一 toggle：先处理互斥，再 toggle
+    //  统一 toggle：先处理互斥，再 toggle
     function toggleTagWithExclusivity(tag) {
       const group = EXCLUSIVE_GROUPS.find(g => g.includes(tag));
       if (group) {
@@ -171,7 +171,7 @@
       localStorage.setItem('problemFilterTags', JSON.stringify(Array.from(activeTags)));
     }
 
-    // ⭐ 清空所有 filter
+    //  清空所有 filter
     function clearAllTags() {
       activeTags.clear();
       localStorage.setItem('problemFilterTags', '[]');
@@ -307,7 +307,7 @@
           allProblems = data.problems;
           allTags = data.allTags || [];
           saveProblemsToCache(allProblems, allTags);
-          // ⭐ 服務器已經返回 version，省掉一次往返
+          //  服務器已經返回 version，省掉一次往返
           if (data.version !== undefined) {
             localStorage.setItem('problemListVersion', String(data.version));
           } else if (knownVersion !== undefined) {
@@ -404,7 +404,7 @@
         });
       }
 
-      // ⭐ AND 逻辑：题目必须同时包含所有选中的标签
+      //  AND 逻辑：题目必须同时包含所有选中的标签
       if (activeTags.size > 0) {
         const activeArr = Array.from(activeTags);
         problems = problems.filter(p => {
@@ -651,7 +651,7 @@
       const start = (currentPage - 1) * pageLimit;
       const pageProblems = filteredProblems.slice(start, start + pageLimit);
 
-      // ⭐ 分类卡片（替代原 filter-bar）
+      //  分类卡片（替代原 filter-bar）
       const filterHtml = renderTagCategories();
 
       let visibilityHtml = '';
@@ -807,7 +807,7 @@
           renderFullPage();
         });
       });
-            // ⭐ Tags dropdown 开关
+            //  Tags dropdown 开关
       const tagDropdown = document.getElementById('tagDropdown');
       const tagDropdownBtn = document.getElementById('tagDropdownBtn');
       if (tagDropdownBtn && !tagDropdownBtn.dataset.listener) {
@@ -818,7 +818,7 @@
         });
       }
 
-      // ⭐ document 层级：点击外部关闭（只绑一次）
+      //  document 层级：点击外部关闭（只绑一次）
       if (!window.__tagDropdownGlobalBound) {
         window.__tagDropdownGlobalBound = true;
         document.addEventListener('click', (e) => {
@@ -829,7 +829,7 @@
         });
       }
 
-      // ⭐ dropdown 内 tag 点击 → 直接 apply filter
+      //  dropdown 内 tag 点击 → 直接 apply filter
       document.querySelectorAll('.tag-dd-item:not(.empty)').forEach(item => {
         if (item.dataset.listener) return;
         item.dataset.listener = 'true';
@@ -917,7 +917,7 @@
             const pool = buckets[chosenPrefix];
             const randomId = pool[Math.floor(Math.random() * pool.length)];
 
-            // ⭐ 看 settings 开关决定是否播放动画
+            //  看 settings 开关决定是否播放动画
             const animEnabled = localStorage.getItem('randomAnimation') !== 'false';
 
             if (animEnabled) {
@@ -993,7 +993,7 @@
           }
         });
       }
-            // ⭐ 表格里的 tag 点击
+            //  表格里的 tag 点击
       document.querySelectorAll('.tag.tag-clickable').forEach(el => {
         if (el.dataset.listener) return;
         el.dataset.listener = 'true';
@@ -1009,7 +1009,7 @@
         });
       });
 
-      // ⭐ 已应用 chip 的 × 移除
+      //  已应用 chip 的 × 移除
       document.querySelectorAll('.af-chip-remove').forEach(btn => {
         if (btn.dataset.listener) return;
         btn.dataset.listener = 'true';
@@ -1026,7 +1026,7 @@
         });
       });
 
-      // ⭐ Clear All
+      //  Clear All
       const afClearAll = document.getElementById('afClearAll');
       if (afClearAll && !afClearAll.dataset.listener) {
         afClearAll.dataset.listener = 'true';
@@ -1137,12 +1137,12 @@
       const hasFavs     = loadFavoritesFromCache();
 
       if (hasProblems && hasStates && hasFavs) {
-        // ⭐ 有完整緩存 → 立即渲染（毫秒級），後台靜默刷新
+        //  有完整緩存 → 立即渲染（毫秒級），後台靜默刷新
         applyFiltersAndSort();
         renderFullPage();
         checkVersionAndRefresh();
       } else {
-        // ⭐ 無緩存 → problems.html 已經顯示 shell，並行拉數據
+        //  無緩存 → problems.html 已經顯示 shell，並行拉數據
         const [, preload] = await Promise.all([
           fetchAllProblems(),
           apiCall('/api/users?action=preload').catch(e => {
@@ -1170,7 +1170,7 @@
       }
     }
 
-// ⭐ 有緩存時，後台檢查版本並靜默刷新
+//  有緩存時，後台檢查版本並靜默刷新
 async function checkVersionAndRefresh() {
   try {
     const [verRes, preload] = await Promise.all([

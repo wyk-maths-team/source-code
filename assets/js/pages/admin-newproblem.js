@@ -318,7 +318,7 @@
         let currentUrl = '';
         let isUploading = false;
 
-        // ⭐ Statement 光標位置追蹤
+        //  Statement 光標位置追蹤
         const stmtTA = document.getElementById('newStatement');
         let stmtPos = { start: null, end: null };
         function recordStmtPos() {
@@ -331,7 +331,7 @@
             stmtTA.addEventListener(ev, recordStmtPos));
         }
 
-        // ⭐ width 留空 → 66.67%（auto 的 2/3）
+        //  width 留空 → 66.67%（auto 的 2/3）
         function buildImgHtml(url) {
           const w = (widthEl.value || '').trim();
           const style = w
@@ -368,7 +368,7 @@
           });
         }
 
-        // ⭐ 把圖片插到 Statement 的記錄光標處（無光標則 append 到末尾）
+        //  把圖片插到 Statement 的記錄光標處（無光標則 append 到末尾）
         function insertImageIntoStatement(url) {
           if (!stmtTA) return;
           const html = buildImgHtml(url);
@@ -390,7 +390,7 @@
           stmtPos.end   = newPos;
         }
 
-        // ⭐ 上传（autoInsert=true 时上传完自动插入）
+        //  上传（autoInsert=true 时上传完自动插入）
         async function uploadFile(file, { autoInsert = false } = {}) {
           if (isUploading) return;
           isUploading = true;
@@ -401,10 +401,10 @@
           try {
             const base64 = await readAndCompress(file);
 
-            // ⭐ 從 ID 輸入框即時讀取（用戶可能還沒填 → 走 timestamped fallback）
+            //  從 ID 輸入框即時讀取（用戶可能還沒填 → 走 timestamped fallback）
             const problemId = (document.getElementById('newId')?.value || '').trim();
 
-            // ⭐ 若 ID 為空，友善提示（不阻止，讓後端走時間戳命名）
+            //  若 ID 為空，友善提示（不阻止，讓後端走時間戳命名）
             if (!problemId && !window.__imgUpWarned) {
               const msg = document.getElementById('message');
               if (msg) {
@@ -442,7 +442,7 @@
             pickBtn.disabled = false;
           }
         }
-        // ⭐ 從 clipboardData 提取圖片 file
+        //  從 clipboardData 提取圖片 file
         function extractImageFile(cd) {
           if (!cd || !cd.items) return null;
           for (let i = 0; i < cd.items.length; i++) {
@@ -455,7 +455,7 @@
           return null;
         }
 
-        // ⭐ Ctrl+V 粘貼處理（textarea + 全局）
+        //  Ctrl+V 粘貼處理（textarea + 全局）
         async function handlePaste(e) {
           const file = extractImageFile(e.clipboardData);
           if (!file) return;                     // 剪貼板無圖片 → 不攔截

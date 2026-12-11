@@ -47,7 +47,7 @@ Page.ready(async (user) => {
   const started = new Date(r.startAt);
   const ended = new Date(r.endAt);
 
-  // ⭐ 修改一：替换 Emoji 并优化玩家卡片
+  //  修改一：替换 Emoji 并优化玩家卡片
   const playerCards = r.players.map(p => {
     const isWinner = p.winner;
     const tag = p.role === 'weak'
@@ -70,7 +70,7 @@ Page.ready(async (user) => {
       </div>`;
   }).join('');
 
-  // ⭐ 修改二：表格空数据使用 FontAwesome 图标
+  //  修改二：表格空数据使用 FontAwesome 图标
   const scoreTable = r.problemIds.map((pid, i) => {
     const cells = r.players.map(p => {
       const a = (p.attempts || []).find(x => x.problemId === pid);

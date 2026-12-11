@@ -88,7 +88,7 @@
     }
   }
 
-  // ⭐ 格式化数字（100K, 23M）
+  //  格式化数字（100K, 23M）
   function formatTokens(n) {
     if (n === undefined || n === null) return '0';
     const num = Number(n);
@@ -127,7 +127,7 @@
     return `<i class="fas ${cls}" style="color:#f1c40f;"></i>`;
   }
 
-  // ⭐ 暴露全局更新方法，供其他地方直接调用
+  //  暴露全局更新方法，供其他地方直接调用
   window.updateTopbarTokens = function(daily, global) {
     if (!loggedIn) return;
     const displayEl = document.getElementById('tokenDisplay');
@@ -313,7 +313,7 @@
       </div>
     `;
   } else {
-    // ⭐ 添加了 align-items: center 强行垂直居中
+    //  添加了 align-items: center 强行垂直居中
     topbarHTML += `
       <div class="user-menu" id="userMenu" style="align-items: center;">
         <a href="/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}" class="login-btn-header">
@@ -341,11 +341,11 @@
     </div>
   `;
 
-  // ⭐ 渲染 HTML
+  //  渲染 HTML
   container.innerHTML = topbarHTML;
 
   // ==========================================
-  // ⭐ 渲染完之后再绑定事件
+  //  渲染完之后再绑定事件
   // ==========================================
 
   // 1. 绑定 Token 下拉事件
@@ -378,7 +378,7 @@
     fullscreenBtn.addEventListener('click', toggleDesktopSidebar);
   }
 
-  // ⭐ 拆分 User 的点击事件
+  //  拆分 User 的点击事件
   const userBoxLeft = document.getElementById('userBoxLeft');
   if (userBoxLeft) {
     userBoxLeft.addEventListener('click', (e) => {
@@ -547,7 +547,7 @@
     }
     .topbar-fullscreen-toggle:hover { background: rgba(255,255,255,0.18); color: #fff; }
 
-    /* ⭐ 恢复蓝色，并在内部强制垂直居中 */
+    /*  恢复蓝色，并在内部强制垂直居中 */
     .login-btn-header {
       display: inline-flex;
       align-items: center;

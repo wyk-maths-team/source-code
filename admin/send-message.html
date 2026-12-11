@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='193c494b';</script>
+<script>window.__BUILD_V='7f8a93fb';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -16,25 +16,25 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=193c494b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=7f8a93fb" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
-<script src="/assets/js/core/ui.js?v=193c494b"></script>
-<script src="/assets/js/core/net.js?v=193c494b"></script>
-<script src="/assets/js/core/ban-guard.js?v=193c494b"></script>
-<script src="/assets/js/core/latex-doc.js?v=193c494b"></script>
-<script src="/assets/js/core/status-badge.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=193c494b">
-  <script src="/assets/js/core/script-panel.js?v=193c494b"></script>
-<script src="/assets/js/core/api.js?v=193c494b"></script>
-  <script src="/assets/js/core/padstore.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=193c494b">
-  <script src="/assets/js/core/radial-menu.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=193c494b">
-  <script src="/assets/js/core/ban-screen.js?v=193c494b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=193c494b">
-  <script src="/assets/js/core/ban-index.js?v=193c494b"></script>
-<script src="/assets/js/core/page.js?v=193c494b"></script>
+<script src="/assets/js/core/ui.js?v=7f8a93fb"></script>
+<script src="/assets/js/core/net.js?v=7f8a93fb"></script>
+<script src="/assets/js/core/ban-guard.js?v=7f8a93fb"></script>
+<script src="/assets/js/core/latex-doc.js?v=7f8a93fb"></script>
+<script src="/assets/js/core/status-badge.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=7f8a93fb">
+  <script src="/assets/js/core/script-panel.js?v=7f8a93fb"></script>
+<script src="/assets/js/core/api.js?v=7f8a93fb"></script>
+  <script src="/assets/js/core/padstore.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=7f8a93fb">
+  <script src="/assets/js/core/radial-menu.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=7f8a93fb">
+  <script src="/assets/js/core/ban-screen.js?v=7f8a93fb"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=7f8a93fb">
+  <script src="/assets/js/core/ban-index.js?v=7f8a93fb"></script>
+<script src="/assets/js/core/page.js?v=7f8a93fb"></script>
 
 <style>
   .msg-form { max-width: 600px; margin: 20px auto; background: var(--card-bg); padding: 24px; border-radius: 12px; border: 1px solid var(--border-color); }
@@ -132,7 +132,7 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=193c494b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=7f8a93fb" data-part="body"></script>
 <!-- moj-core-body:end -->            
   <script>
     Page.boot({ title: 'Send Message', requireAuth: true, skeleton: true });
@@ -170,7 +170,7 @@
         selectedUserHint.style.color = selectedUsername ? 'var(--accent)' : 'var(--text-secondary)';
       }
 
-      // ⭐ 用户自动补全（与 /submissions 页的选择方式一致）
+      //  用户自动补全（与 /submissions 页的选择方式一致）
       let acTimer = null;
       let acIndex = -1;
 
@@ -268,7 +268,7 @@
       Page.hideSkeleton();
 
 
-      // ⭐ 3. 模板 → 可编辑文本（管理员可以随意改生成的句子）
+      //  3. 模板 → 可编辑文本（管理员可以随意改生成的句子）
       function compose(t, vars) {
         if (t === 'reviewed') {
           return 'Your problem report on ' + (vars.pid || '[Problem ID]') + ' was reviewed. Your submission was rejudged. Thank you.';
@@ -301,7 +301,7 @@
         previewBox.textContent = (bc && bc.checked ? '[TO ALL USERS]' + String.fromCharCode(10) : '') + text;
       }
 
-      // ⭐ 4. 每种模板都渲染出同一块可编辑文本
+      //  4. 每种模板都渲染出同一块可编辑文本
       function renderTemplateVars() {
         var t = templateType.value;
         dynamicVars.innerHTML = '';
@@ -366,7 +366,7 @@
         setSelected(prefillUser);
       }
 
-      // ⭐ 5. 发送消息
+      //  5. 发送消息
       // ── 群发开关 ──
       const broadcastAll = document.getElementById('broadcastAll');
       const targetGroup = document.getElementById('targetGroup');

@@ -38,7 +38,7 @@
       return v.toFixed(2);
     }
 
-    // ⭐ 判断是否 team（username 纯数字 = team）
+    //  判断是否 team（username 纯数字 = team）
     function isTeamUser(username, meta) {
       if (meta && meta.isTeam) return true;
       return /^\d+$/.test(String(username));
@@ -220,7 +220,7 @@
           avatarContent = escapeHtml((p.username[0] || '?').toUpperCase());
         }
 
-        // ⭐ 链接：team 跳 /teams/1，普通用户跳 /users/xxx
+        //  链接：team 跳 /teams/1，普通用户跳 /users/xxx
         const href = team
           ? `/teams/${encodeURIComponent(p.username)}`
           : `/users/${encodeURIComponent(p.username)}`;
@@ -263,7 +263,7 @@
           const solved = info.solved === true || score >= 100;
           const locked = info.locked === true;
 
-          // ⭐ WA 锁定：显示红色
+          //  WA 锁定：显示红色
           if (locked) {
             html += `<td class="cell cell-wa"><span>${fmtScore(score)}</span></td>`;
             return;

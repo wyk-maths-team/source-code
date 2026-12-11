@@ -10,7 +10,7 @@ window.__setupOSLockScreen = function (options) {
   const dateEl      = document.getElementById('osLockDate');
   if (!lock) return;
 
-  // ⭐ 每次加载都顯示鎖屏
+  //  每次加载都顯示鎖屏
   lock.style.display = 'flex';
   lock.style.opacity = '1';
 
@@ -23,12 +23,12 @@ window.__setupOSLockScreen = function (options) {
     const yyyy = d.getFullYear();
     const MM = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
-    // ⭐ HH:MM + 小字秒
+    //  HH:MM + 小字秒
     timeEl.innerHTML = `${h}:${m}<span class="os-lock-sec">:${s}</span>`;
     dateEl.textContent = `${yyyy}-${MM}-${dd}`;
   }
   tick();
-  const clockTimer = setInterval(tick, 1000);   // ⭐ 每秒更新
+  const clockTimer = setInterval(tick, 1000);   //  每秒更新
 
   /* ── 解鎖：淡出鎖屏 → 回調 onUnlock ── */
   let unlocked = false;
@@ -39,11 +39,11 @@ window.__setupOSLockScreen = function (options) {
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('pointerdown', onPointer);
 
-    // ⭐ 先啟動 OS 初始化（在鎖屏下方）
+    //  先啟動 OS 初始化（在鎖屏下方）
     onUnlock();
 
     if (typeof document.startViewTransition === 'function') {
-      // ⭐ 無縫解鎖：View Transitions API
+      //  無縫解鎖：View Transitions API
       //    瀏覽器快照鎖屏「之前」的樣子，執行回調（隱藏鎖屏），
       //    再快照「之後」的樣子，並在兩者之間播放過渡動畫。
       const transition = document.startViewTransition(() => {
@@ -57,7 +57,7 @@ window.__setupOSLockScreen = function (options) {
         });
       }
     } else {
-      // ⭐ 降級方案：手動 CSS 動畫（不支援 API 的瀏覽器）
+      //  降級方案：手動 CSS 動畫（不支援 API 的瀏覽器）
       lock.style.transition =
         'opacity .55s cubic-bezier(.4,0,.2,1), ' +
         'transform .55s cubic-bezier(.4,0,.2,1), ' +
@@ -81,13 +81,13 @@ window.__setupOSLockScreen = function (options) {
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('pointerdown', onPointer);
 
-    // ⭐ 已登入 → 直接解鎖進入 OS
+    //  已登入 → 直接解鎖進入 OS
     if (typeof isLoggedIn === 'function' && isLoggedIn()) {
       unlock();
       return;
     }
 
-    // ⭐ 未登入 → 顯示登入表單
+    //  未登入 → 顯示登入表單
     clockScreen.style.transition = 'opacity .3s ease';
     clockScreen.style.opacity = '0';
     setTimeout(() => {
@@ -143,7 +143,7 @@ window.__setupOSLockScreen = function (options) {
     try {
       const result = await window.login(u, p);
       if (result && result.success) {
-        // ⭐ 登入成功 → 直接解鎖（不 reload）
+        //  登入成功 → 直接解鎖（不 reload）
         unlock();
       } else {
         errorEl.textContent = (result && result.message) || 'Invalid credentials';

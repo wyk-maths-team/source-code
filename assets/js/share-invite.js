@@ -168,7 +168,7 @@
         #pk-share-overlay .pk-share-hint strong {
           color: var(--accent, #4a90d9);
         }
-        /* ⭐ 離線提示 */
+        /*  離線提示 */
         #pk-share-overlay .pk-share-offline {
           display: none;
           align-items: center; gap: 8px;
@@ -183,7 +183,7 @@
         }
         #pk-share-overlay .pk-share-offline.show { display: flex; }
         #pk-share-overlay .pk-share-offline i { flex-shrink: 0; }
-        /* ⭐ Go to waiting room */
+        /*  Go to waiting room */
         #pk-share-overlay .pk-share-wait {
           display: inline-flex; align-items: center; gap: 8px;
           padding: 10px 22px;
@@ -239,7 +239,7 @@
     `;
     document.body.appendChild(overlay);
 
-    // ⭐ 離線提示（在線時不顯示）
+    //  離線提示（在線時不顯示）
     if (!opponentOnline) {
       overlay.querySelector('#pkShareOffline').classList.add('show');
     }

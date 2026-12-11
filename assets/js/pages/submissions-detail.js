@@ -166,7 +166,7 @@ async function loadDetail() {
     }
     startScramble();
 
-    // ⭐ 修复并确认 LaTeX 渲染
+    //  修复并确认 LaTeX 渲染
     if (typeof renderMathInElement !== 'undefined') {
       renderMathInElement(container, {
         delimiters: [

@@ -23,7 +23,7 @@
     }
 
     function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
-        /* ⭐ 題目列表解析（與 new.html 相同邏輯） */
+        /*  題目列表解析（與 new.html 相同邏輯） */
     function parseProblemList(text) {
       const out = [];
       const lines = String(text || '').split(/\r?\n/);
@@ -44,7 +44,7 @@
       return out;
     }
 
-    /* ⭐ 把 contest.problems 轉回 textarea 內容 */
+    /*  把 contest.problems 轉回 textarea 內容 */
     function problemsToText(problems) {
       if (!Array.isArray(problems)) return '';
       return problems.map(p => {
@@ -160,7 +160,7 @@
 
       container.innerHTML = html;
 
-      // ⭐ 把 contest.problems 填進 textarea
+      //  把 contest.problems 填進 textarea
       const problemListInput = document.getElementById('problemListInput');
       problemListInput.value = problemsToText(contest.problems || []);
       problemListInput.addEventListener('input', updateProblemListPreview);
@@ -175,7 +175,7 @@
         const participantsStr = document.getElementById('participants').value.trim();
         const isPublic = document.getElementById('isPublic').checked;
 
-        // ⭐ 從 textarea 解析題目列表
+        //  從 textarea 解析題目列表
         const problems = parseProblemList(
           document.getElementById('problemListInput').value
         );
