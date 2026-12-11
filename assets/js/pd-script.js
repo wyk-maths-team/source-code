@@ -321,6 +321,85 @@
     };
   }
 
+  // ── 八维雷达图（同心八边形 + 各维度连线）──
+  const DIM_KEYS = ['I','P','K','S','C','E','N','T'];
+  const DIM_NAMES = { I:'Insight', P:'Proof', K:'Know', S:'Struct', C:'Compute', E:'Rigour', N:'Novelty', T:'AntiGuess' };
+
+  function drawDimensionRadar(canvas, dims) {
+    if (!canvas || !dims) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 46;
+    ctx.clearRect(0, 0, W, H);
+
+    const ang = (i) => (-Math.PI / 2) + (i * 2 * Math.PI / 8);
+
+    // 同心八边形（1/3/5/7/9）
+    [1, 3, 5, 7, 9].forEach(function (lv) {
+      const r = R * (lv / 9);
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = ang(i);
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = lv === 9 ? 'rgba(255,212,94,.55)' : 'rgba(255,255,255,.12)';
+      ctx.lineWidth = lv === 9 ? 1.6 : 1;
+      ctx.stroke();
+    });
+
+    // 轴线 + 标签
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 8; i++) {
+      const a = ang(i);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      ctx.strokeStyle = 'rgba(255,255,255,.10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const lx = cx + Math.cos(a) * (R + 24), ly = cy + Math.sin(a) * (R + 24);
+      ctx.fillStyle = '#8a97a8';
+      ctx.fillText(DIM_NAMES[DIM_KEYS[i]] || DIM_KEYS[i], lx, ly);
+    }
+
+    // 数据多边形
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const v = Math.max(1, Math.min(9, Number(dims[DIM_KEYS[i]]) || 1));
+      const r = R * (v / 9);
+      const a = ang(i);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,212,94,.18)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,212,94,.95)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 顶点与数值
+    for (let i = 0; i < 8; i++) {
+      const v = Math.max(1, Math.min(9, Number(dims[DIM_KEYS[i]]) || 1));
+      const r = R * (v / 9);
+      const a = ang(i);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd43b';
+      ctx.fill();
+      ctx.fillStyle = '#e8eef7';
+      ctx.font = 'bold 10px Consolas, monospace';
+      const tx = cx + Math.cos(a) * (R * (v / 9) + 14);
+      const ty = cy + Math.sin(a) * (R * (v / 9) + 14);
+      ctx.fillText(String(v), tx, ty);
+    }
+  }
+
   // ─────────────────────────────────────────────────────────────
   // [6] 骨架 HTML
   // ─────────────────────────────────────────────────────────────
@@ -357,7 +436,8 @@
           </span>
           <span id="detailEditBtn"></span>
           <span style="margin-left:auto;font-size:.8rem">
-            <span id="detailDifficulty">Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</span>
+            <button type="button" class="diff-btn" id="detailDifficulty" title="Click for the eight-dimension breakdown">綜合難度 Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</button>
+            <div class="diff-radar" id="diffRadar" hidden><canvas id="diffRadarCv" width="360" height="360"></canvas></div>
           </span>
           <span style="font-size:0.8rem" id="detailTags">${(problem.tags || []).join(', ')}</span>
           <span style="display:flex;gap:0.5rem;align-items:center;">
@@ -1318,4 +1398,33 @@ async function renderRichText(target, text) {
 
   // 啟動
   initPage();
+})();
+
+// ── 八维雷达：点击「綜合難度」展开 / 收起 ──
+(function __diffRadarWired() {
+  if (window.__diffRadarWired) return;
+  window.__diffRadarWired = true;
+
+  const st = document.createElement('style');
+  st.textContent = [
+    '.diff-btn{background:transparent;border:1px solid rgba(255,212,94,.45);color:#ffd43b;',
+    'border-radius:999px;padding:2px 10px;font:inherit;font-size:.78rem;cursor:pointer;letter-spacing:.02em}',
+    '.diff-btn:hover{background:rgba(255,212,94,.12)}',
+    '.diff-radar{margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,.10);border-radius:8px;',
+    'background:rgba(8,12,20,.6);display:flex;justify-content:center}',
+    '.diff-radar canvas{max-width:100%;height:auto}',
+  ].join('');
+  document.head.appendChild(st);
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest('#detailDifficulty') : null;
+    if (!btn) return;
+    const box = document.getElementById('diffRadar');
+    if (!box) return;
+    let dims = null;
+    try { dims = JSON.parse(btn.dataset.dims || 'null'); } catch (err) { dims = null; }
+    if (!dims) return;
+    box.hidden = !box.hidden;
+    if (!box.hidden) drawDimensionRadar(document.getElementById('diffRadarCv'), dims);
+  });
 })();
