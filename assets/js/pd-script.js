@@ -436,7 +436,7 @@
           </span>
           <span id="detailEditBtn"></span>
           <span style="margin-left:auto;font-size:.8rem">
-            <button type="button" class="diff-btn" id="detailDifficulty"${problem.dimensions ? '' : ' disabled'} title="${problem.dimensions ? 'Click for the eight-dimension breakdown' : 'No dimension breakdown yet'}">綜合難度 Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</button>
+            <button type="button" class="diff-btn" id="detailDifficulty"${problem.dimensions ? '' : ' disabled'} data-dims="${problem.dimensions ? JSON.stringify(problem.dimensions).replace(/"/g, '&quot;') : ''}" title="${problem.dimensions ? 'Click for the eight-dimension breakdown' : 'No dimension breakdown yet'}">綜合難度 Lv.${diff === 0 ? '∞' : diff.toFixed(2)}</button>
             <div class="diff-radar" id="diffRadar" hidden><canvas id="diffRadarCv" width="360" height="360"></canvas></div>
           </span>
           <span style="font-size:0.8rem" id="detailTags">${(problem.tags || []).join(', ')}</span>
@@ -1437,8 +1437,9 @@ async function renderRichText(target, text) {
     const box = document.getElementById('diffRadar');
     if (!box) return;
     let dims = null;
-    try { dims = JSON.parse(btn.dataset.dims || 'null'); } catch (err) { dims = null; }
+    try { dims = JSON.parse(btn.getAttribute('data-dims') || 'null'); } catch (err) { dims = null; }
     if (!dims) return;
+    if (btn.disabled) return;
     box.hidden = !box.hidden;
     if (!box.hidden) drawDimensionRadar(document.getElementById('diffRadarCv'), dims);
   });
