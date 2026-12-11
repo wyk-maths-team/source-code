@@ -529,7 +529,7 @@
               </div>
               <div class="dims-grid" id="dimsGrid">${['I','P','K','S','C','E','N','T'].map(function (k) {
                 const d = (problem.dimensions && problem.dimensions[k]) || '';
-                return '<label class="dim-cell">' + k + '<input type="number" min="1" max="9" step="2" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
+                return '<label class="dim-cell">' + k + '<input type="number" min="1" max="9" step="1" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
               }).join('')}</div>
             </div>
               <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
