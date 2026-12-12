@@ -21,6 +21,8 @@ import * as nodeCrypto      from 'crypto';
 import * as nodeUtil        from 'util';
 import * as nodeQuerystring from 'querystring';
 import * as nodeUrl         from 'url';
+export const config = { maxDuration: 300 };
+
 import { wrapHandler } from '../lib/errors.js';
 import { encodeStatus } from '../lib/submission-status.js';
 import zlib from 'zlib';
