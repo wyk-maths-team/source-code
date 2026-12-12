@@ -194,7 +194,7 @@ async function restoreDatabaseHelper(db, releaseId, dryRun, onlyCollection) {
   const { token, owner, repo } = getBackupConfig();
 
   // 1. 获取 Release 的所有 assets
-  const assetsUrl = `https://api.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets`;
+  const assetsUrl = `https://api.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets?per_page=100`;
   const res = await ghApi(assetsUrl, token);
   if (!res.ok) {
     const t = await res.text().catch(() => '');
@@ -564,9 +564,15 @@ async function handleListReleaseAssets(req, res, decoded) {
   const releaseId = req.query.releaseId || (req.body && req.body.releaseId);
   if (!releaseId) return fail(res, 400, 'Missing releaseId');
   const { token, owner, repo } = getBackupConfig();
-  const r = await ghApi(`https://api.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets?per_page=100`, token);
-  if (!r.ok) return fail(res, 502, 'GitHub API ' + r.status);
-  const assets = await r.json();
+  const assets = [];
+  for (let page = 1; page <= 5; page++) {
+    const r = await ghApi(`https://api.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets?per_page=100&page=${page}`, token);
+    if (!r.ok) return fail(res, 502, 'GitHub API ' + r.status);
+    const batch = await r.json();
+    if (!Array.isArray(batch) || !batch.length) break;
+    assets.push(...batch);
+    if (batch.length < 100) break;
+  }
   const collections = (Array.isArray(assets) ? assets : [])
     .filter(a => a.name.endsWith('.json.gz') && !a.name.startsWith('_'))
     .map(a => ({ name: a.name.replace(/\.json\.gz$/, ''), bytes: a.size, downloads: a.download_count }));
