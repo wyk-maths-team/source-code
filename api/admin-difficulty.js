@@ -126,10 +126,11 @@ function clampParsed(parsed) {
     dims[k] = Math.min(9, Math.max(1, Math.round(score)));
     reasons[k] = String((cell && cell.reason) || '').slice(0, 300);
   }
+  const bandFromAI = Number.isFinite(Number(parsed.band)) ? Math.round(Number(parsed.band)) : null;
   const difficulty = combineDimensions(dims);
   if (difficulty === null) return { ok: false };
   const band = 'B' + Math.min(10, Math.max(0, Math.floor(difficulty)));
-  return { ok: true, difficulty, band, dimensions: dims, reasons, reason: reasons.I || '' };
+  return { ok: true, difficulty, band, bandFromAI, dimensions: dims, reasons, reason: reasons.I || '' };
 }
 
 // 评难度的固定 seed：第一次随机生成并写进 settings（meta:difficulty），之后一直复用，
