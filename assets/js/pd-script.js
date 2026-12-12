@@ -1428,9 +1428,15 @@ async function renderRichText(target, text) {
 
   const st = document.createElement('style');
   st.textContent = [
-    '.diff-btn{background:transparent;border:1px solid rgba(255,212,94,.45);color:#ffd43b;',
-    'border-radius:999px;padding:2px 10px;font:inherit;font-size:.78rem;cursor:pointer;letter-spacing:.02em}',
-    '.diff-btn:hover{background:rgba(255,212,94,.12)}',
+    '.diff-btn{position:relative;background:transparent;border:1px solid rgba(255,212,94,.5);color:#ffd43b;',
+    'border-radius:999px;padding:2px 10px;font:inherit;font-size:.78rem;cursor:pointer;letter-spacing:.02em;',
+    'transition:background .2s,transform .2s}',
+    '.diff-btn:hover{background:rgba(255,212,94,.14);transform:translateY(-1px)}',
+    // 一圈扩散光环：提示"这里可以点"
+    '.diff-btn::after{content:"";position:absolute;inset:-1px;border-radius:999px;',
+    'border:1px solid rgba(255,212,94,.85);pointer-events:none;animation:diffRing 2s ease-out infinite}',
+    '@keyframes diffRing{0%{transform:scale(1);opacity:.7}70%{opacity:0}100%{transform:scale(1.45);opacity:0}}',
+    '@media (prefers-reduced-motion: reduce){.diff-btn::after{animation:none}}',
     '.diff-radar{position:fixed;z-index:9999;padding:8px;border:1px solid rgba(255,212,94,.28);border-radius:10px;',
     'background:rgba(6,10,18,.97);box-shadow:0 14px 44px rgba(0,0,0,.55);display:flex;justify-content:center;pointer-events:auto}',
     '.diff-plain{color:#8a97a8}',
