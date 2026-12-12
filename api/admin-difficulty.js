@@ -132,6 +132,17 @@ function clampParsed(parsed) {
   return { ok: true, difficulty, band, dimensions: dims, reasons, reason: reasons.I || '' };
 }
 
+// 评难度的固定 seed：第一次随机生成并写进 settings（meta:difficulty），之后一直复用，
+// 让同一道题在 prompt 与版本不变时得到同样的采样结果。
+async function loadDifficultySeed(db) {
+  const col = db.collection('settings');
+  const doc = await col.findOne({ _id: 'meta:difficulty' });
+  if (doc && Number.isFinite(Number(doc.seed))) return Number(doc.seed);
+  const seed = Math.floor(Math.random() * 2147483647);
+  await col.updateOne({ _id: 'meta:difficulty' }, { $set: { seed, createdAt: new Date() } }, { upsert: true });
+  return seed;
+}
+
 // 后台任务：每 10 秒查一次 cancelRequested，被取消就 abort 掉 AI 请求
 async function runDifficultyTask(ctx) {
   const { db, taskId, problemId, user } = ctx;
@@ -160,7 +171,7 @@ async function runDifficultyTask(ctx) {
 
     let out;
     try {
-      out = await askDeepSeekStream(split.prompt, { effort: 'low', timeoutMs: 280_000, signal: controller.signal, jsonMode: true });
+      out = await askDeepSeekStream(split.prompt, { effort: 'high', seed: await loadDifficultySeed(db), timeoutMs: 280_000, signal: controller.signal, jsonMode: true });
     } catch (e) {
       if (cancelSeen || controller.signal.aborted) return patch({ status: 'cancelled' });
       return patch({ status: 'error', error: String((e && e.message) || 'AI_ERROR').slice(0, 200) });
@@ -364,6 +375,7 @@ async function handler(req, res) {
   try {
     out = await askDeepSeekStream(split.prompt, {
       jsonMode: true,
+      seed: await loadDifficultySeed(db),
       // high 的思考链能写到五万字符（HA0001 实测 50980 字符），把 max_tokens
       // 从 8000 加到 16000 还是被吃穿。降到 low，同题只剩一万多字符，
       // 预算再放到 32000，两头留够。判定质量靠的是 rubric 本身，不是想多久。
