@@ -170,20 +170,58 @@ async function runDifficultyTask(ctx) {
     const tpl = await loadTemplate(db);
     const split = splitTemplate(fillTemplate(tpl.text, problem));
 
-    let out;
-    try {
-      out = await askDeepSeekStream(split.prompt, { effort: 'high', seed: await loadDifficultySeed(db), timeoutMs: 280_000, signal: controller.signal, jsonMode: true });
-    } catch (e) {
-      if (cancelSeen || controller.signal.aborted) return patch({ status: 'cancelled' });
-      return patch({ status: 'error', error: String((e && e.message) || 'AI_ERROR').slice(0, 200) });
-    }
-    if (cancelSeen) return patch({ status: 'cancelled' });
+    // 三次独立采样，每维取平均四舍五入 —— 单次判定常差 1-2 档，三次平均能压到半档内。
+    // 并发执行，否则三次串行会撞上 300 秒的函数上限。
+    const RUNS = 3;
+    const baseSeed = await loadDifficultySeed(db);
+    const attempts = await Promise.all(
+      Array.from({ length: RUNS }, (_, i) =>
+        askDeepSeekStream(split.prompt, {
+          effort: 'high',
+          seed: baseSeed + i * 7919,
+          timeoutMs: 280_000,
+          signal: controller.signal,
+          jsonMode: true,
+        })
+          .then((o) => ({ ok: true, parsed: clampParsed(parseReply(o.content)), usage: o.usage || {}, raw: o.content }))
+          .catch((e) => ({ ok: false, error: e }))
+      )
+    );
+    if (cancelSeen || controller.signal.aborted) return patch({ status: 'cancelled' });
 
-    const parsedRawObj = parseReply(out.content);
-    const parsed = clampParsed(parsedRawObj);
-    if (!parsed.ok) {
-      return patch({ status: 'error', error: 'GRADE_ERROR', rawSample: String(out.content || '').slice(0, 600) });
+    const good = attempts.filter((r) => r.ok && r.parsed && r.parsed.ok);
+    if (!good.length) {
+      const firstErr = attempts.find((r) => !r.ok);
+      if (firstErr) return patch({ status: 'error', error: String((firstErr.error && firstErr.error.message) || 'AI_ERROR').slice(0, 200) });
+      const sample = attempts.find((r) => r.raw);
+      return patch({ status: 'error', error: 'GRADE_ERROR', rawSample: String((sample && sample.raw) || '').slice(0, 600) });
     }
+
+    // 每维取平均后四舍五入，夹回 1..9
+    const avgDims = {};
+    const reasons = {};
+    for (const k of DIMENSION_KEYS) {
+      const vals = good.map((r) => Number(r.parsed.dimensions[k])).filter((v) => Number.isFinite(v));
+      const avg = vals.reduce((s, v) => s + v, 0) / vals.length;
+      avgDims[k] = Math.max(1, Math.min(9, Math.round(avg)));
+      const pick = good.find((r) => r.parsed.reasons && r.parsed.reasons[k]);
+      reasons[k] = (pick && pick.parsed.reasons[k]) || '';
+    }
+    const parsed = {
+      ok: true,
+      dimensions: avgDims,
+      reasons,
+      difficulty: combineDimensions(avgDims),
+      band: null,
+      reason: reasons.I || '',
+    };
+    const out = { usage: good.reduce((acc, r) => {
+      const u = r.usage || {};
+      acc.total = (acc.total || 0) + (Number(u.total) || 0);
+      acc.prompt = (acc.prompt || 0) + (Number(u.prompt) || 0);
+      acc.completion = (acc.completion || 0) + (Number(u.completion) || 0);
+      return acc;
+    }, {}) };
     if (!parsed.ok) return patch({ status: 'error', error: 'GRADE_ERROR' });
 
     let charged = 0, tokens = null;
@@ -204,6 +242,7 @@ async function runDifficultyTask(ctx) {
       difficulty: parsed.difficulty,
       band: parsed.band,
       dimensions: parsed.dimensions,
+      runs: good.map((r) => r.parsed.dimensions),
       reasons: parsed.reasons,
       reason: parsed.reason,
       dimensions: parsed.dimensions || null,
