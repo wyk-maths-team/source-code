@@ -3,9 +3,9 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='23afc0df';</script>
+<script>window.__BUILD_V='d761f945';</script>
 
-<script src="/assets/js/arch-render.js?v=23afc0df"></script>
+<script src="/assets/js/arch-render.js?v=d761f945"></script>
 <!-- <script>
 (function(){
   try {
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   
-  <link rel="stylesheet" href="/assets/css/styles.css?v=23afc0df" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=d761f945" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
   <style>
     /* ═══════════════ 版面 ═══════════════ */
@@ -837,10 +837,19 @@
   .dim-cell { display: flex; flex-direction: column; gap: 3px; font-size: .68rem; color: var(--text-secondary, #8a97a8); text-align: center; }
   .dim-cell input { width: 100%; text-align: center; padding: 3px 0; }
   .dim-cell input:disabled { opacity: .45; }
+
+  .backup-col-btn { margin-left:auto; flex:0 0 auto; padding:2px 9px; font-size:.7rem; border-radius:5px;
+    border:1px solid rgba(255,255,255,.18); background:transparent; color:var(--text-secondary,#9aa7b8); cursor:pointer; }
+  .backup-col-btn:hover { border-color:var(--danger,#e74c3c); color:var(--danger,#e74c3c); }
+  .backup-col-panel { flex-basis:100%; margin-top:6px; padding:6px 8px; border-left:2px solid rgba(231,76,60,.4);
+    background:rgba(0,0,0,.18); border-radius:4px; }
+  .backup-col-restore { padding:1px 8px; font-size:.68rem; border-radius:4px; cursor:pointer;
+    border:1px solid rgba(231,76,60,.5); background:transparent; color:#e74c3c; }
+  .backup-col-restore:hover { background:rgba(231,76,60,.15); }
 </style>
   <!--  PWA（必須靜態寫入 <head>
 
-<script src="/assets/js/arch-render.js?v=23afc0df"></script>，不能靠 JS 動態注入） -->
+<script src="/assets/js/arch-render.js?v=d761f945"></script>，不能靠 JS 動態注入） -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#1a1a2e">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -849,22 +858,22 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-<script src="/assets/js/core/ui.js?v=23afc0df"></script>
-<script src="/assets/js/core/net.js?v=23afc0df"></script>
-<script src="/assets/js/core/ban-guard.js?v=23afc0df"></script>
-<script src="/assets/js/core/latex-doc.js?v=23afc0df"></script>
-<script src="/assets/js/core/status-badge.js?v=23afc0df"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=23afc0df">
-  <script src="/assets/js/core/script-panel.js?v=23afc0df"></script>
-<script src="/assets/js/core/api.js?v=23afc0df"></script>
-  <script src="/assets/js/core/padstore.js?v=23afc0df"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=23afc0df">
-  <script src="/assets/js/core/radial-menu.js?v=23afc0df"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=23afc0df">
-  <script src="/assets/js/core/ban-screen.js?v=23afc0df"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=23afc0df">
-  <script src="/assets/js/core/ban-index.js?v=23afc0df"></script>
-<script src="/assets/js/core/page.js?v=23afc0df"></script>
+<script src="/assets/js/core/ui.js?v=d761f945"></script>
+<script src="/assets/js/core/net.js?v=d761f945"></script>
+<script src="/assets/js/core/ban-guard.js?v=d761f945"></script>
+<script src="/assets/js/core/latex-doc.js?v=d761f945"></script>
+<script src="/assets/js/core/status-badge.js?v=d761f945"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=d761f945">
+  <script src="/assets/js/core/script-panel.js?v=d761f945"></script>
+<script src="/assets/js/core/api.js?v=d761f945"></script>
+  <script src="/assets/js/core/padstore.js?v=d761f945"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=d761f945">
+  <script src="/assets/js/core/radial-menu.js?v=d761f945"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=d761f945">
+  <script src="/assets/js/core/ban-screen.js?v=d761f945"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=d761f945">
+  <script src="/assets/js/core/ban-index.js?v=d761f945"></script>
+<script src="/assets/js/core/page.js?v=d761f945"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -1154,10 +1163,10 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=23afc0df" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=d761f945" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin.js?v=23afc0df"></script>
+  <script src="/assets/js/pages/admin.js?v=d761f945"></script>
   <!-- ═══════════ Re-auth Modal ═══════════ -->
 <div class="reauth-modal" id="reauthModal" hidden>
   <div class="reauth-backdrop"></div>

@@ -692,6 +692,88 @@
 
   reloadBtn.addEventListener('click', loadBackups);
 
+  // ── 单集合恢复 ──
+  // 列表每次重渲染都会丢按钮，用 MutationObserver 补回去，避免改 renderList。
+  function injectColButtons() {
+    listEl.querySelectorAll('.backup-item').forEach((item) => {
+      if (item.querySelector('.backup-col-btn')) return;
+      const id = item.dataset.id;
+      if (!id) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'backup-col-btn';
+      btn.dataset.cols = id;
+      btn.textContent = 'Collections \u25be';
+      const panel = document.createElement('div');
+      panel.className = 'backup-col-panel';
+      panel.dataset.panel = id;
+      panel.hidden = true;
+      item.appendChild(btn);
+      item.appendChild(panel);
+    });
+  }
+  try { new MutationObserver(injectColButtons).observe(listEl, { childList: true }); } catch (e) {}
+  injectColButtons();
+
+  listEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-cols]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const releaseId = btn.dataset.cols;
+    const panel = listEl.querySelector('[data-panel="' + releaseId + '"]');
+    if (!panel) return;
+    if (!panel.hidden) { panel.hidden = true; btn.textContent = 'Collections \u25be'; return; }
+    panel.hidden = false;
+    btn.textContent = 'Collections \u25b4';
+    if (panel.dataset.loaded === '1') return;
+    panel.innerHTML = '<span style="opacity:.6">Loading\u2026</span>';
+    try {
+      const r = await fetch('/api/admin?action=listReleaseAssets&releaseId=' + encodeURIComponent(releaseId), {
+        headers: { Authorization: 'Bearer ' + token() },
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d.message || ('HTTP ' + r.status));
+      panel.dataset.loaded = '1';
+      panel.innerHTML = (d.collections || []).map((c) =>
+        '<div style="display:flex;align-items:center;gap:8px;margin:3px 0">' +
+          '<code style="min-width:150px;font-size:.74rem">' + c.name + '</code>' +
+          '<span style="opacity:.55;font-size:.7rem">' + (c.bytes / 1024).toFixed(0) + ' KB</span>' +
+          '<button type="button" class="backup-col-restore" data-release="' + releaseId + '" data-col="' + c.name + '">Restore this</button>' +
+        '</div>'
+      ).join('') || '<span style="opacity:.6">No collections in this release.</span>';
+    } catch (err) {
+      panel.innerHTML = '<span style="color:#ff9b8f">' + err.message + '</span>';
+    }
+  });
+
+  listEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.backup-col-restore');
+    if (!btn) return;
+    e.preventDefault();
+    const releaseId = btn.dataset.release;
+    const col = btn.dataset.col;
+    if (!confirm('Restore ONLY \u300c' + col + '\u300d from this backup?\n\nThe current ' + col + ' collection will be wiped and replaced.')) return;
+    const typed = prompt('Type the collection name to confirm:');
+    if (typed !== col) { log('\u2717 Cancelled (name did not match)', 'log-err'); return; }
+    clearLog();
+    log('[' + new Date().toLocaleTimeString() + '] Restoring ' + col + ' \u2026', 'log-info');
+    try {
+      const r = await fetch('/api/admin?action=restoreDatabase', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ releaseId, collection: col }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d.message || ('HTTP ' + r.status));
+      const item = (d.results || [])[0] || {};
+      log('   \u2713 pre-restore snapshot: ' + (d.preRestoreBackup || '-'), 'log-ok');
+      log('   \u2713 ' + col + ': ' + (item.count == null ? '?' : item.count) + ' docs restored', 'log-ok');
+    } catch (err) {
+      log('\u2717 ' + err.message, 'log-err');
+    }
+  });
+
     restoreBtn.addEventListener('click', async () => {
     if (!selectedReleaseId) return;
     //  備份物件的主鍵是 id（GitHub release id），不是 dir。
