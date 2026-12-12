@@ -319,6 +319,10 @@
   ],
   "rewrites": [
     {
+      "source": "/backup",
+      "destination": "/backup.html"
+    },
+    {
       "source": "/game",
       "destination": "/api/game-page"
     },
