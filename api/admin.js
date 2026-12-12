@@ -586,7 +586,7 @@ async function handleListBackups(req, res, decoded) {
 // ── 備份核心：把所有 collection 打成 GitHub Release ──
 // 抽成獨立函式，是因為「恢復前自動存檔」也要用它。
 // 回傳 { release, results }；任何單一 collection 失敗不中斷，記在 results 裡。
-async function createBackupRelease(db, username) {
+async function createBackupRelease(db, username, onlyCollection) {
   const { token, owner, repo } = getBackupConfig();
   const ts = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
   const tagName = `backup-${ts}`;
@@ -595,7 +595,7 @@ async function createBackupRelease(db, username) {
   const releaseRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases`, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tag_name: tagName, name: `Manual DB Backup ${ts}`, draft: false, prerelease: true })
+    body: JSON.stringify({ tag_name: tagName, name: onlyCollection ? `Pre-restore snapshot (${onlyCollection}) ${ts}` : `Manual DB Backup ${ts}`, draft: false, prerelease: true })
   });
   if (!releaseRes.ok) throw new Error(`Failed to create release`);
   const releaseData = await releaseRes.json();
