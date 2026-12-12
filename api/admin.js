@@ -678,7 +678,7 @@ async function handleRestoreDatabase(req, res, db, decoded) {
   let preRestoreBackup = null;
   if (!dryRun) {
     try {
-      const b = await createBackupRelease(db, decoded.username);
+      const b = await createBackupRelease(db, decoded.username, collection || null);
       preRestoreBackup = b.release;
       await safeAudit(db, 'pre_restore_backup', {
         release: b.release,
