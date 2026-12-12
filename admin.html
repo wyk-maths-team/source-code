@@ -3,9 +3,9 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='d761f945';</script>
+<script>window.__BUILD_V='f8a0e102';</script>
 
-<script src="/assets/js/arch-render.js?v=d761f945"></script>
+<script src="/assets/js/arch-render.js?v=f8a0e102"></script>
 <!-- <script>
 (function(){
   try {
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   
-  <link rel="stylesheet" href="/assets/css/styles.css?v=d761f945" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=f8a0e102" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
   <style>
     /* ═══════════════ 版面 ═══════════════ */
@@ -849,7 +849,7 @@
 </style>
   <!--  PWA（必須靜態寫入 <head>
 
-<script src="/assets/js/arch-render.js?v=d761f945"></script>，不能靠 JS 動態注入） -->
+<script src="/assets/js/arch-render.js?v=f8a0e102"></script>，不能靠 JS 動態注入） -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#1a1a2e">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -858,22 +858,22 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-<script src="/assets/js/core/ui.js?v=d761f945"></script>
-<script src="/assets/js/core/net.js?v=d761f945"></script>
-<script src="/assets/js/core/ban-guard.js?v=d761f945"></script>
-<script src="/assets/js/core/latex-doc.js?v=d761f945"></script>
-<script src="/assets/js/core/status-badge.js?v=d761f945"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=d761f945">
-  <script src="/assets/js/core/script-panel.js?v=d761f945"></script>
-<script src="/assets/js/core/api.js?v=d761f945"></script>
-  <script src="/assets/js/core/padstore.js?v=d761f945"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=d761f945">
-  <script src="/assets/js/core/radial-menu.js?v=d761f945"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=d761f945">
-  <script src="/assets/js/core/ban-screen.js?v=d761f945"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=d761f945">
-  <script src="/assets/js/core/ban-index.js?v=d761f945"></script>
-<script src="/assets/js/core/page.js?v=d761f945"></script>
+<script src="/assets/js/core/ui.js?v=f8a0e102"></script>
+<script src="/assets/js/core/net.js?v=f8a0e102"></script>
+<script src="/assets/js/core/ban-guard.js?v=f8a0e102"></script>
+<script src="/assets/js/core/latex-doc.js?v=f8a0e102"></script>
+<script src="/assets/js/core/status-badge.js?v=f8a0e102"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=f8a0e102">
+  <script src="/assets/js/core/script-panel.js?v=f8a0e102"></script>
+<script src="/assets/js/core/api.js?v=f8a0e102"></script>
+  <script src="/assets/js/core/padstore.js?v=f8a0e102"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=f8a0e102">
+  <script src="/assets/js/core/radial-menu.js?v=f8a0e102"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=f8a0e102">
+  <script src="/assets/js/core/ban-screen.js?v=f8a0e102"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=f8a0e102">
+  <script src="/assets/js/core/ban-index.js?v=f8a0e102"></script>
+<script src="/assets/js/core/page.js?v=f8a0e102"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -1080,59 +1080,21 @@
                 <span>Unlocked — irreversible actions below</span>
               </div>
 
-              <!-- 数据库备份 -->
+              <!-- 数据库备份／恢复：独立页面 -->
               <div class="danger-block">
                 <div class="danger-block-title">
-                  <i class="fas fa-database"></i> Database Backup
+                  <i class="fas fa-database"></i> Database Backup &amp; Restore
                 </div>
                 <p class="danger-desc">
                   <i class="fas fa-circle-info"></i>
-                  <span>Each collection (except <code>system.*</code>) is gzipped and uploaded as an
-                  asset on a new GitHub Release tagged <code>backup-&lt;timestamp&gt;</code>,
-                  together with a <code>_manifest.json.gz</code> recording the doc counts.</span>
+                  <span>每天自动打一个 GitHub Release（每个 collection 一个 gzip 附件）。
+                  备份列表、全量恢复、单 collection 恢复都在独立页面里操作。</span>
                 </p>
                 <div class="danger-block-actions">
-                  <button class="btn-purge" id="backupToGithubBtn">
-                    <i class="fas fa-cloud-arrow-up"></i>
-                    <span>Backup to GitHub</span>
-                  </button>
-                  <button class="btn-purge btn-purge-all" id="backupDownloadBtn">
-                    <i class="fas fa-download"></i>
-                    <span>Download as JSON</span>
-                  </button>
+                  <a href="/backup" class="btn-purge" style="text-decoration:none;">
+                    <i class="fas fa-clock-rotate-left"></i> <span>Open Backup &amp; Restore</span>
+                  </a>
                 </div>
-                <pre class="purge-log" id="backupLog"></pre>
-              </div>
-              <!-- 数据库恢复 -->
-              <div class="danger-block">
-                <div class="danger-block-title">
-                  <i class="fas fa-clock-rotate-left"></i> Recover Database
-                </div>
-                <p class="danger-desc">
-                  <i class="fas fa-circle-info"></i>
-                  <span>
-                    Restore the live database from a previously uploaded backup.
-                    <b style="color:var(--danger);">I hope this function will never be used.</b>
-                  </span>
-                </p>
-
-                <div class="backup-restore-toolbar">
-                  <button class="purge-reload-btn" id="reloadBackupsBtn" type="button">
-                    <i class="fas fa-rotate"></i> Reload list
-                  </button>
-                  <span class="purge-catalog-status" id="backupListStatus">Not loaded</span>
-                </div>
-
-                <div class="backup-list" id="backupList"></div>
-
-                <div class="danger-block-actions" style="margin-top:10px;">
-                  <button class="btn-purge btn-purge-all" id="restoreSelectedBtn" disabled>
-                    <i class="fas fa-triangle-exclamation"></i>
-                    <span>Restore selected backup</span>
-                  </button>
-                </div>
-
-                <pre class="purge-log" id="restoreLog"></pre>
               </div>
 
               <!-- 高权限终端 -->
@@ -1163,10 +1125,10 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=d761f945" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=f8a0e102" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin.js?v=d761f945"></script>
+  <script src="/assets/js/pages/admin.js?v=f8a0e102"></script>
   <!-- ═══════════ Re-auth Modal ═══════════ -->
 <div class="reauth-modal" id="reauthModal" hidden>
   <div class="reauth-backdrop"></div>
