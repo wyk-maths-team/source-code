@@ -199,11 +199,15 @@ async function restoreDatabaseHelper(db, releaseId, dryRun, onlyCollection) {
     throw new Error(`Cannot list release assets (${res.status}): ${t.slice(0, 200)}`);
   }
   const assets = await res.json();
-  if (!Array.isArray(assets)) throw new Error('Invalid release assets listing');
-
-  const dataFiles = assets.filter(it =>
+  if (!Array.isArray(assets)) throw new Error('Invalid release assets listing');  let dataFiles = assets.filter(it =>
     it.name.endsWith('.json.gz') && !it.name.startsWith('_')
   );
+  // 定量恢复：只处理指定的那个 collection
+  if (onlyCollection) {
+    const wanted = onlyCollection + '.json.gz';
+    dataFiles = dataFiles.filter(it => it.name === wanted);
+    if (!dataFiles.length) throw new Error('Collection not found in this backup: ' + onlyCollection);
+  }
   if (dataFiles.length === 0) throw new Error('Backup release contains no data files');
 
   const results = [];
