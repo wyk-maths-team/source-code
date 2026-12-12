@@ -123,7 +123,7 @@ async function ghApi(url, token) {
   });
 }
 
-// ⭐ 列出所有 Release 备份
+//  列出所有 Release 备份
 async function listBackupsHelper() {
   const { token, owner, repo } = getBackupConfig();
 
@@ -151,7 +151,7 @@ async function listBackupsHelper() {
       const dataFiles = assets.filter(a => a.name.endsWith('.json.gz') && !a.name.startsWith('_'));
 
       return {
-        id: r.id,                         // ⭐ 恢复时需要用到 release id
+        id: r.id,                         //  恢复时需要用到 release id
         release: r.tag_name,
         timestamp: ts,
         isoDate: validDate ? dt.toISOString() : null,
@@ -187,8 +187,8 @@ function reviveDates(obj) {
   return obj;
 }
 
-// ⭐ 从 Release 恢复
-async function restoreDatabaseHelper(db, releaseId, dryRun) {
+//  从 Release 恢复
+async function restoreDatabaseHelper(db, releaseId, dryRun, onlyCollection) {
   const { token, owner, repo } = getBackupConfig();
 
   // 1. 获取 Release 的所有 assets
@@ -422,7 +422,7 @@ async function handleFlagUser(req, res, db, decoded) {
     return fail(res, 400, 'Missing or invalid parameters');
   }
 
-  // ⭐ 1. 拦截自己
+  //  1. 拦截自己
   if (targetUser === decoded.username) {
     return fail(res, 400, 'You cannot flag yourself.');
   }
@@ -430,7 +430,7 @@ async function handleFlagUser(req, res, db, decoded) {
   const target = await db.collection('users').findOne({ username: targetUser });
   if (!target) return fail(res, 404, 'User not found');
 
-  // ⭐ 2. 权限隔离
+  //  2. 权限隔离
   if (target.role === 'root') return fail(res, 403, 'Cannot flag root user');
   if (decoded.role === 'admin' && target.role === 'admin') {
     return fail(res, 403, 'Admins cannot flag other admins.');
@@ -519,7 +519,7 @@ async function handleMarkSubmit(req, res, db, decoded) {
     );
   }
 
-  // ⭐ FIX：補上 db / operator / level
+  //  FIX：補上 db / operator / level
   await safeAudit(db, 'mark_submission',
     { subid, score: numScore, problemId: sub.problemId, username: sub.username },
     decoded.username, 'warn');
@@ -545,7 +545,7 @@ async function handleDumpDatabase(req, res, db, decoded) {
     dump.collections[name] = await db.collection(name).find({}).toArray();
   }
 
-  // ⭐ 不依賴 res.send()，直接用 res.end()
+  //  不依賴 res.send()，直接用 res.end()
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="backup-${Date.now()}.json"`);
   res.statusCode = 200;
@@ -553,6 +553,20 @@ async function handleDumpDatabase(req, res, db, decoded) {
 }
 
 // ── 列出所有備份 ──
+async function handleListReleaseAssets(req, res, decoded) {
+  if (decoded.role !== 'root') return fail(res, 403, 'Root only');
+  const releaseId = req.query.releaseId || (req.body && req.body.releaseId);
+  if (!releaseId) return fail(res, 400, 'Missing releaseId');
+  const { token, owner, repo } = getBackupConfig();
+  const r = await ghApi(`https://api.github.com/repos/${owner}/${repo}/releases/${releaseId}/assets?per_page=100`, token);
+  if (!r.ok) return fail(res, 502, 'GitHub API ' + r.status);
+  const assets = await r.json();
+  const collections = (Array.isArray(assets) ? assets : [])
+    .filter(a => a.name.endsWith('.json.gz') && !a.name.startsWith('_'))
+    .map(a => ({ name: a.name.replace(/\.json\.gz$/, ''), bytes: a.size, downloads: a.download_count }));
+  return ok(res, { success: true, releaseId, collections });
+}
+
 async function handleListBackups(req, res, decoded) {
   if (decoded.role !== 'root') return fail(res, 403, 'Root only');
   if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
@@ -648,10 +662,10 @@ async function handleRestoreDatabase(req, res, db, decoded) {
   if (decoded.role !== 'root') return fail(res, 403, 'Root only');
   if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
 
-  const { releaseId, dryRun } = req.body || {};
+  const { releaseId, dryRun, collection } = req.body || {};
   if (!releaseId) return fail(res, 400, 'Missing releaseId');
 
-  // ⭐ 安全網：真正恢復之前，先把「當前狀態」備份下來。
+  //  安全網：真正恢復之前，先把「當前狀態」備份下來。
   //    恢復本身是不可逆的 —— 選錯時間點或備份殘缺，現有資料就沒了。
   //    所以先打一次 release，出事了還能從這個 pre-restore 快照回來。
   //
@@ -679,7 +693,7 @@ async function handleRestoreDatabase(req, res, db, decoded) {
     }
   }
 
-  const result = await restoreDatabaseHelper(db, releaseId, !!dryRun);
+  const result = await restoreDatabaseHelper(db, releaseId, !!dryRun, collection || null);
 
   if (!dryRun) {
     await safeAudit(db, 'restore_database', { releaseId, preRestoreBackup }, decoded.username, 'danger');
@@ -731,7 +745,7 @@ async function handleSyncVersion(req, res, db, decoded) {
     { $set: { version: newVer } }
   );
 
-  // ⭐ FIX：補上 db / operator / level
+  //  FIX：補上 db / operator / level
   await safeAudit(db, 'sync_version', { newVer }, decoded.username, 'info');
 
   return ok(res, { success: true, version: newVer });
@@ -965,6 +979,7 @@ async function handler(req, res) {
       case 'backupDatabase':  return await handleBackupDatabase(req, res, db, decoded);
       case 'dumpDatabase':    return await handleDumpDatabase(req, res, db, decoded);
       case 'listBackups':     return await handleListBackups(req, res, decoded);
+      case 'listReleaseAssets': return await handleListReleaseAssets(req, res, decoded);
       case 'restoreDatabase': return await handleRestoreDatabase(req, res, db, decoded);
       case 'logs':            return await handleLogs(req, res, db);
       case 'syncVersion':     return await handleSyncVersion(req, res, db, decoded);
