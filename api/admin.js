@@ -678,7 +678,7 @@ async function handleRestoreDatabase(req, res, db, decoded) {
   //    備份失敗就不准恢復：寧可這次操作失敗，也不能在「無法回頭」的狀態下
   //    去覆蓋資料。
   let preRestoreBackup = null;
-  if (!dryRun) {
+  if (!dryRun && !collection) {
     try {
       const b = await createBackupRelease(db, decoded.username, collection || null);
       preRestoreBackup = b.release;
