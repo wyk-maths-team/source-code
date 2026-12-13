@@ -444,6 +444,11 @@ async function handler(req,res){
       gateIds=[preferId].concat(gateIds.filter(function(x){ return x!==preferId; }));
     }
     if(!gateIds.length) return json(400,{ok:false,error:'NO DEVIL STELE'});
+
+    // 通行证可能失败：失败率 = 50% − rating/10000（rating 越高越稳）。
+    const _rr=await getUserRating(db,who).catch(function(){ return null; });
+    const _ratingNum=(_rr && Number(_rr.rating)) || Number(_rr) || 0;
+    const failChance=Math.max(0,Math.min(0.5,0.5-_ratingNum/10000));
     const docs=await steles.find(Object.assign({id:{$in:gateIds}},mapMatch(MAP)),{projection:{_id:0,id:1,problems:1}}).toArray();
     const myProg=await progressCol.find({user:who,map:MAP},{projection:{_id:0,steleId:1,cleared:1}}).toArray();
     const doneMap=new Map(myProg.map(function(p){ return [p.steleId,new Set(p.cleared||[])]; }));
@@ -476,6 +481,13 @@ async function handler(req,res){
       if(!took) break;
     }
     // 逐题写入进度
+    // 掷骰：失败就只扣道具、不清题
+    if(Math.random()<failChance){
+      await itemsCol.updateOne({user:who,item},{$inc:{count:-1}});
+      const leftFail=await itemCount(who,item);
+      return json(200,{ok:true,failed:true,item,used:1,left:leftFail,chance:failChance,cleared:[],attempt:picked[0]||null});
+    }
+
     const byStele=new Map();
     for(const it of picked){
       if(!byStele.has(it.steleId)) byStele.set(it.steleId,new Set(doneMap.get(it.steleId)||[]));

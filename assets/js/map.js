@@ -693,7 +693,36 @@ function openShop(mode) {
 }
 
 // 通行证使用动画：逐张从虚空出现 → 飞向目标 → 消失
-function playPassAnimation(list) {
+window.__playPassAnimation = function (list, fail) { return playPassAnimation(list, fail); };
+
+function shatterPass(c) {
+  var layer = document.getElementById('passLayer');
+  if (!layer || !c) return;
+  var lr = layer.getBoundingClientRect();
+  var r = c.getBoundingClientRect();
+  var bx = r.left - lr.left, by = r.top - lr.top;
+  for (var i = 0; i < 9; i++) {
+    var sh = document.createElement('canvas');
+    sh.width = 64; sh.height = 64;
+    try { drawDevilPass(sh.getContext('2d'), 0, 0, 64); } catch (e) {}
+    sh.style.cssText = 'position:absolute;width:11px;height:11px;image-rendering:pixelated;' +
+      'left:' + bx + 'px;top:' + by + 'px;opacity:1;transition:all .55s cubic-bezier(.2,.8,.3,1);' +
+      'filter:drop-shadow(0 0 6px rgba(255,80,80,.8))';
+    layer.appendChild(sh);
+    (function (el) {
+      requestAnimationFrame(function () {
+        el.style.left = (bx + (Math.random() * 160 - 80)) + 'px';
+        el.style.top = (by + (Math.random() * 140 - 40)) + 'px';
+        el.style.opacity = '0';
+        el.style.transform = 'rotate(' + ((Math.random() * 540) | 0) + 'deg) scale(.5)';
+      });
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+    })(sh);
+  }
+  if (c.parentNode) c.parentNode.removeChild(c);
+}
+
+function playPassAnimation(list, fail) {
   var layer = document.getElementById('passLayer');
   if (!layer) {
     layer = document.createElement('div');
@@ -737,9 +766,27 @@ function playPassAnimation(list) {
       });
       // 命中：珠子爆金光
       setTimeout(function () {
-        c.style.opacity = '0';
-        c.style.transform = 'scale(.35) rotate(120deg)';
-        if (detailOpen && it.pid) { ballLoop.popPid = it.pid; ballLoop.popAt = performance.now(); }
+        if (fail) {
+          // 失败：原地抽搐 → 珠子闪红环 → 通行证碎成渣
+          ballLoop.failPid = it.pid || null; ballLoop.failAt = performance.now();
+          var jx = parseFloat(c.style.left) || 0, jy = parseFloat(c.style.top) || 0, jn = 0;
+          var jt = setInterval(function () {
+            jn++;
+            c.style.left = (jx + (Math.random() * 12 - 6)) + 'px';
+            c.style.top = (jy + (Math.random() * 12 - 6)) + 'px';
+            c.style.opacity = jn % 2 ? '1' : '.35';
+            c.style.filter = 'drop-shadow(0 0 10px rgba(255,70,70,.95))';
+            if (jn >= 9) {
+              clearInterval(jt);
+              if (detailOpen && it.pid) { ballLoop.popPid = it.pid; ballLoop.popAt = performance.now(); }
+              shatterPass(c);
+            }
+          }, 55);
+        } else {
+          c.style.opacity = '0';
+          c.style.transform = 'scale(.35) rotate(120deg)';
+          if (detailOpen && it.pid) { ballLoop.popPid = it.pid; ballLoop.popAt = performance.now(); }
+        }
       }, 640);
       setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1000);
     }, idx * 340);
@@ -1437,7 +1484,7 @@ function mixHex(a, b, k) {
   return 'rgb(' + Math.round(pa[0] + (pb[0] - pa[0]) * k) + ',' + Math.round(pa[1] + (pb[1] - pa[1]) * k) + ',' + Math.round(pa[2] + (pb[2] - pa[2]) * k) + ')';
 }
 
-var ballLoop = { raf: 0, popPid: null, popAt: 0 };
+var ballLoop = { raf: 0, popPid: null, popAt: 0, failPid: null, failAt: 0 };
 
 function openStele(n) {
   applySteleBackdrop(n);
@@ -1688,6 +1735,17 @@ function openStele(n) {
       var passOnly = _pc.indexOf(q.pid) >= 0 && _up.indexOf(q.pid) < 0;
       var pop = (ballLoop.popPid === q.pid && t - ballLoop.popAt < 700)
         ? 1 + 0.55 * (1 - (t - ballLoop.popAt) / 700) : 1;
+      if (ballLoop.failPid === q.pid && (t - ballLoop.failAt) < 1000) {
+        var _ph = Math.min(1, (t - ballLoop.failAt) / 1000);
+        c.save();
+        c.strokeStyle = 'rgba(255,64,64,' + (0.9 * (1 - _ph)).toFixed(2) + ')';
+        c.lineWidth = 3;
+        c.beginPath(); c.arc(q.x, q.y, 20 + _ph * 26, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(255,180,180,' + (0.5 * (1 - _ph)).toFixed(2) + ')';
+        c.lineWidth = 1;
+        c.beginPath(); c.arc(q.x, q.y, 14 + _ph * 18, 0, Math.PI * 2); c.stroke();
+        c.restore();
+      }
       if (passOnly) {
         // UPSOLVE 可重做：紫色脉动环
         var pu = 0.55 + 0.35 * Math.sin(t / 260 + idx);
@@ -2383,8 +2441,16 @@ function bind() {
       var touched = [];
       clearedList.forEach(function (c) { if (touched.indexOf(c.steleId) < 0) touched.push(c.steleId); });
       var beforeIds = unlockIdSet();
-       var keepId = current ? current.id : null;
-      playPassAnimation(clearedList);
+        var keepId = current ? current.id : null;
+       if (r.data.failed) {
+         // 失败：只飞这一张，抽搐 → 珠子闪红 → 碎裂
+         var at = r.data.attempt ? [{ pid: r.data.attempt.pid, steleId: r.data.attempt.steleId }] : [];
+         playPassAnimation(at, true);
+         toast('PASS BROKEN · ' + Math.round((r.data.chance || 0) * 100) + '% RISK');
+         setTimeout(function () { refresh(); }, 1500);
+         return;
+       }
+       playPassAnimation(clearedList);
       var _spread = {};
        clearedList.forEach(function (c) { _spread[c.steleId] = 1; });
        var _stelCount = Object.keys(_spread).length;
@@ -2456,7 +2522,7 @@ function bind() {
       if(have<need)
         head.textContent='Not enough energy!';
       else
-        head.textContent='Buy energy?';
+        head.textContent='Buy 120 energy?';
     }
     if (body) {
       body.innerHTML =
@@ -2464,7 +2530,7 @@ function bind() {
         'You need at least <b style="color:#7fd4ff">' + need + ' <i class="fa-solid fa-bolt"></i></b> to start this problem.<br>' +
         'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' <i class="fa-solid fa-bolt"></i></b>' +
         '</div>' +
-        '<button class="qbuy" id="buyEnergyBtn">BUY 120 <i class="fa-solid fa-bolt"></i> FOR 50,000 TOKENS</button>';
+        '<button class="qbuy" id="buyEnergyBtn">50000 <img class="gem" src="/assets/img/ys.png" alt=""></button>';
       var bb = document.getElementById('buyEnergyBtn');
       if (bb) bb.onclick = function () { buyEnergy(1); };
     }
