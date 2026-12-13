@@ -2342,8 +2342,17 @@ function bind() {
       });
     };
   });
-  document.getElementById('useMinus').onclick = function () { shopQty = Math.max(1, shopQty - 1); syncShop(); };
+  document.getElementById('useMinus').onclick = function () { shopQty = 1; syncShop(); };
   document.getElementById('usePlus').onclick = function () { shopQty = Math.min(Math.max(1, ITEMS.devilpass), shopQty + 1); syncShop(); };
+  // 魔王通行证一次只能用一张：数量控件锁死
+  ['useMinus','usePlus'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) { el.disabled = true; el.style.opacity = '.35'; el.style.pointerEvents = 'none'; }
+  });
+  var __passQtyLocked = true;
+  var __uq = document.getElementById('useQty');
+  if (__uq) __uq.textContent = '1';
+
   document.getElementById('useGo').onclick = function () {
     var n = shopQty;
     var useBody = { item: 'devilpass', n: n };
