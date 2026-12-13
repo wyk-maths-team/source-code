@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='eee64100';</script><meta charset="utf-8">
+<script>window.__BUILD_V='0612d138';</script><meta charset="utf-8">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="requires-auth" content="true">
@@ -170,6 +170,11 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 .shopBuy{border:2px solid #b8860b;background:#ffd43b;color:#241a02;font:11px Consolas,monospace;
   padding:8px 12px;display:flex;flex-direction:column;gap:2px;align-items:center;cursor:pointer}
 .shopBuy span{font-size:9px;opacity:.75}
+.shopBuy{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px 10px}
+.shopBuy .qty{font-size:10px;opacity:.85}
+.shopBuy .price{font-size:12px;letter-spacing:.02em}
+.shopBuy .anchor{position:absolute;right:5px;bottom:1px;font-size:8px;font-style:normal;
+  color:#6b5130;text-decoration:line-through;text-decoration-color:#b91c1c;text-decoration-thickness:2px;opacity:.9}
 .buyTiers{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;min-width:150px}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{width:28px;height:28px;border:2px solid #2f4260;background:#111a29;color:#ffd43b;
@@ -301,7 +306,19 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   .chip i[class*="fa-"]{font-size:10px;line-height:1}
   .qp .qi i{font-size:11px;color:var(--gold)}
   .qp .qrow.done .qi i{color:#7ee787}
-  </style></head>
+  
+  .devilAnchor{position:absolute;right:6px;bottom:2px;font-size:8px;color:#7c8aa0;text-decoration:line-through;text-decoration-color:#e11d48;text-decoration-thickness:2px}
+  .devilWrap{position:relative}
+  .flashBar{display:flex;align-items:center;gap:6px;margin:6px 0;padding:4px 8px;border:2px solid var(--line);background:#0a1220;font-size:9px;color:var(--mist)}
+  .flashBar.on{border-color:var(--gold);color:var(--gold);animation:flashPulse 1.6s steps(2,jump-none) infinite}
+  @keyframes flashPulse{50%{box-shadow:0 0 10px rgba(255,212,94,.45)}}
+  .flashBar b{font-variant-numeric:tabular-nums}
+  .shopBuy small{display:block;font-size:8px;color:#7c8aa0;text-decoration:line-through}
+  .passPop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;display:grid;gap:8px;pointer-events:none}
+  .passPop canvas{width:44px;height:44px;image-rendering:pixelated;opacity:0;transform:translateY(26px) scale(.5);
+    filter:drop-shadow(0 0 10px rgba(170,90,255,.9))}
+  .passPop canvas.in{opacity:1;transform:translateY(0) scale(1);transition:all .28s cubic-bezier(.2,1.6,.4,1)}
+</style></head>
 <body>
 <script>
 (function () {
@@ -320,7 +337,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   <div class="who">GAME MAP<small>7 CHAPTERS</small></div>
   <div class="chips">
     <span class="chip who"><i class="face" id="cFace">?</i><b id="cUser">—</b></span>
-    <span class="chip tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b></span>
+    <span class="chip tok"><img class="gem" src="/assets/img/ys.png" alt="" style="display:block;height:1.1em;width:auto;"><b id="cTok">0</b></span>
     <span class="chip energy" id="cEnergyChip" title="Energy · click to buy"><i class="bolt fa-solid fa-bolt"></i><b id="cEnergy">0</b></span>
     <button class="btn" id="questsBtn" title="Daily Quests">QUESTS</button>
     <span class="chip rate"><em><i class="fa-solid fa-star"></i></em><b id="cRate">0</b></span>
@@ -356,12 +373,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
           <div class="shopDesc">Marks one unsolved problem as complete.</div>
           <div class="shopHave">You have: <b id="devilHave">0</b></div>
         </div>
-        <div class="buyTiers">
-          <button class="shopBuy" data-buy-n="1">×1<span>100K</span></button>
-          <button class="shopBuy" data-buy-n="10">×10<span>900K</span></button>
-          <button class="shopBuy" data-buy-n="20">×20<span>1.6M</span></button>
-          <button class="shopBuy" data-buy-n="50">×50<span>4.5M</span></button>
-        </div>
+        <div class="buyTiers" id="devilTiers"></div>
       </div>
       <div class="shopItem" id="useRow" style="display:none">
         <div class="shopInfo" style="flex:1">
@@ -430,5 +442,5 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 <script src="/assets/map/common.js"></script>
 <script src="/assets/vendor/katex/katex.min.js"></script>
 <script src="/assets/vendor/katex/auto-render.min.js"></script>
-<script src="/assets/js/map.js?v=eee64100"></script>
+<script src="/assets/js/map.js?v=0612d138"></script>
 </body></html>

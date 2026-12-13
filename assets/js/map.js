@@ -54,7 +54,7 @@ window.addEventListener('hashchange', function () {
   if (k === MAP_KEY) return;
   location.replace('/map?map=' + k + '#' + k);
 });
-var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [], energy: 0, quests: [], daily: null };
+var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [], energy: 0, quests: [], daily: null, shop: null };
 var current = null, currentProblem = null;
 var BUSY = new Set();
 function busy(k) { if (BUSY.has(k)) return true; BUSY.add(k); return false; }
@@ -238,7 +238,7 @@ function refresh() {
         config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null,
         draw: r.data.draw || [],
         token: r.data.token || 0, rating: r.data.rating || 0,
-        energy: Number(r.data.energy) || 0, quests: r.data.quests || [], daily: r.data.daily || null
+        energy: Number(r.data.energy) || 0, quests: r.data.quests || [], daily: r.data.daily || null, shop: r.data.shop || null
       };
     }
     // 局部更新：道路/水晶数量变了才重建静态层，否则只重画动态层
@@ -257,6 +257,7 @@ function refresh() {
       var chapterLabel = document.querySelector('.hud .who small');
       if (chapterLabel) chapterLabel.textContent = G.CHAPTERS.length + ' CHAPTERS';
     }
+    renderDevilShop(); // refresh
     markRewardDirty();
     draw(); hotspots(); drawReward(); syncHud(); focusCurrent();
   });
@@ -665,10 +666,58 @@ function unlockIdSet() {
 
 var ITEMS = { devilpass: 0 }, shopMode = 'shop', shopQty = 1;
 
+  function fmtK(n){
+    n = Math.round(n);
+    if (n >= 1000000) { var v = n / 1000000; return (Math.round(v * 100) / 100) + 'M'; }
+    return Math.round(n / 1000) + 'K';
+  }
+  function fmtClock(ms){
+    ms = Math.max(0, ms | 0);
+    var h = Math.floor(ms / 3600000), mi = Math.floor(ms % 3600000 / 60000), se = Math.floor(ms % 60000 / 1000);
+    return (h ? h + ':' : '') + ('0' + mi).slice(-2) + ':' + ('0' + se).slice(-2);
+  }
+  function renderDevilShop(){
+    var box = document.getElementById('devilTiers');
+    var shop = S.shop;
+    if (!box || !shop) return;
+    var html = '';
+    (shop.tiers || []).forEach(function (t) {
+      html += '<button class="shopBuy" data-buy-n="' + t.n + '">' +
+        '<span class="qty">×' + t.n + '</span>' +
+        '<span class="price">' + fmtK(t.total) + '</span>' +
+        '<em class="anchor">' + fmtK((shop.anchor || 300000) * t.n) + '</em></button>';
+    });
+    var f = shop.flash || {};
+    html += '<div class="flashBar' + (f.active ? ' on' : '') + '">' +
+      (f.active ? 'FLASH 15% OFF · ENDS IN <b id="flashClock">' + fmtClock(f.endsInMs) + '</b>'
+                : 'FLASH SALE IN <b id="flashClock">' + fmtClock(f.nextInMs) + '</b>') + '</div>';
+    box.innerHTML = html;
+  }
+  function passPop(n){
+    var old = document.getElementById('passPop'); if (old) old.remove();
+    var show = Math.min(n, 30);
+    var cols = Math.min(10, Math.max(1, Math.ceil(Math.sqrt(show))));
+    var box = document.createElement('div');
+    box.id = 'passPop'; box.className = 'passPop';
+    box.style.gridTemplateColumns = 'repeat(' + cols + ', 44px)';
+    document.body.appendChild(box);
+    for (var i = 0; i < show; i++) {
+      (function (i) {
+        var c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        try { drawDevilPass(c.getContext('2d'), 0, 0, 64); } catch (e) {}
+        box.appendChild(c);
+        setTimeout(function () { c.classList.add('in'); }, i * 55);
+      })(i);
+    }
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 900 + show * 55);
+  }
+
 function syncShop() {
   var a = document.getElementById('devilHave'); if (a) a.textContent = ITEMS.devilpass;
   var b = document.getElementById('useHave'); if (b) b.textContent = ITEMS.devilpass;
   var c = document.getElementById('useQty'); if (c) c.textContent = shopQty;
+  renderDevilShop();
   var d = document.getElementById('shopDevil'); if (d) d.style.display = shopMode === 'use' ? 'none' : 'flex';
   var e = document.getElementById('useRow'); if (e) e.style.display = shopMode === 'use' ? 'flex' : 'none';
   var t = document.getElementById('shopTitle'); if (t) t.textContent = shopMode === 'use' ? 'DEVIL PASS' : 'SHOP';
@@ -1984,7 +2033,7 @@ function setCardMode(m) {
 
 function doSubmitSteps(btn) {
   if (!currentProblem) return Promise.resolve();
-  if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
+  // if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
   var steps = (document.getElementById('cardSteps').value || '').trim();
   var msg = document.getElementById('cardMsg');
   if (!steps) { toast('WRITE YOUR STEPS'); return Promise.resolve(); }
@@ -2403,17 +2452,22 @@ function bind() {
 
   document.getElementById('shopX').onclick = function () { document.getElementById('shopVeil').classList.remove('on'); };
   document.getElementById('shopVeil').onclick = function (e) { if (e.target.id === 'shopVeil') this.classList.remove('on'); };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-buy-n]'), function (b) {
-    b.onclick = function () {
-      var n = Number(b.getAttribute('data-buy-n')) || 1;
-      api('buy', 'POST', { item: 'devilpass', n: n }).then(function (r) {
-      if (!r.ok) return toast(r.data.error || 'BUY FAILED');
+  // 事件委托：按钮随价格重渲染，静态绑定会丢
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-buy-n]') : null;
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    var n = Number(btn.getAttribute('data-buy-n')) || 1;
+    btn.disabled = true;
+    api('buy', 'POST', { item: 'devilpass', n: n }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) { toast(r.data.error || 'BUY FAILED'); return; }
       ITEMS.devilpass = r.data.count || 0;
       if (typeof r.data.token === 'number') S.token = r.data.token;
       syncShop(); syncHud();
-        toast('BOUGHT ' + n + ' DEVIL PASS · ' + fmtTokens(r.data.spent));
-      });
-    };
+      passPop(n);
+      toast('BOUGHT ' + n + ' DEVIL PASS · ' + fmtTokens(r.data.spent));
+    }, function () { btn.disabled = false; });
   });
   document.getElementById('useMinus').onclick = function () { shopQty = 1; syncShop(); };
   document.getElementById('usePlus').onclick = function () { shopQty = Math.min(Math.max(1, ITEMS.devilpass), shopQty + 1); syncShop(); };
@@ -2530,8 +2584,10 @@ function bind() {
         'You need at least <b style="color:#7fd4ff">' + need + ' <i class="fa-solid fa-bolt"></i></b> to start this problem.<br>' +
         'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' <i class="fa-solid fa-bolt"></i></b>' +
         '</div>' +
-        '<button class="qbuy" id="buyEnergyBtn">50000 <img class="gem" src="/assets/img/ys.png" alt=""></button>';
-      var bb = document.getElementById('buyEnergyBtn');
+        '<button class="qbuy" id="buyEnergyBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;">' +
+  '50000 <img class="gem" src="/assets/img/ys.png" alt="" style="display:block;height:1.1em;width:auto;">' +
+'</button>';
+        var bb = document.getElementById('buyEnergyBtn');
       if (bb) bb.onclick = function () { buyEnergy(1); };
     }
     document.getElementById('energyVeil').classList.add('on');
@@ -2544,6 +2600,15 @@ function bind() {
   var ev = document.getElementById('energyVeil'); if (ev) ev.onclick = function (e) { if (e.target === ev) ev.classList.remove('on'); };
   var ec = document.getElementById('cEnergyChip');
   if (ec) ec.onclick = function () { openEnergyGate(4, S.energy || 0); };
+
+  // 折扣倒计时：每 30 秒本地重算一次（价格仍以服务端为准，下单时再取）
+  var __flashTick = true;
+  setInterval(function () {
+    var f = S.shop && S.shop.flash; if (!f) return;
+    var t = document.getElementById('flashClock'); if (!t) return;
+    if (f.active) { f.endsInMs = Math.max(0, (f.endsInMs || 0) - 30000); t.textContent = fmtClock(f.endsInMs); }
+    else { f.nextInMs = Math.max(0, (f.nextInMs || 0) - 30000); t.textContent = fmtClock(f.nextInMs); }
+  }, 30000);
 
   document.getElementById('steleX').onclick = function () { document.getElementById('steleVeil').classList.remove('on'); };
   document.getElementById('steleVeil').onclick = function (e) { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
