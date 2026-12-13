@@ -2361,7 +2361,10 @@ function bind() {
       var beforeIds = unlockIdSet();
        var keepId = current ? current.id : null;
       playPassAnimation(clearedList);
-      toast('USED ' + (r.data.used || 0) + ' PASS');
+      var _spread = {};
+       clearedList.forEach(function (c) { _spread[c.steleId] = 1; });
+       var _stelCount = Object.keys(_spread).length;
+       toast('USED ' + (r.data.used || 0) + ' PASS' + (_stelCount > 1 ? ' · ' + _stelCount + ' STELES' : ''));
       setTimeout(function () {
          refresh().then(function () {
            animatePassUnlocks(beforeIds, touched);

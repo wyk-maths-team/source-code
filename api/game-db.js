@@ -391,7 +391,13 @@ async function handler(req,res){
     // 只允许作用于魔王水晶（GATE 源）
     const gateLinks=await links.find(Object.assign({type:'gate'},mapMatch(MAP)),{projection:{_id:0,a:1}}).toArray();
     let gateIds=[...new Set(gateLinks.map(function(l){return l.a;}))];
-    if(body.steleId) gateIds=[String(body.steleId)];
+    // 指定水晶只作"优先目标"：它清满之后，剩下的通行证继续投给其他未满的魔王水晶，
+    // 否则 6 张全砸进同一座，只会解锁它下游那一个，玩家会觉得"亏"。
+    let preferId=null;
+    if(body.steleId){
+      preferId=String(body.steleId);
+      gateIds=[preferId].concat(gateIds.filter(function(x){ return x!==preferId; }));
+    }
     if(!gateIds.length) return json(400,{ok:false,error:'NO DEVIL STELE'});
     const docs=await steles.find(Object.assign({id:{$in:gateIds}},mapMatch(MAP)),{projection:{_id:0,id:1,problems:1}}).toArray();
     const myProg=await progressCol.find({user:who,map:MAP},{projection:{_id:0,steleId:1,cleared:1}}).toArray();
@@ -403,21 +409,38 @@ async function handler(req,res){
     });
     if(!pending.length) return json(400,{ok:false,error:'DEVIL STELES ALREADY FULL'});
 
+    // 按 stele 分组轮流取：n 张通行证尽量落在 n 座不同的水晶上，
+    // 否则随机抽会把 6 张全砸进同一座，看起来"只解锁了一个"。
+    const buckets=new Map();
+    pending.forEach(function(it){
+      if(!buckets.has(it.steleId)) buckets.set(it.steleId,[]);
+      buckets.get(it.steleId).push(it);
+    });
+    let order=[...buckets.keys()];
+    for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
+    if(preferId && order.indexOf(preferId)>=0){ order=[preferId].concat(order.filter(function(x){ return x!==preferId; })); }
     const picked=[];
-    for(let i=0;i<n;i++){
-      if(!pending.length) break;
-      const idx=Math.floor(Math.random()*pending.length);
-      picked.push(pending.splice(idx,1)[0]);
+    let guard=0;
+    while(picked.length<n && guard++<200){
+      let took=false;
+      for(const sid of order){
+        if(picked.length>=n) break;
+        const b=buckets.get(sid);
+        if(b && b.length){ picked.push(b.shift()); took=true; }
+      }
+      if(!took) break;
     }
     // 逐题写入进度
+    const byStele=new Map();
     for(const it of picked){
-      const cur=doneMap.get(it.steleId)||new Set();
-      if(cur.has(it.pid)) continue;
-      cur.add(it.pid);
-      const arr=[...cur];
-      await progressCol.updateOne({user:who,steleId:it.steleId,map:MAP},
-        {$set:{user:who,steleId:it.steleId,map:MAP,cleared:arr,updatedAt:Date.now()},
-         $addToSet:{passCleared:it.pid}},{upsert:true});
+      if(!byStele.has(it.steleId)) byStele.set(it.steleId,new Set(doneMap.get(it.steleId)||[]));
+      byStele.get(it.steleId).add(it.pid);
+    }
+    for(const [sid,set] of byStele){
+      const arr=[...set];
+      await progressCol.updateOne({user:who,steleId:sid,map:MAP},
+        {$set:{user:who,steleId:sid,map:MAP,cleared:arr,updatedAt:Date.now()},
+         $addToSet:{passCleared:{$each:arr.filter(function(x){ return picked.some(function(p){ return p.steleId===sid && p.pid===x; }); })}}},{upsert:true});
     }
     await itemsCol.updateOne({user:who,item},{$inc:{count:-picked.length}});
     const left=await itemCount(who,item);
