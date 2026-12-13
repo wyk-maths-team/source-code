@@ -90,6 +90,8 @@ async function handler(req,res){
     docs.forEach(function(x){
       const p=progMap.get(x.id);
       x.cleared=(p&&Array.isArray(p.cleared))?p.cleared:[];
+      x.passCleared=(p&&Array.isArray(p.passCleared))?p.passCleared:[];
+      x.upsolved=(p&&Array.isArray(p.upsolved))?p.upsolved:[];
       x.solved=x.cleared.length;
     });
     let rating=0;
@@ -297,9 +299,23 @@ async function handler(req,res){
       error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
 
     cleared.push(pid);
+
+    // ── UPSOLVE：这道题当初是通行证代过的，自己重做通过 → 10% 返还一张通行证 ──
+    const passCleared = (progDoc && Array.isArray(progDoc.passCleared)) ? progDoc.passCleared.slice() : [];
+    const upsolvedArr = (progDoc && Array.isArray(progDoc.upsolved)) ? progDoc.upsolved.slice() : [];
+    let refundPass = false;
+    const isUpsolve = passCleared.indexOf(pid) >= 0 && upsolvedArr.indexOf(pid) < 0;
+    if (isUpsolve) {
+      upsolvedArr.push(pid);
+      if (Math.random() < 0.10) {
+        refundPass = true;
+        await items.updateOne({user:who,item:'devilpass'},{$inc:{count:1},$set:{updatedAt:Date.now()}},{upsert:true});
+      }
+    }
+
     await progressCol.updateOne({user:who,steleId:id,map:MAP},
-      {$set:{user:who,steleId:id,map:MAP,cleared:cleared,updatedAt:Date.now()}},{upsert:true});
-    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared});
+      {$set:{user:who,steleId:id,map:MAP,cleared:cleared,passCleared:passCleared,upsolved:upsolvedArr,updatedAt:Date.now()}},{upsert:true});
+    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared,upsolve:isUpsolve,refundPass:refundPass});
   }
 
   if(req.method==='PUT'&&action==='config'){
@@ -400,7 +416,8 @@ async function handler(req,res){
       cur.add(it.pid);
       const arr=[...cur];
       await progressCol.updateOne({user:who,steleId:it.steleId,map:MAP},
-        {$set:{user:who,steleId:it.steleId,map:MAP,cleared:arr,updatedAt:Date.now()}},{upsert:true});
+        {$set:{user:who,steleId:it.steleId,map:MAP,cleared:arr,updatedAt:Date.now()},
+         $addToSet:{passCleared:it.pid}},{upsert:true});
     }
     await itemsCol.updateOne({user:who,item},{$inc:{count:-picked.length}});
     const left=await itemCount(who,item);
