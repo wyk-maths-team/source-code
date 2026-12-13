@@ -1077,7 +1077,7 @@ function drawReward() {
     Array.prototype.forEach.call(railBtns, function (b, i) { if (b.classList.contains('on')) curOn = i; });
     if (curOn !== ch - 1) Array.prototype.forEach.call(railBtns, function (b, i) { b.classList.toggle('on', i === ch - 1); });
   }
-  document.getElementById('rStep').textContent = '<i class="fa-solid fa-star"></i> ' + got + ' / ' + total;
+  document.getElementById('rStep').innerHTML = '<i class="fa-solid fa-star"></i> ' + got + ' / ' + total;
   document.getElementById('rFill').style.width = Math.min(100, got / maxStars * 100) + '%';
 
   var track = document.getElementById('rTrack');
@@ -1099,7 +1099,7 @@ function drawReward() {
     var cnv = document.createElement('canvas');
     drawChest(cnv, claimed, ready);
     var label = document.createElement('small');
-    label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : '<i class="fa-solid fa-star"></i> ' + need);
+    label.innerHTML = claimed ? 'OPENED' : (ready ? 'OPEN' : '<i class="fa-solid fa-star"></i> ' + need);
     el.appendChild(cnv); el.appendChild(label);
     if (ready) el.onclick = function () { claimChest(ch, idx, el); };
     track.appendChild(el);
