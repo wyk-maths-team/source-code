@@ -51,6 +51,31 @@ async function handler(req,res){
   const drawCol=db.collection(D);
   const progressCol=db.collection(PG);
   const itemsCol=db.collection(IT);
+
+  // ── Energy 与日常任务 ──
+  const ENERGY_ITEM='energy';
+  const COST_NORMAL=1;        // 普通题首次通关
+  const COST_GATE=3;          // 魔王题首次通关（通行证代清不扣）
+  const ENERGY_PER_BUY=120;   // 每 50000 token 换 120
+  const ENERGY_PRICE=50000;
+  const DAILY_COL=db.collection('game_daily');
+  const QUEST_DEFS=[
+    {id:'freeEnergy', label:'Daily free energy', reward:'60 ENERGY', kind:'energy', amount:60},
+    {id:'solve3',     label:'Solve 3 tasks',     reward:'10,000 TOKENS', kind:'token', amount:10000, target:3},
+  ];
+  function today(){ return new Date(Date.now()+8*3600*1000).toISOString().slice(0,10); } // HKT 日界
+  async function energyOf(u){ return await itemCount(u,ENERGY_ITEM); }
+  async function dailyDoc(u){
+    const day=today();
+    const d=await DAILY_COL.findOne({user:u,day});
+    if(d) return d;
+    await DAILY_COL.updateOne({user:u,day},{$setOnInsert:{user:u,day,solved:0,claimed:{}}},{upsert:true});
+    return await DAILY_COL.findOne({user:u,day});
+  }
+  async function isGateStele(id){
+    const g=await links.findOne(Object.assign({type:'gate',a:String(id)},mapMatch(MAP)),{projection:{_id:1}});
+    return !!g;
+  }
   const action=String(req.query.action||'');
   const body=(req.body&&typeof req.body==='object')?req.body:{};
   const MAP=String((req.query&&req.query.map)||body.map||'HA').toUpperCase();
@@ -100,9 +125,18 @@ async function handler(req,res){
     const chapters=cfgs.filter(c=>c.chapter>0).sort((a,b)=>a.chapter-b.chapter)
       .filter(c=>{ if(seen.has(c.chapter)) return false; seen.add(c.chapter); return true; })
       .map(c=>({ n:c.chapter, name:c.name||String(c.chapter), theme:c.theme||null }));
+    const _energy=await energyOf(who);
+    const _dd=await dailyDoc(who);
+    const _quests=QUEST_DEFS.map(function(q){
+      const claimed=!!(_dd.claimed&&_dd.claimed[q.id]);
+      const prog=q.target?Math.min(q.target,_dd.solved||0):1;
+      return { id:q.id, label:q.label, reward:q.reward, target:q.target||0, progress:prog,
+        claimed:claimed, ready: !claimed && (q.target? (_dd.solved||0)>=q.target : true) };
+    });
     return json(200,{ok:true,map:MAP,chapters:chapters,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
       draw:((drawDoc&&drawDoc.strokes)||[]),
-      token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role}});
+      token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role},
+      energy:_energy, quests:_quests, daily:{day:_dd.day,solved:_dd.solved||0}});
   }
 
   // 真题面
@@ -299,7 +333,16 @@ async function handler(req,res){
     if(!passed) return json(200,{ok:true,passed:false,solved:cleared.length,total:list.length,
       error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
 
-    if(!alreadyCleared) cleared.push(pid);
+    if(!alreadyCleared){
+      // 首次通关扣 Energy：魔王题 3，普通题 1；通行证代清不走这里。
+      const gateHere=await isGateStele(id);
+      const cost=gateHere?COST_GATE:COST_NORMAL;
+      const curE=await energyOf(who);
+      if(curE<cost) return json(200,{ok:false,passed:false,error:'NO_ENERGY',need:cost,have:curE,energy:curE});
+      await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:-cost},$set:{updatedAt:Date.now()}},{upsert:true});
+      await DAILY_COL.updateOne({user:who,day:today()},{$inc:{solved:1},$setOnInsert:{claimed:{}}},{upsert:true});
+      cleared.push(pid);
+    }
 
     // ── UPSOLVE：这道题当初是通行证代过的，自己重做通过 → 10% 返还一张通行证 ──
     const passCleared = (progDoc && Array.isArray(progDoc.passCleared)) ? progDoc.passCleared.slice() : [];
@@ -316,7 +359,8 @@ async function handler(req,res){
 
     await progressCol.updateOne({user:who,steleId:id,map:MAP},
       {$set:{user:who,steleId:id,map:MAP,cleared:cleared,passCleared:passCleared,upsolved:upsolvedArr,updatedAt:Date.now()}},{upsert:true});
-    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared,upsolve:isUpsolve,refundPass:refundPass,replay:alreadyCleared});
+    const _e2=await energyOf(who);
+    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared,upsolve:isUpsolve,refundPass:refundPass,replay:alreadyCleared,energy:_e2});
   }
 
   if(req.method==='PUT'&&action==='config'){
@@ -446,6 +490,44 @@ async function handler(req,res){
     await itemsCol.updateOne({user:who,item},{$inc:{count:-picked.length}});
     const left=await itemCount(who,item);
     return json(200,{ok:true,item,used:picked.length,left,cleared:picked});
+  }
+
+  if(req.method==='POST'&&action==='buyEnergy'){
+    if(!needUser()) return;
+    const times=Math.max(1,Math.min(100,Number(body.n)||1));
+    const price=ENERGY_PRICE*times;
+    const me2=await db.collection('users').findOne({username:who},{projection:{token:1}});
+    const paid=deductTokens(me2&&me2.token,price);
+    if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price});
+    await db.collection('users').updateOne({username:who},{$set:{token:paid.token}});
+    await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:ENERGY_PER_BUY*times},$set:{updatedAt:Date.now()}},{upsert:true});
+    const e=await energyOf(who);
+    return json(200,{ok:true,energy:e,gained:ENERGY_PER_BUY*times,spent:price,token:totalTokens(paid.token)});
+  }
+
+  if(req.method==='POST'&&action==='claimQuest'){
+    if(!needUser()) return;
+    const qid=String(body.id||'');
+    const def=QUEST_DEFS.filter(function(q){ return q.id===qid; })[0];
+    if(!def) return json(400,{ok:false,error:'UNKNOWN QUEST'});
+    const dd=await dailyDoc(who);
+    if(dd.claimed&&dd.claimed[qid]) return json(400,{ok:false,error:'ALREADY CLAIMED'});
+    if(def.target && (dd.solved||0)<def.target) return json(400,{ok:false,error:'NOT DONE YET',progress:dd.solved||0,target:def.target});
+    const setObj={}; setObj['claimed.'+qid]=true;
+    await DAILY_COL.updateOne({user:who,day:dd.day},{$set:setObj},{upsert:true});
+    let out={ok:true,id:qid};
+    if(def.kind==='energy'){
+      await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:def.amount},$set:{updatedAt:Date.now()}},{upsert:true});
+      out.energy=await energyOf(who); out.gained=def.amount;
+    } else {
+      const me3=await db.collection('users').findOne({username:who},{projection:{token:1}});
+      const add=def.amount;
+      const t=me3&&me3.token?Object.assign({},me3.token):{daily:0,global:0};
+      t.global=(Number(t.global)||0)+add;
+      await db.collection('users').updateOne({username:who},{$set:{token:t}});
+      out.token=totalTokens(t); out.gained=add;
+    }
+    return json(200,out);
   }
 
   if(req.method==='POST'&&action==='claim'){
