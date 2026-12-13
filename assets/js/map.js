@@ -2201,7 +2201,7 @@ function submitValue(raw) {
 
 function doSubmit(goBtn) {
   if (!currentProblem) return Promise.resolve();
-  if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
+  // if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
   var answer = submitValue(document.getElementById('cardInput').value);
   if (!answer) { toast('TYPE AN ANSWER'); return Promise.resolve(); }
   var msg = document.getElementById('cardMsg');
