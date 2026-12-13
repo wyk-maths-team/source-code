@@ -2451,6 +2451,13 @@ function bind() {
 
   function openEnergyGate(need, have) {
     var body = document.getElementById('energyBody');
+    var head = document.getElementById('energyHead');
+    if (head) {
+      if(have<need)
+        head.textContent='Not enough energy!';
+      else
+        head.textContent='Buy energy?';
+    }
     if (body) {
       body.innerHTML =
         '<div style="font-size:10px;line-height:1.7;color:var(--mist)">' +
