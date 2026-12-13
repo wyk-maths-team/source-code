@@ -1077,7 +1077,7 @@ function drawReward() {
     Array.prototype.forEach.call(railBtns, function (b, i) { if (b.classList.contains('on')) curOn = i; });
     if (curOn !== ch - 1) Array.prototype.forEach.call(railBtns, function (b, i) { b.classList.toggle('on', i === ch - 1); });
   }
-  document.getElementById('rStep').textContent = '★ ' + got + ' / ' + total;
+  document.getElementById('rStep').textContent = '<i class="fa-solid fa-star"></i> ' + got + ' / ' + total;
   document.getElementById('rFill').style.width = Math.min(100, got / maxStars * 100) + '%';
 
   var track = document.getElementById('rTrack');
@@ -1099,7 +1099,7 @@ function drawReward() {
     var cnv = document.createElement('canvas');
     drawChest(cnv, claimed, ready);
     var label = document.createElement('small');
-    label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : '★ ' + need);
+    label.textContent = claimed ? 'OPENED' : (ready ? 'OPEN' : '<i class="fa-solid fa-star"></i> ' + need);
     el.appendChild(cnv); el.appendChild(label);
     if (ready) el.onclick = function () { claimChest(ch, idx, el); };
     track.appendChild(el);
@@ -2001,7 +2001,7 @@ function openCard(stele, pid, cleared) {
     if (!r.ok) { body.innerHTML = '<div style="color:#ff9db0">' + (r.data.error || 'CANNOT LOAD') + '</div>'; return; }
     var p = r.data.problem;
     body.innerHTML = '<div class="pname">' + (p.name || p.id) +
-      (p.difficulty ? ' <span class="diff">⚑ ' + p.difficulty + '</span>' : '') + '</div>' +
+      (p.difficulty ? ' <span class="diff"><i class="fa-solid fa-flag"></i> ' + p.difficulty + '</span>' : '') + '</div>' +
       '<div class="stmt">' + (p.statement || '<i style="color:#94a3b8">NO STATEMENT</i>') + '</div>' +
       '<div id="prevAnswerBox"></div>';
     loadPrevAnswer(pid);
@@ -2270,7 +2270,7 @@ function bindPan() {
     vx = 0; vy = 0;
   }, { passive: true });
 
-  // 双击：1× ↔ 2× 缩放（水晶球热区除外）
+  // 双击：1× <i class="fa-solid fa-left-right"></i> 2× 缩放（水晶球热区除外）
   var lastTap = 0, tapX = 0, tapY = 0;
   sc.addEventListener('pointerup', function (e) {
     if (moved > 8) { lastTap = 0; return; }
@@ -2412,13 +2412,13 @@ function bind() {
       var pct = q.target ? Math.round(100 * Math.min(1, (q.progress || 0) / q.target)) : (q.claimed ? 100 : 100);
       var stateTxt = q.claimed ? 'CLAIMED' : (q.ready ? 'READY' : (q.target ? (q.progress || 0) + '/' + q.target : ''));
       return '<div class="qrow' + (q.claimed ? ' done' : '') + '">' +
-        '<div class="qi">' + (q.id === 'freeEnergy' ? '⚡' : '★') + '</div>' +
+        '<div class="qi"><i class="fa-solid ' + (q.id === 'freeEnergy' ? 'fa-bolt' : 'fa-star') + '"></i></div>' +
         '<div class="qt">' + q.label + '<small>' + q.reward + '</small>' +
           (q.target ? '<div class="qbar"><i style="width:' + pct + '%"></i></div>' : '') +
         '</div>' +
         '<div class="qg">' + stateTxt + '</div>' +
         '<button class="btn" data-quest="' + q.id + '"' + (q.ready ? '' : ' disabled') + '>' +
-          (q.claimed ? '✓' : 'CLAIM') + '</button>' +
+          (q.claimed ? '<i class="fa-solid fa-check"></i>' : 'CLAIM') + '</button>' +
       '</div>';
     }).join('') || '<div style="color:var(--mist);font-size:10px">NO QUESTS TODAY</div>';
     box.querySelectorAll('[data-quest]').forEach(function (b) {
@@ -2454,10 +2454,10 @@ function bind() {
     if (body) {
       body.innerHTML =
         '<div style="font-size:10px;line-height:1.7;color:var(--mist)">' +
-        'You need at least <b style="color:#7fd4ff">' + need + ' ⚡</b> to start this problem.<br>' +
-        'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' ⚡</b>' +
+        'You need at least <b style="color:#7fd4ff">' + need + ' <i class="fa-solid fa-bolt"></i></b> to start this problem.<br>' +
+        'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' <i class="fa-solid fa-bolt"></i></b>' +
         '</div>' +
-        '<button class="qbuy" id="buyEnergyBtn">BUY 120 ⚡ FOR 50,000 TOKENS</button>';
+        '<button class="qbuy" id="buyEnergyBtn">BUY 120 <i class="fa-solid fa-bolt"></i> FOR 50,000 TOKENS</button>';
       var bb = document.getElementById('buyEnergyBtn');
       if (bb) bb.onclick = function () { buyEnergy(1); };
     }
