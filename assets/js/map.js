@@ -1533,7 +1533,7 @@ function mixHex(a, b, k) {
   return 'rgb(' + Math.round(pa[0] + (pb[0] - pa[0]) * k) + ',' + Math.round(pa[1] + (pb[1] - pa[1]) * k) + ',' + Math.round(pa[2] + (pb[2] - pa[2]) * k) + ')';
 }
 
-var ballLoop = { raf: 0, popPid: null, popAt: 0, failPid: null, failAt: 0 };
+var ballLoop = { raf: 0, popPid: null, popAt: 0, failPid: null, failAt: 0, ringPopPid: null, ringPopAt: 0 };
 
 function openStele(n) {
   applySteleBackdrop(n);
@@ -1795,6 +1795,17 @@ function openStele(n) {
         c.beginPath(); c.arc(q.x, q.y, 14 + _ph * 18, 0, Math.PI * 2); c.stroke();
         c.restore();
       }
+      if (ballLoop.ringPopPid === q.pid && (t - ballLoop.ringPopAt) < 560) {
+        var _rk = Math.min(1, (t - ballLoop.ringPopAt) / 560);
+        c.save();
+        c.strokeStyle = 'rgba(' + Math.round(170 + 85 * _rk) + ',' + Math.round(110 + 102 * _rk) + ',255,' + (1 - _rk).toFixed(2) + ')';
+        c.lineWidth = 3 * (1 - _rk) + 0.6;
+        c.beginPath(); c.arc(q.x, q.y, 22 + _rk * 26, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(255,212,94,' + (0.75 * (1 - _rk)).toFixed(2) + ')';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.arc(q.x, q.y, 16 + _rk * 46, 0, Math.PI * 2); c.stroke();
+        c.restore();
+      }
       if (passOnly) {
         // UPSOLVE 可重做：紫色脉动环
         var pu = 0.55 + 0.35 * Math.sin(t / 260 + idx);
@@ -1889,6 +1900,13 @@ function markSolved(stele, pid, answer) {
   if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
   stele.solved = stele.cleared.length;
   ballLoop.popPid = pid; ballLoop.popAt = performance.now();
+  // 通行证代过的题：自己 AC 后紫环立即消失（乐观更新），并炸一圈紫金色的环
+  if (stele.passCleared && stele.passCleared.indexOf(pid) >= 0
+      && (!stele.upsolved || stele.upsolved.indexOf(pid) < 0)) {
+    if (!stele.upsolved) stele.upsolved = [];
+    stele.upsolved.push(pid);
+    ballLoop.ringPopPid = pid; ballLoop.ringPopAt = performance.now();
+  }
   markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
   var hadUnlockFx = triggerUnlockFx(stele, beforeUnlock);
   shatterCard();
