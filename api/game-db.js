@@ -287,7 +287,8 @@ async function handler(req,res){
 
     const progDoc=await progressCol.findOne({user:who,steleId:id,map:MAP});
     const cleared=(progDoc&&Array.isArray(progDoc.cleared))?progDoc.cleared.slice():[];
-    if(cleared.indexOf(pid)>=0) return json(200,{ok:true,passed:true,alreadyCleared:true,solved:cleared.length,total:list.length});
+    // 已 AC 的题允许重新提交（upsolve 重做要用），只是不再往 cleared 里重复记。
+    const alreadyCleared = cleared.indexOf(pid)>=0;
 
     const answer=String(body.answer==null?'':body.answer);
     if(!answer.trim()) return json(400,{ok:false,error:'ANSWER REQUIRED',passed:false});
@@ -298,7 +299,7 @@ async function handler(req,res){
     if(!passed) return json(200,{ok:true,passed:false,solved:cleared.length,total:list.length,
       error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
 
-    cleared.push(pid);
+    if(!alreadyCleared) cleared.push(pid);
 
     // ── UPSOLVE：这道题当初是通行证代过的，自己重做通过 → 10% 返还一张通行证 ──
     const passCleared = (progDoc && Array.isArray(progDoc.passCleared)) ? progDoc.passCleared.slice() : [];
@@ -315,7 +316,7 @@ async function handler(req,res){
 
     await progressCol.updateOne({user:who,steleId:id,map:MAP},
       {$set:{user:who,steleId:id,map:MAP,cleared:cleared,passCleared:passCleared,upsolved:upsolvedArr,updatedAt:Date.now()}},{upsert:true});
-    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared,upsolve:isUpsolve,refundPass:refundPass});
+    return json(200,{ok:true,passed:true,solved:cleared.length,total:list.length,cleared:cleared,upsolve:isUpsolve,refundPass:refundPass,replay:alreadyCleared});
   }
 
   if(req.method==='PUT'&&action==='config'){
@@ -384,7 +385,7 @@ async function handler(req,res){
     if(!needUser()) return;
     const item=String(body.item||'').trim();
     if(!ITEM_DEFS[item]) return json(400,{ok:false,error:'UNKNOWN ITEM'});
-    const n=Math.max(1,Math.min(10,Number(body.n)||1));
+    const n=1;   // 魔王通行证一次最多用一张
     const have=await itemCount(who,item);
     if(have<n) return json(400,{ok:false,error:'NOT ENOUGH ITEM',have});
 
