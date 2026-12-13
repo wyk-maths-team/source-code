@@ -1678,10 +1678,23 @@ function openStele(n) {
     }
 
     // 题点
+    var _pc = Array.isArray(n.passCleared) ? n.passCleared : [];
+    var _up = Array.isArray(n.upsolved) ? n.upsolved : [];
     pts.forEach(function (q, idx) {
       var isDone = clearedList.indexOf(q.pid) >= 0;
+      var passOnly = _pc.indexOf(q.pid) >= 0 && _up.indexOf(q.pid) < 0;
       var pop = (ballLoop.popPid === q.pid && t - ballLoop.popAt < 700)
         ? 1 + 0.55 * (1 - (t - ballLoop.popAt) / 700) : 1;
+      if (passOnly) {
+        // UPSOLVE 可重做：紫色脉动环
+        var pu = 0.55 + 0.35 * Math.sin(t / 260 + idx);
+        c.save();
+        c.strokeStyle = 'rgba(170,110,255,' + pu.toFixed(2) + ')';
+        c.lineWidth = 2;
+        c.setLineDash([4, 3]);
+        c.beginPath(); c.arc(q.x, q.y, 22, 0, Math.PI * 2); c.stroke();
+        c.restore();
+      }
       if (isDone) {
         var glow = c.createRadialGradient(q.x, q.y, 2, q.x, q.y, 40);
         glow.addColorStop(0, 'rgba(255,212,94,.55)');
@@ -1778,6 +1791,14 @@ function markSolved(stele, pid, answer) {
     if (adv.data && adv.data.passed) {
       if (adv.data.cleared) stele.cleared = adv.data.cleared;
       stele.solved = adv.data.solved;
+      if (adv.data.refundPass) {
+        ITEMS.devilpass = (ITEMS.devilpass || 0) + 1;
+        syncShop();
+        var rslots = [];
+        for (var ri = 0; ri < 10; ri++) rslots.push({ kind: ri === 4 ? 'pass' : 'token', value: 0 });
+        setTimeout(function () { showLoot(0, rslots, 0); }, 700);
+        toast('UPSOLVE · DEVIL PASS RETURNED');
+      }
       markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
     }
   }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
@@ -2087,6 +2108,14 @@ function doSubmit(goBtn) {
       // 提交接口异常：退回服务端判题，保证不会卡住玩家
       return api('solve', 'POST', { id: sid, problemId: pid, answer: answer }).then(function (adv) {
         if (adv.data && adv.data.passed) {
+      if (adv.data.refundPass) {
+        ITEMS.devilpass = (ITEMS.devilpass || 0) + 1;
+        syncShop();
+        var rslots = [];
+        for (var ri = 0; ri < 10; ri++) rslots.push({ kind: ri === 4 ? 'pass' : 'token', value: 0 });
+        setTimeout(function () { showLoot(0, rslots, 0); }, 700);
+        toast('UPSOLVE · DEVIL PASS RETURNED');
+      }
           if (!stele.cleared) stele.cleared = [];
           if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
           stele.solved = adv.data.solved;
@@ -2325,15 +2354,23 @@ function bind() {
       shopQty = 1;
       syncShop();
       document.getElementById('shopVeil').classList.remove('on');
-      document.getElementById('steleVeil').classList.remove('on');
+       // 只关商店面板；水晶球保持打开，让用户看着通行证飞进珠子
       var clearedList = r.data.cleared || [];
       var touched = [];
       clearedList.forEach(function (c) { if (touched.indexOf(c.steleId) < 0) touched.push(c.steleId); });
       var beforeIds = unlockIdSet();
+       var keepId = current ? current.id : null;
       playPassAnimation(clearedList);
       toast('USED ' + (r.data.used || 0) + ' PASS');
       setTimeout(function () {
-        refresh().then(function () { animatePassUnlocks(beforeIds, touched); });
+         refresh().then(function () {
+           animatePassUnlocks(beforeIds, touched);
+           // 弹窗还开着就重绘当前水晶球：珠子点亮、进度更新
+           if (keepId && document.getElementById('steleVeil').classList.contains('on')) {
+             var n2 = placed().filter(function (q) { return q.id === keepId; })[0];
+             if (n2) openStele(n2);
+           }
+         });
       }, 1200);
     });
   };
