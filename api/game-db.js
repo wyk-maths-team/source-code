@@ -413,9 +413,8 @@ async function handler(req,res){
     tiers:[{n:1,price:100000},{n:10,price:900000},{n:20,price:1600000},{n:50,price:4500000}] } };
   // ── 魔王通行证定价（服务端唯一权威） ──
   // 约束：rating 1500 + 0 进度 = 100,000；进度满 +50,000；rating 1000→3000 最多 +50,000
-  const DEVIL_ANCHOR=300000;   // 划线原价（视觉锚点）
-  const DEVIL_FLOOR=87500;     // 让 r=1500,p=0 正好落在 100k
   function devilPrice(progress,rating,hour,qty){
+    const DEVIL_FLOOR=87500;   // 让 r=1500,p=0 正好落在 100k（内联避免 TDZ）
     const ratingKick=Math.max(0,Math.min(50000,(rating-1000)*25));
     const progressKick=Math.round(Math.max(0,Math.min(1,progress))*50000);
     const base=DEVIL_FLOOR+progressKick+ratingKick;
@@ -449,7 +448,7 @@ async function handler(req,res){
     const h=Math.floor(hour), mod=((h%3)+3)%3;
     const nextInMs=mod===0?0:(3-mod)*3600000;
     const endsInMs=mod===0?(3600000-(hour-Math.floor(hour))*3600000):0;
-    return { progress:progress, anchor:DEVIL_ANCHOR, tiers:tiers,
+    return { progress:progress, anchor:300000, tiers:tiers,
       unit:devilPrice(progress,rating,hour,1),
       flash:{ active:mod===0, nextInMs:nextInMs, endsInMs:mod===0?Math.max(0,Math.round(endsInMs)):0 } };
   }
