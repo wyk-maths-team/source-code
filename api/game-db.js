@@ -125,6 +125,20 @@ async function handler(req,res){
     const chapters=cfgs.filter(c=>c.chapter>0).sort((a,b)=>a.chapter-b.chapter)
       .filter(c=>{ if(seen.has(c.chapter)) return false; seen.add(c.chapter); return true; })
       .map(c=>({ n:c.chapter, name:c.name||String(c.chapter), theme:c.theme||null }));
+    // 商店报价（价格只在服务端算）
+    let _starSum=0,_starMax=0;
+    docs.forEach(function(st){
+      const total=(st.problems||[]).length; if(!total) return;
+      const pr=progs.filter(function(x){return x.steleId===st.id;})[0];
+      const cl=(pr&&Array.isArray(pr.cleared))?pr.cleared:[];
+      const stars=cl.length>=total?3:(cl.length?Math.min(2,Math.ceil(3*cl.length/total)):0);
+      _starSum+=stars; _starMax+=3;
+    });
+    const _prog=_starMax?_starSum/_starMax:0;
+    const _nowD=new Date();
+    const _hourNow=_nowD.getHours()+_nowD.getMinutes()/60+_nowD.getSeconds()/3600;
+    const _shop=await shopQuote(who,rating,_hourNow,_prog);
+
     const _energy=await energyOf(who);
     const _dd=await dailyDoc(who);
     const _quests=QUEST_DEFS.map(function(q){
@@ -136,7 +150,7 @@ async function handler(req,res){
     return json(200,{ok:true,map:MAP,chapters:chapters,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
       draw:((drawDoc&&drawDoc.strokes)||[]),
       token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role},
-      energy:_energy, quests:_quests, daily:{day:_dd.day,solved:_dd.solved||0}});
+      energy:_energy, quests:_quests, daily:{day:_dd.day,solved:_dd.solved||0}, shop:_shop});
   }
 
   // 真题面
@@ -326,22 +340,23 @@ async function handler(req,res){
 
     const answer=String(body.answer==null?'':body.answer);
     if(!answer.trim()) return json(400,{ok:false,error:'ANSWER REQUIRED',passed:false});
+    // ── 每次提交都消耗 Energy（答错也扣）：魔王题 3，普通题 1 ──
+    const gateHere=await isGateStele(id);
+    const cost=gateHere?COST_GATE:COST_NORMAL;
+    const curE=await energyOf(who);
+    if(curE<cost) return json(200,{ok:false,passed:false,error:'NO_ENERGY',need:cost,have:curE,energy:curE});
+    await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:-cost},$set:{updatedAt:Date.now()}},{upsert:true});
+
     const prob=await problems.findOne({id:pid});
     if(!prob) return json(404,{ok:false,error:'PROBLEM NOT FOUND',passed:false});
     const jr=await judge({problem:prob,answer});
     const passed=!!jr.correct && !jr.systemError;
-    if(!passed) return json(200,{ok:true,passed:false,solved:cleared.length,total:list.length,
+    if(!passed) return json(200,{ok:true,passed:false,energy:(await energyOf(who)),solved:cleared.length,total:list.length,
       error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
 
     if(!alreadyCleared){
-      // 首次通关扣 Energy：魔王题 3，普通题 1；通行证代清不走这里。
-      const gateHere=await isGateStele(id);
-      const cost=gateHere?COST_GATE:COST_NORMAL;
-      const curE=await energyOf(who);
-      if(curE<cost) return json(200,{ok:false,passed:false,error:'NO_ENERGY',need:cost,have:curE,energy:curE});
-      await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:-cost},$set:{updatedAt:Date.now()}},{upsert:true});
-      await DAILY_COL.updateOne({user:who,day:today()},{$inc:{solved:1},$setOnInsert:{claimed:{}}},{upsert:true});
       cleared.push(pid);
+      await DAILY_COL.updateOne({user:who,day:today()},{$inc:{solved:1},$setOnInsert:{claimed:{}}},{upsert:true});
     }
 
     // ── UPSOLVE：这道题当初是通行证代过的，自己重做通过 → 10% 返还一张通行证 ──
@@ -396,6 +411,49 @@ async function handler(req,res){
   // ───────── 道具（items） ─────────
   const ITEM_DEFS={ devilpass:{ price:100000, label:'DEVIL PASS',
     tiers:[{n:1,price:100000},{n:10,price:900000},{n:20,price:1600000},{n:50,price:4500000}] } };
+  // ── 魔王通行证定价（服务端唯一权威） ──
+  // 约束：rating 1500 + 0 进度 = 100,000；进度满 +50,000；rating 1000→3000 最多 +50,000
+  const DEVIL_ANCHOR=300000;   // 划线原价（视觉锚点）
+  const DEVIL_FLOOR=87500;     // 让 r=1500,p=0 正好落在 100k
+  function devilPrice(progress,rating,hour,qty){
+    const ratingKick=Math.max(0,Math.min(50000,(rating-1000)*25));
+    const progressKick=Math.round(Math.max(0,Math.min(1,progress))*50000);
+    const base=DEVIL_FLOOR+progressKick+ratingKick;
+    const bulk=qty>=50?0.75:qty>=20?0.85:qty>=10?0.95:1;
+    const flash=(hour%3===0)?0.85:1;
+    return Math.round(base*Math.min(bulk,flash));   // 方案 A：取较优，不叠乘
+  }
+  async function mapProgress(user){
+    const [docs,progs]=await Promise.all([
+      steles.find(mapMatch(MAP),{projection:{_id:0,id:1,problems:1}}).toArray(),
+      progressCol.find({user,map:MAP},{projection:{_id:0,steleId:1,cleared:1}}).toArray()
+    ]);
+    const pm=new Map(progs.map(function(x){ return [x.steleId,x.cleared||[]]; }));
+    let sum=0,max=0;
+    docs.forEach(function(st){
+      const total=(st.problems||[]).length; if(!total) return;
+      const cl=pm.get(st.id)||[];
+      const stars=cl.length>=total?3:(cl.length?Math.min(2,Math.ceil(3*cl.length/total)):0);
+      sum+=stars; max+=3;
+    });
+    return max?sum/max:0;
+  }
+  function devilRatingOf(){
+    return Promise.resolve(0); // 由调用方覆盖，见 shopQuote
+  }
+  async function shopQuote(user,rating,hour,preProgress){
+    const progress=(typeof preProgress==='number')?preProgress:await mapProgress(user);
+    const tiers=[1,10,20,50].map(function(n){
+      return { n:n, unit:devilPrice(progress,rating,hour,n), total:devilPrice(progress,rating,hour,n)*n };
+    });
+    const h=Math.floor(hour), mod=((h%3)+3)%3;
+    const nextInMs=mod===0?0:(3-mod)*3600000;
+    const endsInMs=mod===0?(3600000-(hour-Math.floor(hour))*3600000):0;
+    return { progress:progress, anchor:DEVIL_ANCHOR, tiers:tiers,
+      unit:devilPrice(progress,rating,hour,1),
+      flash:{ active:mod===0, nextInMs:nextInMs, endsInMs:mod===0?Math.max(0,Math.round(endsInMs)):0 } };
+  }
+
   function priceOf(def,n){
     if(def&&Array.isArray(def.tiers)){ const t=def.tiers.find(function(x){return x.n===n;}); if(t) return t.price; }
     return (def?def.price:0)*n;
@@ -416,7 +474,14 @@ async function handler(req,res){
     const def=ITEM_DEFS[item];
     if(!def) return json(400,{ok:false,error:'UNKNOWN ITEM'});
     const n=Math.max(1,Math.min(50,Number(body.n)||1));
-    const price=priceOf(def,n);
+    let price;
+    if(item==='devilpass'){
+      const _rr0=await getUserRating(db,who).catch(function(){ return null; });
+      const _rt0=(_rr0&&Number(_rr0.rating))||Number(_rr0)||0;
+      price=devilPrice(await mapProgress(who),_rt0,new Date().getHours(),n)*n;
+    } else {
+      price=priceOf(def,n);
+    }
     const me=await db.collection('users').findOne({username:who},{projection:{token:1}});
     const paid=deductTokens(me&&me.token,price);
     if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price});

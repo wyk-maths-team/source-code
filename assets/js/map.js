@@ -1907,8 +1907,8 @@ function markSolved(stele, pid, answer) {
       if (typeof openEnergyGate === 'function') openEnergyGate(adv.data.need || 1, adv.data.have || 0);
       return;
     }
+    if (adv.data && typeof adv.data.energy === 'number') { S.energy = adv.data.energy; syncHud(); }
     if (adv.data && adv.data.passed) {
-      if (typeof adv.data.energy === 'number') S.energy = adv.data.energy;
       if (adv.data.cleared) stele.cleared = adv.data.cleared;
       stele.solved = adv.data.solved;
       if (adv.data.refundPass) {
