@@ -54,7 +54,7 @@ window.addEventListener('hashchange', function () {
   if (k === MAP_KEY) return;
   location.replace('/map?map=' + k + '#' + k);
 });
-var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [] };
+var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [], energy: 0, quests: [], daily: null };
 var current = null, currentProblem = null;
 var BUSY = new Set();
 function busy(k) { if (BUSY.has(k)) return true; BUSY.add(k); return false; }
@@ -221,6 +221,8 @@ function syncHud() {
   var ue = document.getElementById('cUser'); if (ue) ue.textContent = un;
   var fe = document.getElementById('cFace'); if (fe) fe.textContent = un.slice(0, 1).toUpperCase();
   var re = document.getElementById('cRate'); if (re) re.textContent = (S.rating || 0).toLocaleString('en-US');
+  var en = document.getElementById('cEnergy'); if (en) en.textContent = (S.energy || 0).toLocaleString('en-US');
+  var ce = document.getElementById('cEnergyChip'); if (ce) ce.classList.toggle('low', (S.energy || 0) < 4);
   var ab = document.getElementById('adminBtn');
   if (ab) {
     var role = (S.user && S.user.role) || '';
@@ -235,7 +237,8 @@ function refresh() {
         steles: r.data.steles || [], starts: r.data.starts || [], links: r.data.links || [],
         config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null,
         draw: r.data.draw || [],
-        token: r.data.token || 0, rating: r.data.rating || 0
+        token: r.data.token || 0, rating: r.data.rating || 0,
+        energy: Number(r.data.energy) || 0, quests: r.data.quests || [], daily: r.data.daily || null
       };
     }
     // 局部更新：道路/水晶数量变了才重建静态层，否则只重画动态层
@@ -1788,7 +1791,17 @@ function markSolved(stele, pid, answer) {
   }
   toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
   api('solve', 'POST', { id: stele.id, problemId: pid, answer: answer }).then(function (adv) {
+    if (adv.data && adv.data.error === 'NO_ENERGY') {
+      // 后端没扣成：把刚才乐观加的 cleared/solved 撤回去
+      var _i = (stele.cleared || []).indexOf(pid);
+      if (_i >= 0) stele.cleared.splice(_i, 1);
+      stele.solved = (stele.cleared || []).length;
+      markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
+      if (typeof openEnergyGate === 'function') openEnergyGate(adv.data.need || 1, adv.data.have || 0);
+      return;
+    }
     if (adv.data && adv.data.passed) {
+      if (typeof adv.data.energy === 'number') S.energy = adv.data.energy;
       if (adv.data.cleared) stele.cleared = adv.data.cleared;
       stele.solved = adv.data.solved;
       if (adv.data.refundPass) {
@@ -1965,6 +1978,8 @@ function loadPrevAnswer(pid) {
 }
 
 function openCard(stele, pid, cleared) {
+  // 能量不足 4：任何题目都不让开，直接引导购买
+  if ((S.energy || 0) < 4) { if (typeof openEnergyGate === 'function') openEnergyGate(4, S.energy || 0); return; }
   currentProblem = { stele: stele, pid: pid, cleared: !!cleared };
   var card = document.getElementById('cardEl');
   if (cleared) card.classList.add('pass'); else card.classList.remove('pass');
@@ -2386,6 +2401,77 @@ function bind() {
       }, 1200);
     });
   };
+  // ── Energy / Daily Quests ──
+  var __energyWired = true;
+  function openQuest(){ drawQuests(); document.getElementById('questVeil').classList.add('on'); }
+  function drawQuests(){
+    var box = document.getElementById('questList');
+    if (!box) return;
+    var qs = S.quests || [];
+    box.innerHTML = qs.map(function (q) {
+      var pct = q.target ? Math.round(100 * Math.min(1, (q.progress || 0) / q.target)) : (q.claimed ? 100 : 100);
+      var stateTxt = q.claimed ? 'CLAIMED' : (q.ready ? 'READY' : (q.target ? (q.progress || 0) + '/' + q.target : ''));
+      return '<div class="qrow' + (q.claimed ? ' done' : '') + '">' +
+        '<div class="qi">' + (q.id === 'freeEnergy' ? '⚡' : '★') + '</div>' +
+        '<div class="qt">' + q.label + '<small>' + q.reward + '</small>' +
+          (q.target ? '<div class="qbar"><i style="width:' + pct + '%"></i></div>' : '') +
+        '</div>' +
+        '<div class="qg">' + stateTxt + '</div>' +
+        '<button class="btn" data-quest="' + q.id + '"' + (q.ready ? '' : ' disabled') + '>' +
+          (q.claimed ? '✓' : 'CLAIM') + '</button>' +
+      '</div>';
+    }).join('') || '<div style="color:var(--mist);font-size:10px">NO QUESTS TODAY</div>';
+    box.querySelectorAll('[data-quest]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-quest');
+        b.disabled = true;
+        api('claimQuest', 'POST', { id: id }).then(function (r) {
+          if (!r.ok) { toast(r.data.error || 'CLAIM FAILED'); b.disabled = false; return; }
+          if (typeof r.data.energy === 'number') S.energy = r.data.energy;
+          if (typeof r.data.token === 'number') { var bf = S.token; S.token = r.data.token; animateToken(bf, S.token, 900, r.data.token - bf); }
+          toast('CLAIMED · +' + (r.data.gained || 0));
+          refresh().then(function () { syncHud(); drawQuests(); });
+        }, function () { b.disabled = false; });
+      };
+    });
+  }
+
+  function buyEnergy(times) {
+    times = times || 1;
+    api('buyEnergy', 'POST', { n: times }).then(function (r) {
+      if (!r.ok) { toast(r.data.error === 'NOT ENOUGH TOKEN' ? 'NOT ENOUGH TOKEN' : (r.data.error || 'BUY FAILED')); return; }
+      S.energy = r.data.energy; if (typeof r.data.token === 'number') S.token = r.data.token;
+      syncHud();
+      toast('+' + r.data.gained + ' ENERGY');
+      if (document.getElementById('energyVeil').classList.contains('on')) {
+        document.getElementById('energyVeil').classList.remove('on');
+      }
+    });
+  }
+
+  function openEnergyGate(need, have) {
+    var body = document.getElementById('energyBody');
+    if (body) {
+      body.innerHTML =
+        '<div style="font-size:10px;line-height:1.7;color:var(--mist)">' +
+        'You need at least <b style="color:#7fd4ff">' + need + ' ⚡</b> to start this problem.<br>' +
+        'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' ⚡</b>' +
+        '</div>' +
+        '<button class="qbuy" id="buyEnergyBtn">BUY 120 ⚡ FOR 50,000 TOKENS</button>';
+      var bb = document.getElementById('buyEnergyBtn');
+      if (bb) bb.onclick = function () { buyEnergy(1); };
+    }
+    document.getElementById('energyVeil').classList.add('on');
+  }
+
+  var qb = document.getElementById('questsBtn'); if (qb) qb.onclick = openQuest;
+  var qx = document.getElementById('questX'); if (qx) qx.onclick = function () { document.getElementById('questVeil').classList.remove('on'); };
+  var qv = document.getElementById('questVeil'); if (qv) qv.onclick = function (e) { if (e.target === qv) qv.classList.remove('on'); };
+  var ex = document.getElementById('energyX'); if (ex) ex.onclick = function () { document.getElementById('energyVeil').classList.remove('on'); };
+  var ev = document.getElementById('energyVeil'); if (ev) ev.onclick = function (e) { if (e.target === ev) ev.classList.remove('on'); };
+  var ec = document.getElementById('cEnergyChip');
+  if (ec) ec.onclick = function () { openEnergyGate(4, S.energy || 0); };
+
   document.getElementById('steleX').onclick = function () { document.getElementById('steleVeil').classList.remove('on'); };
   document.getElementById('steleVeil').onclick = function (e) { if (e.target.id === 'steleVeil') e.currentTarget.classList.remove('on'); };
   document.getElementById('cardX').onclick = function () { document.getElementById('cardVeil').classList.remove('on'); };
