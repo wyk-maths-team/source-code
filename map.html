@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
-<script>window.__BUILD_V='7569ed6d';</script><meta charset="utf-8">
+<script>window.__BUILD_V='6fe98513';</script><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="requires-auth" content="true">
 <script>
@@ -277,7 +278,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 
 .chip.energy{border-color:#2c5170}
 .chip.energy b{color:#7fd4ff}
-.chip.energy .bolt{font-style:normal;color:#4fc3ff;filter:drop-shadow(0 0 4px rgba(79,195,255,.7))}
+.chip.energy .bolt{color:#4fc3ff;font-size:10px;filter:drop-shadow(0 0 4px rgba(79,195,255,.7))}
 .chip.energy.low{border-color:#c0392b;animation:lowP 1.1s steps(2,jump-none) infinite}
 .chip.energy.low b{color:#ff8b82}
 @keyframes lowP{50%{box-shadow:0 2px 0 #05080f,0 0 8px rgba(255,107,107,.7)}}
@@ -295,7 +296,12 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 .qbuy{width:100%;padding:8px;border:2px solid var(--gold);background:#1a1508;color:var(--gold);font:10px Consolas,monospace;cursor:pointer}
 .qbuy:hover{background:#2a2108}
 .qbuy[disabled]{opacity:.4;pointer-events:none}
-</style></head>
+
+  /* fa-fit */
+  .chip i[class*="fa-"]{font-size:10px;line-height:1}
+  .qp .qi i{font-size:11px;color:var(--gold)}
+  .qp .qrow.done .qi i{color:#7ee787}
+  </style></head>
 <body>
 <script>
 (function () {
@@ -315,9 +321,9 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
   <div class="chips">
     <span class="chip who"><i class="face" id="cFace">?</i><b id="cUser">—</b></span>
     <span class="chip tok"><img class="gem" src="/assets/img/ys.png" alt=""><b id="cTok">0</b></span>
-    <span class="chip energy" id="cEnergyChip" title="Energy · click to buy"><i class="bolt">⚡</i><b id="cEnergy">0</b></span>
+    <span class="chip energy" id="cEnergyChip" title="Energy · click to buy"><i class="bolt fa-solid fa-bolt"></i><b id="cEnergy">0</b></span>
     <button class="btn" id="questsBtn" title="Daily Quests">QUESTS</button>
-    <span class="chip rate"><em>★</em><b id="cRate">0</b></span>
+    <span class="chip rate"><em><i class="fa-solid fa-star"></i></em><b id="cRate">0</b></span>
   </div>
 </div>
 <div class="rail" id="rail"></div>
@@ -341,7 +347,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 
 <div class="veil" id="shopVeil">
   <div class="panel shop">
-    <div class="ph"><span id="shopTitle">SHOP</span><span class="px" id="shopX">✕</span></div>
+    <div class="ph"><span id="shopTitle">SHOP</span><span class="px" id="shopX"><i class="fa-solid fa-xmark"></i></span></div>
     <div class="shopBody">
       <div class="shopItem" id="shopDevil">
         <canvas class="shopIcon" id="devilIcon" width="64" height="64"></canvas>
@@ -370,7 +376,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 </div>
 
 <div class="veil" id="helpVeil"><div class="panel hp">
-  <div class="ph"><span>HOW IT WORKS</span><button class="px" id="helpX">✕</button></div>
+  <div class="ph"><span>HOW IT WORKS</span><button class="px" id="helpX"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="help">
     <p>Seven chapters. Each stele holds up to six problems and carries three grooves.</p>
     <p>Grooves light with progress <span class="m" data-tex="\lceil 3\cdot\frac{\text{solved}}{\text{total}}\rceil"></span>, capped at two until cleared.</p>
@@ -380,23 +386,23 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 </div></div>
 
 <div class="veil" id="questVeil"><div class="panel qp">
-  <div class="qh"><span>DAILY QUESTS</span><button class="px" id="questX" style="margin-left:auto">✕</button></div>
+  <div class="qh"><span>DAILY QUESTS</span><button class="px" id="questX" style="margin-left:auto"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="qb" id="questList"></div>
 </div></div>
 
 <div class="veil" id="energyVeil"><div class="panel qp">
-  <div class="qh"><span>NOT ENOUGH ENERGY</span><button class="px" id="energyX" style="margin-left:auto">✕</button></div>
+  <div class="qh"><span>NOT ENOUGH ENERGY</span><button class="px" id="energyX" style="margin-left:auto"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="qb" id="energyBody"></div>
 </div></div>
 
 <div class="veil" id="steleVeil"><div class="panel dp">
-  <div class="ph"><span id="dTitle">STELE</span><span style="margin-left:auto" id="dCount"></span><button class="px" id="steleX">✕</button></div>
+  <div class="ph"><span id="dTitle">STELE</span><span style="margin-left:auto" id="dCount"></span><button class="px" id="steleX"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="dl"><canvas id="bigStele" width="460" height="470"></canvas></div>
   <div class="dr"><div id="dRows"></div></div>
 </div></div>
 
 <div class="veil" id="cardVeil"><div class="card" id="cardEl">
-  <div class="ch"><span id="cardTitle">PROBLEM</span><span class="px" id="cardX" style="border:none;background:none">✕</span></div>
+  <div class="ch"><span id="cardTitle">PROBLEM</span><span class="px" id="cardX" style="border:none;background:none"><i class="fa-solid fa-xmark"></i></span></div>
   <div class="cb" id="cardBody"></div>
   <div class="ctabs"><button class="ctab on" id="ctText">TEXT</button><button class="ctab" id="ctSteps">STEPS</button></div>
   <div class="cf" id="cfText"><input id="cardInput" placeholder="ANSWER" autocomplete="off"><button class="go" id="cardGo">SUBMIT</button></div>
@@ -407,7 +413,7 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 
 <div class="veil" id="signinVeil"><div class="panel hp">
   <div class="ph"><span>SIGN IN REQUIRED</span></div>
-  <div class="help"><p>This page needs an account.</p><p><a href="/login" style="color:var(--gold)">GO TO LOGIN →</a></p></div>
+  <div class="help"><p>This page needs an account.</p><p><a href="/login" style="color:var(--gold)">GO TO LOGIN <i class="fa-solid fa-arrow-right"></i></a></p></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -419,5 +425,5 @@ color:var(--gold);padding:6px 12px;font-size:10px;opacity:0;transition:opacity .
 <script src="/assets/map/common.js"></script>
 <script src="/assets/vendor/katex/katex.min.js"></script>
 <script src="/assets/vendor/katex/auto-render.min.js"></script>
-<script src="/assets/js/map.js?v=7569ed6d"></script>
+<script src="/assets/js/map.js?v=6fe98513"></script>
 </body></html>
