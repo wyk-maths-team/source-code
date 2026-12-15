@@ -6,7 +6,7 @@ import { applyRateLimit } from '../lib/rateLimit.js';
 import { auditLog } from '../lib/audit.js';   //  唯一来源，不再本地重复定义
 import { calculateUserRating, getTier } from '../lib/rating.js';
 import { wrapHandler } from '../lib/errors.js';
-import { normalizeSchoolId, effectiveSchoolId, canManageMember, ensureDefaultSchool, getSchool } from '../lib/schools.js';
+import { normalizeSchoolId, effectiveSchoolId, canManageMember, ensureDefaultSchool, getSchool, serializeSchool } from '../lib/schools.js';
 //  排行榜內存緩存（30 秒）
 // key -> { data, expireAt }；学校榜与全站榜分开缓存，避免跨校串数据。
 const _leaderboardCache = new Map();
@@ -1134,12 +1134,13 @@ if (isPeriodMode) {
       // 同时把「遍历全部题目」改成「遍历用户做过的题目」，两者都省一个数量级。
       const { getPublicProblems, getAllProblems } = await import('../lib/problemCache.js');
       const problemData = isAdminUser ? await getAllProblems(db) : await getPublicProblems(db);
+      await ensureDefaultSchool(db);
 
       const [userStats, user, userdata] = await Promise.all([
         db.collection('userstats').findOne({ username }, { projection: { states: 1, _id: 0 } }),
         db.collection('users').findOne(
           { username },
-          { projection: { pfp: 1, displayName: 1, realName: 1, heartbeatCount: 1, lastSeenAt: 1, _id: 0 } }
+          { projection: { pfp: 1, displayName: 1, realName: 1, heartbeatCount: 1, lastSeenAt: 1, schoolId: 1, _id: 0 } }
         ),
         db.collection('userdata').findOne({ username }, { projection: { theme: 1, _id: 0 } }) //  新增
       ]);
@@ -1174,6 +1175,9 @@ if (isPeriodMode) {
       const totalOnlineMs = heartbeats * HEARTBEAT_MS;
       const lastSeenMs   = user?.lastSeenAt ? new Date(user.lastSeenAt).getTime() : 0;
       const online       = lastSeenMs > 0 && (Date.now() - lastSeenMs) < TIMEOUT_MS;
+      const profileSchoolId = user ? effectiveSchoolId(user) : '';
+      const profileSchoolDoc = profileSchoolId ? await getSchool(db, profileSchoolId) : null;
+      const profileSchool = profileSchoolDoc ? serializeSchool(profileSchoolDoc) : null;
 
       return res.status(200).json({
         success: true,
@@ -1181,6 +1185,8 @@ if (isPeriodMode) {
         displayName: user?.displayName || username,
         realName: user?.realName || '',
         pfp: user?.pfp || '',
+        schoolId: profileSchoolId,
+        school: profileSchool,
         totalPassed,
         totalProblems: hideHX
           ? problemData.list.length - problemData.ids.filter((x) => /^HX/i.test(x)).length

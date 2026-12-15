@@ -212,7 +212,7 @@
       color: #8fce9f;
       border-color: #2a5a3a;
     }
-    
+
     /* ========== Sci-Fi mode ========== */
     [data-theme="scifi"] .solved-group a {
       background: #0b1420;
@@ -544,7 +544,7 @@
     background: var(--c-surface-raised);
     transform: translateY(-1px);
   }
-  
+
   .profile-online-row .item-left {
     display: flex;
     align-items: center;
@@ -572,7 +572,7 @@
   .profile-online-row .item.online b {
     color: #2e7d32;
   }
-  
+
   /* ── Dark 模式 ── */
   [data-theme="dark"] .profile-online-row .item {
     background: var(--c-surface-sunken);
@@ -842,4 +842,52 @@
   position: relative;
   z-index: 3;
 }
-  
+
+
+/* Profile: school row (logo + name, links to the school page) */
+.profile-school {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: .45rem 0 .35rem;
+}
+.profile-school-label {
+  color: var(--text-secondary);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.profile-school-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  color: var(--accent);
+  font-size: .88rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.profile-school-link > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.profile-school-link:hover { text-decoration: underline; }
+.profile-school-logo {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 5px;
+  padding: 2px;
+  background: #fff;
+  box-sizing: border-box;
+}
+.profile-school-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
+  color: var(--accent);
+  font-size: .72rem;
+  font-weight: 800;
+}
