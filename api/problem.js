@@ -280,13 +280,22 @@ async function handler(req, res) {
         if (exact !== undefined) upd.exact = typeof exact === 'string' ? exact.trim() : '';
         if (hints !== undefined) upd.hints = normalizeHints(hints);
 
+        // 作者（postby / pb 别名）：只在请求明确传入时才修改，普通编辑不会自动覆盖原创建者。
+        const authorProvided = Object.prototype.hasOwnProperty.call(req.body || {}, 'postby')
+          || Object.prototype.hasOwnProperty.call(req.body || {}, 'pb');
+        if (authorProvided) {
+          const rawAuthor = req.body.postby !== undefined ? req.body.postby : req.body.pb;
+          const author = typeof rawAuthor === 'string' ? rawAuthor.trim() : '';
+          if (author.length > 80) {
+            return res.status(400).json({ success: false, message: 'Author username is too long (max 80 characters)' });
+          }
+          upd.postby = author;
+          upd.pb = author;
+        }
+
         if (Object.keys(upd).length === 0) {
           return res.status(400).json({ success: false, message: 'No fields to update' });
         }
-
-        // 每次编辑（单题 PUT）都把出题人记为当前编辑者；只改公开状态等批量操作不触碰作者。
-        upd.postby = req.user.username;
-        upd.pb = req.user.username;
 
         await db.collection('problems').updateOne({ id: idStr }, { $set: upd });
         await bumpProblemsVersion(db);
