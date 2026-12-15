@@ -96,7 +96,7 @@ Default behaviour: 5xx raises a clickable toast; 4xx stays in the console so stu
 
 Two sources, the second taking precedence:
 
-1. **Hardcoded allowlist** in `auth.js` (~line 260): `/`, `/index.html`, `/404`, `/credits`, `/guide`, `/login`, `/os*`, `/root-login`, `/auth/*`, `/ranklist.html`, `/forgot-password.html`, `/reset-password.html`
+1. **Hardcoded allowlist** in `auth.js` (~line 260): `/`, `/index.html`, `/404`, `/credits`, `/guide`, `/login`, `/os*`, `/auth/*`, `/ranklist.html`, `/forgot-password.html`, `/reset-password.html`
 2. **Page-level declaration**: `<meta name="requires-auth" content="false" />`
 
 Failure → `location.href = '/index.html'`.
