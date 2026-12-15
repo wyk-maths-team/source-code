@@ -106,7 +106,7 @@ async function handler(req, res) {
 
   const action = req.query.action || 'list';
 
-  // ⭐ whoami 放在最前（讓無權限者也能查詢）
+  //  whoami 放在最前（讓無權限者也能查詢）
   if (action === 'whoami') {
     return res.status(200).json({
       success: true,

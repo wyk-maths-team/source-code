@@ -1,10 +1,10 @@
-﻿// api/charts.js
+// api/charts.js
 import { connectToDatabase } from './_db.js';
 import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
-
+// A very expensive module.
 // 24 小時緩存：聚合一次約 3 秒，避免頻繁觸發
 let _chartCache = { data: null, expireAt: 0 };
 const CHART_CACHE_TTL = 24 * 60 * 60_000;

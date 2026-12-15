@@ -3,15 +3,15 @@ import { connectToDatabase } from './_db.js';
 import { verifyToken, invalidateUserCache } from '../lib/auth.js';
 import bcrypt from 'bcrypt';
 import { applyRateLimit } from '../lib/rateLimit.js';
-import { auditLog } from '../lib/audit.js';   // ⭐ 唯一来源，不再本地重复定义
+import { auditLog } from '../lib/audit.js';   //  唯一来源，不再本地重复定义
 import { calculateUserRating, getTier } from '../lib/rating.js';
 import { wrapHandler } from '../lib/errors.js';
-// ⭐ 排行榜內存緩存（30 秒）
+//  排行榜內存緩存（30 秒）
 let _leaderboardCache = { data: null, expireAt: 0 };
 let _mapBoardCache = { data: null, expireAt: 0 };
 const _tokenBoardCache = new Map();   // 财富榜缓存：key -> { data, expireAt }
 const LEADERBOARD_TTL = 10_000;
-// ⭐ Charts 內存緩存（24 小時）
+//  Charts 內存緩存（24 小時）
 let _chartCache = { data: null, expireAt: 0 };
 const CHART_CACHE_TTL = 24 * 60 * 60_000;
 
@@ -226,7 +226,7 @@ async function handler(req, res) {
         await db.collection('users').updateOne({ username }, { $set: updateFields });
       }
 
-      // ⭐ 依「改了什麼」決定通知級別
+      //  依「改了什麼」決定通知級別
       const changedKeys = Object.keys(updateFields);
       let level = 'warn';
       const dangerFlags = [];
@@ -285,7 +285,7 @@ async function handler(req, res) {
         return res.status(403).json({ success: false, message: 'Admin can only delete students' });
       }
 
-      // ⭐ 1. 收集要備份的全部資料
+      //  1. 收集要備份的全部資料
       const [userstatsDoc, submissions] = await Promise.all([
         db.collection('userstats').findOne({ username }),
         db.collection('submissions').find({ username }).toArray(),
@@ -309,7 +309,7 @@ async function handler(req, res) {
         submissions,
       };
 
-      // ⭐ 2. 上傳到 GitHub backup repo
+      //  2. 上傳到 GitHub backup repo
       const ts = (() => {
         const d = new Date();
         const p = n => String(n).padStart(2, '0');
@@ -332,7 +332,7 @@ async function handler(req, res) {
         console.error('[user_delete] backup failed:', e);
       }
 
-      // ⭐ 3. 備份失敗 → 除非 force，否則拒絕刪除
+      //  3. 備份失敗 → 除非 force，否則拒絕刪除
       if (backupError && !force) {
         await auditLog(db, 'user_delete_backup_failed', {
           username,
@@ -346,12 +346,12 @@ async function handler(req, res) {
         });
       }
 
-      // ⭐ 4. 執行刪除
+      //  4. 執行刪除
       await db.collection('users').deleteOne({ username });
       await db.collection('submissions').deleteMany({ username });
       await db.collection('userstats').deleteOne({ username });
 
-      // ⭐ 5. 統一走 auditLog（會自動寫 DB + 發 webhook）
+      //  5. 統一走 auditLog（會自動寫 DB + 發 webhook）
       await auditLog(db, 'user_delete', {
         username,
         displayName: user.displayName,
@@ -901,7 +901,7 @@ if (isPeriodMode) {
       const leaderboardData = await db.collection('leaderboardView').find({}).toArray();
       const usernames = leaderboardData.map(e => e.username);
 
-      // ⭐ 多取 lastSeenAt
+      //  多取 lastSeenAt
       const users = await db.collection('users')
         .find(
           { username: { $in: usernames } },
@@ -911,7 +911,7 @@ if (isPeriodMode) {
 
       const userMap = Object.fromEntries(users.map(u => [u.username, u]));
 
-      // ⭐ 在线判定阈值
+      //  在线判定阈值
       const HEARTBEAT_MS = Number(process.env.ONLINE_HEARTBEAT_MS) || 5 * 60 * 1000;
       const TIMEOUT_MS   = Number(process.env.ONLINE_TIMEOUT_MS)   || HEARTBEAT_MS * 2;
       const serverNow    = Date.now();
@@ -936,10 +936,10 @@ if (isPeriodMode) {
             realName: u.realName || '',
             online,
             lastSeenAt: u.lastSeenAt || null,
-            explicitlyOffline: !!u.explicitlyOffline,   // ⭐ 新增
+            explicitlyOffline: !!u.explicitlyOffline,   //  新增
           };
         });
-              // ⭐ 計算 Rating（三步算法 + σ 調節）
+              //  計算 Rating（三步算法 + σ 調節）
       const statsDocs = await db.collection('userstats')
         .find({ username: { $in: leaderboard.map(u => u.username) } })
         .toArray();
@@ -956,7 +956,7 @@ if (isPeriodMode) {
 
       const statsMap = Object.fromEntries(statsDocs.map(s => [s.username, s]));
 
-      // ⭐ Rating：优先用 userstats 上的物化值。
+      //  Rating：优先用 userstats 上的物化值。
       //    以前是 U 个用户各跑一遍 sort + 加权（O(U·n log n)）；
       //    现在 solvedCount 没变就直接读缓存，只有真正变化的少数用户才重算。
       const RATING_MAX_AGE_MS = 7 * 24 * 3600_000;
@@ -1049,7 +1049,7 @@ if (isPeriodMode) {
           { username },
           { projection: { pfp: 1, displayName: 1, realName: 1, heartbeatCount: 1, lastSeenAt: 1, _id: 0 } }
         ),
-        db.collection('userdata').findOne({ username }, { projection: { theme: 1, _id: 0 } }) // ⭐ 新增
+        db.collection('userdata').findOne({ username }, { projection: { theme: 1, _id: 0 } }) //  新增
       ]);
 
       const states = userStats?.states || {};
@@ -1072,7 +1072,7 @@ if (isPeriodMode) {
         }
       }
 
-      // ⭐ Rating 走物化缓存，不再这里重算 O(n log n)
+      //  Rating 走物化缓存，不再这里重算 O(n log n)
       const { getUserRating } = await import('../lib/userRating.js');
       const ratingResult = await getUserRating(db, username);
 
@@ -1098,7 +1098,7 @@ if (isPeriodMode) {
         online,
         totalOnlineMs,
         lastSeenAt: user?.lastSeenAt || null,
-        // ⭐ Rating
+        //  Rating
         rating: ratingResult.rating,
         tierColor: ratingResult.tier.color,
         tierGlow: ratingResult.tier.glow,
@@ -1141,7 +1141,7 @@ if (isPeriodMode) {
       if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
       const { newname } = req.body || {};
 
-      // ⭐ 用 name-filter 檢查
+      //  用 name-filter 檢查
       const { checkDisplayName } = await import('../lib/name-filter.js');
       const check = checkDisplayName(newname);
       if (!check.ok) {
@@ -1150,7 +1150,7 @@ if (isPeriodMode) {
 
       const trimmed = newname.trim();
 
-      // ⭐ 檢查是否已被別人使用
+      //  檢查是否已被別人使用
       const existing = await db.collection('users').findOne({
         displayName: trimmed,
         username: { $ne: decoded.username },
@@ -1159,7 +1159,7 @@ if (isPeriodMode) {
         return res.status(400).json({ success: false, message: 'This name is used' });
       }
 
-      // ⭐ 檢查改名頻率（防刷）
+      //  檢查改名頻率（防刷）
       const user = await db.collection('users').findOne(
         { username: decoded.username },
         { projection: { lastRenameAt: 1, renameCount: 1 } }
@@ -1229,7 +1229,7 @@ if (isPeriodMode) {
 
       const hashed = await bcrypt.hash(newPassword, 10);
 
-      // ⭐ 改密码 = 撤销全部会话。tokenVersion + 1 之后，包括当前这个 token
+      //  改密码 = 撤销全部会话。tokenVersion + 1 之后，包括当前这个 token
       //   在内的所有旧 token 都会在 verifyToken 里被判无效，前端会被踢回登录页。
       const bumped = await db.collection('users').findOneAndUpdate(
         { username: decoded.username },

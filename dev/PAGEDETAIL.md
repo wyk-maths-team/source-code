@@ -358,7 +358,7 @@ All three share `api/contests.js`, distinguished by `action`. Contest data lives
 | `guide.html` | 5 | user guide, 272 lines of CSS, content hardcoded |
 | `404.html` | 23 | fallback; the last rewrite in `vercel.json` targets it |
 | `calendar.html` | 487 | study calendar over `api/calendar.js` |
-| `charts.html` | 435 | progress charts, Chart.js |
+| `charts.html` | 435 | progress charts, amCharts 5 |
 | `editpassword.html` | 85 | password change at `/users/edit` |
 | `forgot-password.html` | 24 | see 2.10 |
 | `reset-password.html` | 81 | see 2.10 |

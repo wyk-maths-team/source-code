@@ -1,4 +1,5 @@
 // api/admin-balance.js
+// this document: show the remaining money in ds account of the apikey for judging.
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
 

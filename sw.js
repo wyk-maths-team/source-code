@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'wyk-maths-v5';   // ⭐ bump 版本
+const CACHE_NAME = 'wyk-maths-v5';   //  bump 版本
 const PRECACHE_URLS = [
   '/favicon.svg',
   '/manifest.json',
@@ -31,7 +31,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// ⭐ 對 favicon / icons / manifest 走 cache-first（永不過期）
+//  對 favicon / icons / manifest 走 cache-first（永不過期）
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;

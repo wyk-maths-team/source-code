@@ -462,7 +462,7 @@
   const TAB_LABELS = { home: 'Home', problems: 'Problems', submissions: 'Submissions', leaderboard: 'Leaderboard', contests: 'Contests', me: 'Me' };
   const historyStack = [];
 
-  // ⭐ Navigation lock: block page/tab switching while a view is loading.
+  //  Navigation lock: block page/tab switching while a view is loading.
   let isLoading = false;
 
   function parseHash() {
@@ -559,7 +559,7 @@
     view.innerHTML = '<div class="loading-wrap"><span class="spinner"></span><span>Loading…</span></div>';
     view.scrollTop = 0;
 
-    // ⭐ begin navigation lock — cleared in finally below
+    //  begin navigation lock — cleared in finally below
     isLoading = true;
     try {
       switch (route.name) {
