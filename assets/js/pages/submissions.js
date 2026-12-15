@@ -149,8 +149,8 @@
     // 手填时间的入口还在，两者不冲突。
     return `<form class="adv-filter-form" id="formTime" autocomplete="off">
       <div class="adv-filter-buttons" style="margin-bottom:6px;">
-        <button type="button" class="btn-apply" data-range="today" style="background:#4a90d9;color:#fff;">Today</button>
-        <button type="button" class="btn-apply" data-range="month" style="background:#4a90d9;color:#fff;">This month</button>
+        <button type="button" class="btn-apply" data-range="today">Today</button>
+        <button type="button" class="btn-apply" data-range="month">This month</button>
       </div>
       <input type="datetime-local" id="filterStart" title="From (inclusive)">
       <input type="datetime-local" id="filterEnd" title="To (inclusive)">
@@ -173,29 +173,32 @@
   }
 
   function renderLayout(headerHtml = '') {
-    mainContainer.innerHTML = `
-      <div class="submissions-wrapper">
-        <div class="header-actions">
-          <h2>Submissions</h2>
-          <div style="display:flex;gap:0.5rem;align-items:center;"><button id="refreshSubmissionsBtn" title="Refresh"><i class="fas fa-sync-alt"></i></button><button class="btn" id="resetFiltersBtn">Reset Filters</button></div>
-        </div>
-        ${headerHtml}
-        <div class="pagination-nav" id="paginationTop"></div>
-        <div class="table-responsive">
-          <table class="submissions-table">
-            <thead><tr>
-              <th class="col-datetime">Date / Time ${renderTimeFilterCell()}</th>
-              <th class="col-user left-align">User ${renderUserFilterCell()}</th>
-              <th class="col-problem left-align">Problem ${renderProblemFilterCell()}</th>
-              <th class="col-answer">Answer</th>
-              <th class="col-status">Result ${renderResultFilterCell()}</th>
-            </tr></thead>
-            <tbody id="submissionsBody"></tbody>
-          </table>
-        </div>
-        <div class="pagination-nav" id="paginationBottom"></div>
-      </div>
-    `;
+    const filterPanel =
+      '<div class="filter-panel" id="submissionFilterPanel" role="search" aria-label="Filter submissions">' +
+        '<div class="filter-field filter-field--time"><span class="filter-label"><i class="far fa-clock"></i> Date &amp; time</span>' + renderTimeFilterCell() + '</div>' +
+        '<div class="filter-field"><span class="filter-label"><i class="far fa-user"></i> User</span>' + renderUserFilterCell() + '</div>' +
+        '<div class="filter-field"><span class="filter-label"><i class="fas fa-hashtag"></i> Problem</span>' + renderProblemFilterCell() + '</div>' +
+        '<div class="filter-field"><span class="filter-label"><i class="fas fa-filter"></i> Result</span>' + renderResultFilterCell() + '</div>' +
+      '</div>';
+    mainContainer.innerHTML = '<div class="submissions-wrapper">' +
+      '<div class="header-actions">' +
+        '<div class="header-title"><h2>Submissions</h2><span class="header-sub">Browse and filter every attempt</span></div>' +
+        '<div class="header-tools"><button id="refreshSubmissionsBtn" title="Refresh" aria-label="Refresh submissions"><i class="fas fa-sync-alt"></i></button><button class="btn" id="resetFiltersBtn">Reset Filters</button></div>' +
+      '</div>' +
+      headerHtml +
+      filterPanel +
+      '<div class="pagination-nav" id="paginationTop"></div>' +
+      '<div class="table-responsive">' +
+        '<table class="submissions-table"><thead><tr>' +
+          '<th class="col-datetime">Date / Time</th>' +
+          '<th class="col-user left-align">User</th>' +
+          '<th class="col-problem left-align">Problem</th>' +
+          '<th class="col-answer">Answer</th>' +
+          '<th class="col-status">Result</th>' +
+        '</tr></thead><tbody id="submissionsBody"></tbody></table>' +
+      '</div>' +
+      '<div class="pagination-nav" id="paginationBottom"></div>' +
+    '</div>';
     bindFilterEvents();
   }
 

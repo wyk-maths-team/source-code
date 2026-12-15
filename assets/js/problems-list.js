@@ -192,6 +192,7 @@
     let sortBy = 'id';
     let sortOrder = 'asc';
     let idFilterPattern = '';
+    let idFilterInvalid = false;
     let visibilityFilter = 'all';
     window.favorites = new Set();
 
@@ -382,26 +383,52 @@
     }
 
     // ========== 客户端过滤与排序 ==========
+    // ID 搜尋：/regex/flags、原始 regex、MySQL 風格 % 通配符；無特殊字元則忽略大小寫子串搜尋。
+    function compileIdFilter(pattern) {
+      const raw = String(pattern || '').trim();
+      if (!raw) return { test: () => true, invalid: false };
+      const literal = raw.match(/^\/([\s\S]+)\/([a-z]*)$/i);
+      if (literal) {
+        try {
+          const flags = literal[2].replace(/[gy]/g, '');
+          const rx = new RegExp(literal[1], flags);
+          return { test: id => rx.test(String(id)), invalid: false };
+        } catch (e) { return { test: () => false, invalid: true }; }
+      }
+      // MySQL LIKE 風格：% 可匹配任意長度字元（包括空字串），其餘字元按字面值處理。
+      if (raw.includes('%')) {
+        const META = '^$.*+?()[]{}|\\';
+        const escapeLiteral = part => Array.from(part).map(ch => META.includes(ch) ? '\\' + ch : ch).join('');
+        try {
+          const rx = new RegExp('^' + raw.split('%').map(escapeLiteral).join('.*') + '$', 'i');
+          return { test: id => rx.test(String(id)), invalid: false };
+        } catch (e) { return { test: () => false, invalid: true }; }
+      }
+      // Raw regex：含 regex 元字元（. * + ? ^ $ ( ) [ ] { } | \）時使用。
+      if (/[.*+?^${}()|[\]\\]/.test(raw)) {
+        try {
+          const rx = new RegExp(raw);
+          return { test: id => rx.test(String(id)), invalid: false };
+        } catch (e) { return { test: () => false, invalid: true }; }
+      }
+      // 沒有特殊字元：全量忽略大小寫子串搜尋，例如 001 命中 A001 / HA0001 / 00012。
+      const needle = raw.toLowerCase();
+      return { test: id => String(id).toLowerCase().includes(needle), invalid: false };
+    }
+
+    function sortIndicator(field) {
+      const active = sortBy === field;
+      const icon = active ? (sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort';
+      return ' <i class="fas ' + icon + ' sort-ind' + (active ? ' active' : '') + '" aria-hidden="true"></i>';
+    }
+
     function applyFiltersAndSort() {
       let problems = allProblems.slice();
 
-      if (idFilterPattern) {
-        const pattern = idFilterPattern;
-        problems = problems.filter(prob => {
-          const id = String(prob.id);
-          if (pattern.startsWith('%') && pattern.endsWith('%')) {
-            const middle = pattern.slice(1, -1);
-            return id.includes(middle);
-          } else if (pattern.startsWith('%')) {
-            const suffix = pattern.slice(1);
-            return id.endsWith(suffix);
-          } else if (pattern.endsWith('%')) {
-            const prefix = pattern.slice(0, -1);
-            return id.startsWith(prefix);
-          } else {
-            return id === pattern;
-          }
-        });
+      const idMatcher = idFilterPattern ? compileIdFilter(idFilterPattern) : null;
+      idFilterInvalid = !!(idMatcher && idMatcher.invalid);
+      if (idMatcher) {
+        problems = problems.filter(prob => idMatcher.test(String(prob.id)));
       }
 
       //  AND 逻辑：题目必须同时包含所有选中的标签
@@ -427,6 +454,11 @@
         } else if (sortBy === 'solves') {
           valA = a.solves || 0;
           valB = b.solves || 0;
+        } else if (sortBy === 'name') {
+          const nameA = String(a.name || a.id || '');
+          const nameB = String(b.name || b.id || '');
+          const cmp = nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
+          return sortOrder === 'asc' ? cmp : -cmp;
         } else {
           const regex = /^([A-Za-z]*)(\d+)$/;
           const matchA = a.id.match(regex);
@@ -562,10 +594,36 @@
     function renderPagination() {
       let html = '<div class="pagination-placeholder">';
       if (totalPages > 1) {
-        html += '<div class="pagination">';
-        for (let i = 1; i <= totalPages; i++) {
-          html += `<a class="${i === currentPage ? 'active' : ''}" href="?page=${i}">${i}</a>`;
+        const total = filteredProblems.length;
+        const start = (currentPage - 1) * pageLimit + 1;
+        const end = Math.min(currentPage * pageLimit, total);
+        // Show first/last plus a small window around the current page, instead of 50 buttons.
+        const items = [];
+        if (totalPages <= 7) {
+          for (let i = 1; i <= totalPages; i++) items.push(i);
+        } else {
+          items.push(1);
+          const left = Math.max(2, currentPage - 1);
+          const right = Math.min(totalPages - 1, currentPage + 1);
+          if (left > 2) items.push('…');
+          for (let i = left; i <= right; i++) items.push(i);
+          if (right < totalPages - 1) items.push('…');
+          items.push(totalPages);
         }
+        html += '<div class="pagination-bar">';
+        html += '<span class="pagination-info">Showing <b>' + start + '–' + end + '</b> of <b>' + total + '</b></span>';
+        html += '<nav class="pagination" aria-label="Problem pages">';
+        if (currentPage > 1) html += '<a class="page-nav" href="?page=' + (currentPage - 1) + '" aria-label="Previous page">‹ Prev</a>';
+        else html += '<span class="page-nav disabled" aria-disabled="true">‹ Prev</span>';
+        items.forEach(function(it) {
+          if (it === '…') html += '<span class="page-ellipsis" aria-hidden="true">…</span>';
+          else if (it === currentPage) html += '<span class="active" aria-current="page">' + it + '</span>';
+          else html += '<a href="?page=' + it + '">' + it + '</a>';
+        });
+        if (currentPage < totalPages) html += '<a class="page-nav" href="?page=' + (currentPage + 1) + '" aria-label="Next page">Next ›</a>';
+        else html += '<span class="page-nav disabled" aria-disabled="true">Next ›</span>';
+        html += '</nav>';
+        html += '<span class="pagination-info">Page <b>' + currentPage + '</b> / ' + totalPages + '</span>';
         html += '</div>';
       } else {
         html += '<div style="height:40px;"></div>';
@@ -795,10 +853,10 @@
           ${renderActiveFilters()}
           ${filterHtml}
           <div class="visibility-filter-container">${visibilityHtml}</div>
-          <div class="id-filter-bar" style="margin-top:0.5rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-            <span style="font-weight:600;">Filter ID:</span>
-            <input type="text" id="idFilterInput" style="padding:0.2rem 0.5rem; border:1px solid var(--border-color); border-radius:4px; flex:1; min-width:150px;">
-            <button class="btn btn-secondary" id="idFilterClearBtn" style="padding:0.2rem 0.8rem;">Clear</button>
+          <div class="id-filter-bar">
+            <span class="id-filter-label"><i class="fas fa-magnifying-glass"></i> Filter ID</span>
+            <input type="text" id="idFilterInput" class="id-filter-input" placeholder="e.g. 001, %001%, /^MO/" title="Plain text: contains match · %: any characters · /pattern/flags: regular expression" aria-label="Filter problem ID">
+            <button class="btn btn-secondary" id="idFilterClearBtn">Clear</button>
           </div>
           <div id="paginationTopContainer">${pagHtml}</div>
           <div class="table-responsive">
@@ -806,11 +864,11 @@
               <thead>
                 <tr>
                   <th class="col-fav"></th>
-                  <th class="col-id sortable" data-sort="id">ID</th>
-                  <th class="col-name sortable" data-sort="id">Name</th>
+                  <th class="col-id sortable" data-sort="id" aria-label="Sort by ID">ID${sortIndicator('id')}</th>
+                  <th class="col-name sortable" data-sort="name" aria-label="Sort by name">Name${sortIndicator('name')}</th>
                   <th class="col-tags">Tags</th>
-                  <th class="col-level sortable" data-sort="difficulty">Level</th>
-                  <th class="col-solves sortable" data-sort="solves">Solves</th>
+                  <th class="col-level sortable" data-sort="difficulty" aria-label="Sort by difficulty">Level${sortIndicator('difficulty')}</th>
+                  <th class="col-solves sortable" data-sort="solves" aria-label="Sort by solves">Solves${sortIndicator('solves')}</th>
                 </tr>
               </thead>
               <tbody id="problemsBody">${rowsHtml}</tbody>
@@ -822,7 +880,11 @@
 
       mainContainer.innerHTML = fullHtml;
       const idInput = document.getElementById('idFilterInput');
-      if (idInput) idInput.value = idFilterPattern;
+      if (idInput) {
+        idInput.value = idFilterPattern;
+        idInput.classList.toggle('is-invalid', idFilterInvalid);
+        idInput.setAttribute('aria-invalid', idFilterInvalid ? 'true' : 'false');
+      }
       bindEvents();
       updateRefreshButtonState();
     }
@@ -858,11 +920,11 @@
               <thead>
                 <tr>
                   <th class="col-fav"></th>
-                  <th class="col-id sortable" data-sort="id">ID</th>
-                  <th class="col-name sortable" data-sort="id">Name</th>
+                  <th class="col-id sortable" data-sort="id" aria-label="Sort by ID">ID${sortIndicator('id')}</th>
+                  <th class="col-name sortable" data-sort="name" aria-label="Sort by name">Name${sortIndicator('name')}</th>
                   <th class="col-tags">Tags</th>
-                  <th class="col-level sortable" data-sort="difficulty">Level</th>
-                  <th class="col-solves sortable" data-sort="solves">Solves</th>
+                  <th class="col-level sortable" data-sort="difficulty" aria-label="Sort by difficulty">Level${sortIndicator('difficulty')}</th>
+                  <th class="col-solves sortable" data-sort="solves" aria-label="Sort by solves">Solves${sortIndicator('solves')}</th>
                 </tr>
               </thead>
               <tbody id="problemsBody">${skeletonRows}</tbody>

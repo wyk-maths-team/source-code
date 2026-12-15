@@ -62,13 +62,13 @@ function renderDetail(sub, problemName, attempts) {
 
   let answerHtml;
   if (sub.type === 'image' && sub.image) answerHtml = `<img src="${escapeHtml(imgUrl(sub.image, 'view'))}" class="answer-image" alt="Submission image">`;
-  else if (sub.answerHidden) answerHtml = `<div class="answer-text">${hiddenScrambleHtml('Answer hidden')}</div>`;
+  else if (sub.answerHidden) answerHtml = `<div class="answer-text answer-hidden">${hiddenScrambleHtml('Answer hidden')}</div>`;
   else {
     // 学生常交整份 .tex 源文件，先剥掉 documentclass / begin{document} 这些壳，
     // 再交给 KaTeX；普通答案原样通过。
     const rawAnswer = escapeHtml(String(sub.answer || 'No answer recorded'));
     const shown = (window.LatexDoc && window.LatexDoc.convert) ? window.LatexDoc.convert(rawAnswer) : rawAnswer;
-    answerHtml = `<div class="answer-text"><strong>Answer:</strong> ${shown}</div>`;
+    answerHtml = `<div class="answer-text answer-value"><strong>Answer:</strong> ${shown}</div>`;
   }
 
   let commentHtml;
@@ -83,22 +83,16 @@ function renderDetail(sub, problemName, attempts) {
 
   return `<div class="detail-container" id="detailRoot">
     <div class="submission-header">
-      <h2>Submission #${escapeHtml(sub.subid)}</h2>
-      <div class="badge-group">
+      <div class="submission-title">
+        <h2>Submission <span class="sub-hash">#${escapeHtml(sub.subid)}</span></h2>
         <span class="badge ${status.cls}">${escapeHtml(status.text)}</span>
-        ${IS_ADMIN ? `<button onclick="flagSubmission('red', '${escapeHtml(sub.username)}', '${escapeHtml(sub.problemId)}')" title="Mark this submission as a red-card violation. Score and comment are kept."
-          style="margin-left:10px; background:#d93025; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Red Flag</button>` : ''}
-        ${IS_ADMIN ? `<button onclick="flagSubmission('yellow', '${escapeHtml(sub.username)}', '${escapeHtml(sub.problemId)}')" title="Mark this submission as a yellow-card violation. Score and comment are kept."
-          style="margin-left:5px; background:#e3a008; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Yellow Flag</button>` : ''}
-        ${CAN_REPORT ? `<button onclick="reportSubmission('${escapeHtml(sub.subid)}')" title="Report this submission"
-          style="margin-left:5px; background:#7d5bb0; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">
-          <i class="fas fa-flag"></i> Report</button>` : ''}
-        ${IS_ADMIN ? `<button onclick="rejudgeSubmission('${escapeHtml(sub.subid)}', this)" title="Run this submission through its grader again"
-          style="margin-left:5px; background:#2f855a; color:#fff; border:none; padding:4px 10px; border-radius:4px; cursor:pointer;">
-          <i class="fas fa-rotate"></i> Rejudge</button>` : ''}
-        ${IS_ADMIN ? `<button onclick="deleteSubmission('${escapeHtml(sub.subid)}')" title="Delete this submission"
-          style="margin-left:5px; background:#444; color:#fff; border:none; padding:4px 9px; border-radius:4px; cursor:pointer;">
-          <i class="fas fa-trash"></i></button>` : ''}
+      </div>
+      <div class="sub-actions">
+        ${IS_ADMIN ? `<button class="sub-action sub-action--danger" onclick="flagSubmission('red', '${escapeHtml(sub.username)}', '${escapeHtml(sub.problemId)}')" title="Mark this submission as a red-card violation. Score and comment are kept."><i class="fas fa-flag"></i> Red Flag</button>` : ''}
+        ${IS_ADMIN ? `<button class="sub-action sub-action--amber" onclick="flagSubmission('yellow', '${escapeHtml(sub.username)}', '${escapeHtml(sub.problemId)}')" title="Mark this submission as a yellow-card violation. Score and comment are kept."><i class="fas fa-flag"></i> Yellow Flag</button>` : ''}
+        ${CAN_REPORT ? `<button class="sub-action sub-action--violet" onclick="reportSubmission('${escapeHtml(sub.subid)}')" title="Report this submission"><i class="fas fa-flag"></i> Report</button>` : ''}
+        ${IS_ADMIN ? `<button class="sub-action sub-action--success" onclick="rejudgeSubmission('${escapeHtml(sub.subid)}', this)" title="Run this submission through its grader again"><i class="fas fa-rotate"></i> Rejudge</button>` : ''}
+        ${IS_ADMIN ? `<button class="sub-action sub-action--icon" aria-label="Delete submission" onclick="deleteSubmission('${escapeHtml(sub.subid)}')" title="Delete this submission"><i class="fas fa-trash"></i></button>` : ''}
       </div>
     </div>
     <div class="meta-row">

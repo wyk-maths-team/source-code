@@ -5,12 +5,40 @@ import { applyRateLimit } from '../lib/rateLimit.js';
 import { sanitizeHTML } from '../lib/sanitize.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
+import { curatedUpdates } from '../lib/public-updates.js';
 
 let _updatesCache = { data: null, expireAt: 0 };
 const SERVER_CACHE_TTL = 30 * 60_000;
 
 function isAdminUser(user) {
   return !!user && (user.role === 'admin' || user.role === 'root');
+}
+
+// Curated release notes ship in the repo (lib/public-updates.js). The public feed merges them
+// with the admin-managed announcements in MongoDB; admin actions keep operating on the DB rows.
+// Only public-safe fields are serialized — never expose storage ids or moderation flags.
+function toPublicUpdate(u) {
+  return {
+    badge: u.badge || 'info',
+    badgeText: u.badgeText || '',
+    time: u.time || '',
+    title: u.title || '',
+    content: u.content || '',
+    date: u.date || null,
+  };
+}
+
+function buildPublicUpdates(dbUpdates) {
+  const dbRows = Array.isArray(dbUpdates) ? dbUpdates : [];
+  const seen = new Set(dbRows.map(u => u && u.badgeText).filter(Boolean));
+  const curated = curatedUpdates.filter(u => !seen.has(u.badgeText));
+  const rows = dbRows.map(toPublicUpdate).concat(curated.map(toPublicUpdate));
+  rows.sort((a, b) => {
+    const ta = new Date(a.date || a.time || 0).getTime() || 0;
+    const tb = new Date(b.date || b.time || 0).getTime() || 0;
+    return tb - ta;
+  });
+  return rows;
 }
 
 async function handler(req, res) {
@@ -34,7 +62,8 @@ async function handler(req, res) {
 
     try {
       const db = await connectToDatabase();
-      const updates = await db.collection('updates').find({}).sort({ date: -1 }).toArray();
+      const dbUpdates = await db.collection('updates').find({}).sort({ date: -1 }).toArray();
+      const updates = buildPublicUpdates(dbUpdates);
       _updatesCache.data = updates;
       _updatesCache.expireAt = Date.now() + SERVER_CACHE_TTL;
       return res.status(200).json({ success: true, updates });
