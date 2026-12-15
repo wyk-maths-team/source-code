@@ -424,3 +424,109 @@ img.stmt-shot {
   color: var(--text-secondary);
 }
 
+
+
+/* ═══════════════════════════════════════════════════════════
+   UI refresh: problem detail — calmer header, lighter workbench, readable statement
+   ═══════════════════════════════════════════════════════════ */
+#mainContent #problemDetailShell.problem-detail {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 1.5rem 1.65rem 1.35rem;
+  box-shadow: 0 14px 34px -28px rgba(15,23,42,.26), 0 1px 3px rgba(15,23,42,.04);
+}
+#problemDetailShell .detail-header {
+  align-items: center;
+  gap: .65rem;
+  padding-bottom: .95rem;
+  margin-bottom: 1.05rem;
+  border-bottom: 1px solid var(--border-color);
+}
+#problemDetailShell .back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: .4rem .82rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: .79rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+#problemDetailShell .back-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card-bg));
+}
+#problemDetailShell #detailDifficulty.diff-plain {
+  color: var(--text-secondary);
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+#problemDetailShell .problem-name-detail {
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+#problemDetailShell #detailTags { color: var(--text-secondary); opacity: .86; }
+
+#problemDetailShell #answerWorkbench.answer-workbench {
+  border-radius: 14px;
+  border-color: var(--border-color);
+  box-shadow: none;
+  margin: .2rem 0 1.35rem;
+  background: var(--card-bg);
+}
+#answerWorkbench .wb-tabs { background: color-mix(in srgb, var(--accent) 5%, var(--card-bg)); align-items: stretch; }
+#answerWorkbench .wb-tab {
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px 11px;
+  font-family: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  transition: color .15s, background .15s;
+}
+#answerWorkbench .wb-tab br { display: none; }
+#answerWorkbench .wb-tab i { font-size: 1.06rem; line-height: 1.1; }
+#answerWorkbench .wb-tab:hover:not(:disabled) { color: var(--text-primary); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+#answerWorkbench .wb-tab.active { background: var(--card-bg); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+#answerWorkbench .wb-panes { padding: 0 16px; }
+#answerWorkbench .wb-panes:has(.wb-pane.active) { padding: 14px 16px; }
+#answerWorkbench .wb-panes:not(:has(.wb-pane.active)) { display: none; }
+#answerWorkbench .wb-footer {
+  padding: 11px 16px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--card-bg));
+  border-top-color: var(--border-color);
+}
+#problemDetailShell #splitContainer.split-container { margin-top: 0; padding-top: .25rem; border-top: none; }
+#problemDetailShell #statementContent {
+  font-size: 1.03rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+}
+#problemDetailShell #statementContent img { max-width: 100%; height: auto; border-radius: 8px; }
+#problemDetailShell #expandDiscussionsBtn {
+  padding: .55rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: .82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+#problemDetailShell #expandDiscussionsBtn:hover { background: color-mix(in srgb, var(--accent) 8%, var(--card-bg)); color: var(--accent); border-color: var(--accent); }

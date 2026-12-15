@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='c70d0a0e';</script>
+<script>window.__BUILD_V='54e15903';</script>
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=c70d0a0e" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=54e15903" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8">
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -14,7 +14,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=c70d0a0e" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=54e15903" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js"></script>
 
@@ -766,11 +766,253 @@
       .ac-answer { grid-area: ans; justify-self: end; }
     }
 
+  /* ═══════════ UI refresh: home dashboard ═══════════ */
+  .home-wrap { max-width: 920px; gap: 1.25rem; padding: .35rem 0 .5rem; }
+
+  .home-hero {
+    border-radius: 20px;
+    padding: 2.1rem 2.2rem 2rem;
+    background:
+      radial-gradient(520px 220px at 94% -18%, rgba(255,255,255,.24), transparent 70%),
+      radial-gradient(420px 220px at 4% 125%, rgba(255,255,255,.10), transparent 70%),
+      linear-gradient(135deg, color-mix(in srgb, var(--hero-bg) 82%, #000 18%) 0%, var(--hero-bg) 48%, color-mix(in srgb, var(--hero-bg) 80%, #fff 20%) 100%);
+    box-shadow: 0 18px 40px -20px var(--hero-shadow), 0 2px 6px rgba(15,23,42,.06);
+    border: 1px solid rgba(255,255,255,.10);
+  }
+  .home-hero::before {
+    content: "";
+    position: absolute;
+    right: -74px; top: -128px;
+    width: 310px; height: 310px;
+    border-radius: 50%;
+    border: 46px solid rgba(255,255,255,.065);
+    pointer-events: none;
+  }
+  .home-hero::after {
+    content: "";
+    position: absolute;
+    right: 138px; bottom: -118px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.15), transparent 68%);
+    pointer-events: none;
+  }
+  .hero-greet { font-size: 1.8rem; letter-spacing: -.02em; margin-bottom: .35rem; }
+  .hero-sub { font-size: .96rem; opacity: .88; margin-bottom: 1.3rem; max-width: 600px; line-height: 1.6; }
+  .hero-btn {
+    padding: 10px 22px;
+    gap: 9px;
+    border-radius: 999px;
+    font-size: .86rem;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,.38);
+    box-shadow: 0 6px 18px rgba(0,0,0,.16);
+  }
+  .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.22); }
+
+  .progress-card {
+    border-radius: 18px;
+    padding: 1.45rem 1.6rem 1.5rem;
+    box-shadow: 0 14px 34px -26px rgba(15,23,42,.28), 0 1px 3px rgba(15,23,42,.05);
+  }
+  .progress-header { margin-bottom: 1.2rem; }
+  .progress-header h2 { font-size: 1.08rem; letter-spacing: -.01em; }
+  .progress-header a {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    font-size: .78rem;
+    transition: background .15s;
+  }
+  .progress-header a:hover { text-decoration: none; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .progress-stats { gap: 0; margin-bottom: 1.15rem; }
+  .stat { flex: 1; padding-right: 1.25rem; }
+  .stat + .stat { padding-left: 1.5rem; border-left: 1px solid var(--border-color); }
+  .stat-num { font-size: 1.7rem; letter-spacing: -.03em; }
+  .stat:last-child .stat-num { color: var(--accent); }
+  .stat-label { font-size: .69rem; letter-spacing: .08em; }
+  .progress-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--border-color) 70%, transparent); }
+  .progress-fill {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #8b5cf6));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  /* Recent solves */
+  .recent-ac-panel {
+    margin-top: 0;
+    border-radius: 18px;
+    padding: 1.35rem 1.4rem 1.1rem;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04);
+  }
+  .recent-ac-header { margin-bottom: .75rem; padding-bottom: .8rem; border-bottom: 1px solid var(--border-color); align-items: center; }
+  .recent-ac-header h2 { font-size: 1.02rem; letter-spacing: -.01em; gap: 9px; }
+  .recent-ac-list { gap: 5px; }
+  .ac-item {
+    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) 70px;
+    gap: 12px;
+    padding: 9px 12px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+  }
+  .ac-item:hover {
+    background: color-mix(in srgb, var(--accent) 6%, var(--card-bg));
+    border-color: color-mix(in srgb, var(--accent) 22%, var(--border-color));
+    transform: none;
+    box-shadow: none;
+  }
+  .ac-who { gap: 8px; font-weight: 600; min-width: 0; }
+  .ac-who::before { width: 7px; height: 7px; flex: none; box-shadow: 0 0 0 3px rgba(46,204,113,.14); }
+  .ac-who-anon { color: var(--text-secondary); font-style: normal; font-weight: 500; }
+  .ac-problem { min-width: 0; font-weight: 600; }
+  .ac-problem:hover, .ac-time:hover { text-decoration: none; }
+  .ac-problem:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .ac-time { font-size: .73rem; color: var(--text-secondary); opacity: .82; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .token-meter {
+    margin-top: .9rem;
+    padding: .7rem .9rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border-color));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 5%, var(--card-bg));
+  }
+  .token-meter-label { font-size: .78rem; font-weight: 600; color: var(--text-secondary); }
+  .token-meter-value { font-size: 1.02rem; color: var(--accent); text-shadow: none; letter-spacing: -.01em; }
+
+  /* Recent updates */
+  .updates-panel { border-radius: 18px; box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04); }
+  .updates-header { padding: 18px 24px; }
+  .updates-header h2 { letter-spacing: -.01em; }
+  .updates-body { padding: 20px 24px 24px; }
+  .update-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--card-bg) 96%, var(--accent) 4%);
+  }
+  .update-card p { font-size: .86rem; line-height: 1.7; }
+  .update-time { font-size: .72rem; opacity: .85; }
+
+  @media (max-width: 640px) {
+    .home-wrap { max-width: 100%; gap: 1rem; padding: .25rem 0; }
+    .home-hero { padding: 1.5rem 1.35rem; border-radius: 16px; }
+    .hero-greet { font-size: 1.4rem; }
+    .hero-sub { font-size: .88rem; margin-bottom: 1.05rem; }
+    .hero-btn { padding: 9px 18px; font-size: .82rem; }
+    .progress-card { padding: 1.2rem 1.2rem 1.25rem; border-radius: 16px; }
+    .progress-stats { gap: 0; }
+    .stat { padding-right: .75rem; }
+    .stat + .stat { padding-left: .9rem; }
+    .stat-num { font-size: 1.35rem; }
+    .stat-label { font-size: .64rem; }
+    .recent-ac-panel { padding: 1.1rem 1.05rem .95rem; border-radius: 16px; }
+    .recent-ac-header h2 { font-size: .95rem; }
+    .updates-header { padding: 15px 16px; }
+    .updates-body { padding: 15px 16px 18px; }
+    .ac-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who time" "prob prob"; gap: 5px 10px; padding: 10px 8px; }
+    .ac-who { grid-area: who; }
+    .ac-time { grid-area: time; }
+  }
+
+  /* ═══════════ UI refresh: release notes timeline ═══════════ */
+  .updates-panel .updates-header { padding: 18px 24px; }
+  .updates-header-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .updates-count {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .69rem; font-weight: 700; letter-spacing: .02em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    white-space: nowrap;
+  }
+  .updates-panel .updates-date { font-size: .78rem; color: var(--text-secondary); }
+  .updates-panel .updates-body { padding: 20px 24px 24px; gap: 16px; }
+  .updates-panel .day-timeline::before {
+    background: linear-gradient(to bottom,
+      color-mix(in srgb, var(--accent) 55%, transparent),
+      color-mix(in srgb, var(--accent) 6%, transparent));
+  }
+  .updates-panel .day-rail { padding-top: 14px; }
+  .updates-panel .day-date { font-size: .83rem; font-weight: 800; letter-spacing: -.01em; }
+  .updates-panel .day-dow { font-size: .62rem; letter-spacing: .1em; font-weight: 700; }
+  .updates-panel .day-dot { width: 11px; height: 11px; margin-top: 18px; }
+  .updates-panel .day-cards { gap: 9px; }
+  .updates-panel .update-card {
+    position: relative;
+    padding: 15px 17px 14px;
+    border-radius: 13px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--card-bg) 97%, var(--accent) 3%), color-mix(in srgb, var(--card-bg) 99%, var(--accent) 1%));
+    border-color: var(--border-color);
+    overflow: hidden;
+  }
+  .updates-panel .update-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border-color));
+    box-shadow: 0 10px 24px -18px rgba(15,23,42,.32);
+  }
+  .updates-panel .update-card-header { gap: 8px; margin-bottom: 9px; align-items: center; }
+  .updates-panel .update-badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: .63rem; font-weight: 800; letter-spacing: .06em;
+  }
+  .updates-panel .update-version {
+    padding: 2px 8px;
+    border-radius: 7px;
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--border-color));
+    background: color-mix(in srgb, var(--accent) 8%, var(--card-bg));
+    color: var(--text-primary);
+    font-size: .69rem; font-weight: 700;
+  }
+  .updates-panel .update-time { font-size: .71rem; color: var(--text-secondary); opacity: .86; }
+  .update-content {
+    font-size: .87rem;
+    line-height: 1.72;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  .update-content ul { list-style: none; margin: 0; padding-left: 0; }
+  .update-content ul li { position: relative; padding-left: 15px; margin: 0 0 5px; }
+  .update-content ul li:last-child { margin-bottom: 0; }
+  .update-content ul li::before {
+    content: "";
+    position: absolute; left: 1px; top: .74em;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent); opacity: .8;
+  }
+  .update-content ol { margin: 0; padding-left: 1.25rem; }
+  .update-content li::marker { color: var(--accent); font-weight: 700; }
+  .update-content p { margin: 0 0 .55em; }
+  .update-content p:last-child { margin-bottom: 0; }
+  .update-content strong { color: var(--text-primary); font-weight: 700; }
+  .update-content code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--text-primary);
+    font-family: Consolas, ui-monospace, monospace;
+    font-size: .82em;
+  }
+  .updates-panel .load-more-btn {
+    padding: 8px 24px;
+    border-radius: 999px;
+    font-size: .82rem; font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  @media (max-width: 640px) {
+    .updates-panel .updates-header { padding: 15px 16px; }
+    .updates-panel .updates-body { padding: 15px 16px 18px; }
+    .updates-panel .update-card { padding: 13px 14px 12px; }
+    .updates-panel .update-time { margin-left: auto; }
+  }
+
 </style>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=c70d0a0e">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=c70d0a0e">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=c70d0a0e">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=c70d0a0e">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=54e15903">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=54e15903">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=54e15903">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=54e15903">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -840,7 +1082,10 @@
         <section class="updates-panel">
           <div class="updates-header">
             <h2><i class="fas fa-bullhorn"></i> Recent Updates</h2>
-            <span class="updates-date" id="currentDate"></span>
+            <div class="updates-header-meta">
+              <span class="updates-count" id="updatesCount"></span>
+              <span class="updates-date" id="currentDate"></span>
+            </div>
           </div>
           <div class="updates-body" id="updatesBody"></div>
         </section>
@@ -871,10 +1116,10 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=c70d0a0e" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=54e15903" data-part="body"></script>
 <!-- moj-core-body:end -->            
-  <script src="/assets/js/pages/index.js?v=c70d0a0e"></script>
+  <script src="/assets/js/pages/index.js?v=54e15903"></script>
 
-  <script src="/assets/js/tour.js?v=c70d0a0e"></script>
+  <script src="/assets/js/tour.js?v=54e15903"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='c70d0a0e';</script>
+<script>window.__BUILD_V='54e15903';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=c70d0a0e" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=54e15903" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=c70d0a0e" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=54e15903" />
   <style>
     /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
        原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
@@ -517,6 +517,154 @@
       background: rgba(142, 92, 247, .38);
       color: #eadfff;
     }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       UI refresh: leaderboard — own-rank summary, medal ranks,
+       lighter toolbar and calmer table rhythm
+       ═══════════════════════════════════════════════════════════ */
+    .leaderboard-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 1.45rem 1.55rem 1.15rem;
+      box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04);
+    }
+    .leaderboard-container .page-header { margin-bottom: 1.05rem; gap: .8rem 1rem; }
+    .leaderboard-container .page-header h1 { font-size: 1.62rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; color: var(--text-primary); }
+    .leaderboard-container .header-left { gap: 1rem; }
+    .leaderboard-container .period-tabs {
+      gap: 3px; padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border-color);
+      background: color-mix(in srgb, var(--accent) 5%, var(--c-surface-sunken));
+    }
+    .leaderboard-container .period-btn {
+      padding: .38rem .95rem;
+      border-radius: 8px;
+      font-size: .8rem; font-weight: 600; color: var(--text-secondary);
+      transition: background .15s, color .15s, box-shadow .15s;
+    }
+    .leaderboard-container .period-btn:hover { color: var(--text-primary); }
+    .leaderboard-container .period-btn.active {
+      background: var(--card-bg);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0,0,0,.10), 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    .leaderboard-container .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .leaderboard-container .btn-group .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      min-height: 34px; padding: .45rem .88rem;
+      border-radius: 9px;
+      border: 1px solid var(--border-color);
+      background: var(--card-bg); color: var(--text-secondary);
+      font-family: inherit; font-size: .8rem; font-weight: 600; line-height: 1.4;
+      transition: all .15s;
+    }
+    .leaderboard-container .btn-group .btn:hover {
+      border-color: var(--accent); color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--card-bg));
+    }
+    .leaderboard-container .btn-group .btn.btn-info,
+    .leaderboard-container .btn-group .btn.btn-info:disabled {
+      opacity: 1;
+      background: var(--accent); border-color: var(--accent); color: #fff;
+      box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent);
+      cursor: default;
+    }
+    .leaderboard-container .btn-group .btn.btn-info:hover { background: var(--accent); color: #fff; filter: brightness(1.05); }
+    .leaderboard-container #refreshBtn { min-width: 0; }
+    .leaderboard-container #refreshBtn .rf-time { font-size: .72em; opacity: .8; }
+
+    /* your rank card */
+    .lb-me-card {
+      display: flex; align-items: center; gap: 16px;
+      margin: 0 0 14px; padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border-color));
+      background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 10%, var(--card-bg)), var(--card-bg) 62%);
+      box-shadow: 0 6px 18px -12px rgba(15,23,42,.22);
+      flex-wrap: wrap;
+    }
+    .lb-me-card[hidden] { display: none !important; }
+    .lb-me-rank { display: flex; flex-direction: column; gap: 2px; min-width: 64px; }
+    .lb-me-kicker { font-size: .63rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); white-space: nowrap; }
+    .lb-me-pos { font-family: Consolas, ui-monospace, monospace; font-size: 1.4rem; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; color: var(--accent); }
+    .lb-me-divider { width: 1px; align-self: stretch; background: var(--border-color); opacity: .8; }
+    .lb-me-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 260px; }
+    .lb-me-main .user-avatar-wrap { margin-right: 0; }
+    .lb-me-main .avatar-placeholder { font-size: 16px; }
+    .lb-me-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .lb-me-text strong { font-size: .9rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-me-text span { font-size: .76rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .lb-me-link {
+      flex: none; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 9%, var(--card-bg));
+      font-size: .76rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+      transition: background .15s, transform .15s;
+    }
+    .lb-me-link:hover { background: color-mix(in srgb, var(--accent) 15%, var(--card-bg)); transform: translateX(1px); }
+    .lb-me-link i { font-size: .68rem; }
+
+    /* table */
+    .leaderboard-container .table-responsive {
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      overflow: auto;
+      background: var(--card-bg);
+    }
+    .leaderboard-container .submissions-table { width: 100%; border-collapse: collapse; margin-top: 0; font-size: .88rem; }
+    .leaderboard-container .submissions-table th,
+    .leaderboard-container .submissions-table td { padding: .64rem .85rem; vertical-align: middle; }
+    .leaderboard-container .submissions-table th {
+      background: color-mix(in srgb, var(--accent) 5%, var(--c-surface-sunken));
+      color: var(--text-secondary);
+      font-size: .69rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .leaderboard-container .submissions-table td {
+      color: var(--text-primary);
+      border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    }
+    .leaderboard-container .submissions-table tbody tr:last-child td { border-bottom: none; }
+    .leaderboard-container .submissions-table tr.mine {
+      background: color-mix(in srgb, var(--accent) 11%, var(--card-bg)) !important;
+      font-weight: 600;
+    }
+    .leaderboard-container .submissions-table tr.mine td {
+      border-bottom-color: color-mix(in srgb, var(--accent) 24%, var(--border-color));
+    }
+    .leaderboard-container .user-link { font-weight: 600; color: var(--text-primary); }
+    .leaderboard-container .user-link .user-avatar-wrap { margin-right: 2px; }
+
+    .rank-cell { width: 72px; }
+    .rank-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 30px; height: 28px; padding: 0 8px;
+      border-radius: 9px;
+      font-family: Consolas, ui-monospace, monospace; font-size: .82rem; font-weight: 700; line-height: 1;
+      color: var(--text-secondary);
+      background: color-mix(in srgb, var(--text-secondary) 9%, transparent);
+      box-sizing: border-box;
+    }
+    .rank-pill.rank-1 { color: #92400e; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #fcd34d; box-shadow: 0 2px 8px -2px rgba(245,158,11,.35); }
+    .rank-pill.rank-2 { color: #334155; background: linear-gradient(135deg, #f8fafc, #e2e8f0); border: 1px solid #cbd5e1; }
+    .rank-pill.rank-3 { color: #7c2d12; background: linear-gradient(135deg, #ffedd5, #fed7aa); border: 1px solid #fdba74; }
+    :root[data-theme="dark"] .rank-pill.rank-1, :root[data-theme="scifi"] .rank-pill.rank-1 { color: #fde68a; background: linear-gradient(135deg, rgba(245,158,11,.26), rgba(245,158,11,.10)); border-color: rgba(245,158,11,.40); box-shadow: none; }
+    :root[data-theme="dark"] .rank-pill.rank-2, :root[data-theme="scifi"] .rank-pill.rank-2 { color: #e2e8f0; background: linear-gradient(135deg, rgba(148,163,184,.24), rgba(148,163,184,.10)); border-color: rgba(148,163,184,.38); }
+    :root[data-theme="dark"] .rank-pill.rank-3, :root[data-theme="scifi"] .rank-pill.rank-3 { color: #fdba74; background: linear-gradient(135deg, rgba(249,115,22,.26), rgba(249,115,22,.10)); border-color: rgba(249,115,22,.40); }
+
+    @media (max-width: 760px) {
+      .leaderboard-container { padding: 1rem .85rem .85rem; border-radius: 16px; }
+      .leaderboard-container .page-header h1 { font-size: 1.35rem; }
+      .lb-me-card { gap: 10px; padding: 10px 12px; }
+      .lb-me-divider { display: none; }
+      .lb-me-link { margin-left: auto; }
+      .leaderboard-container .submissions-table th,
+      .leaderboard-container .submissions-table td { padding: .55rem .6rem; }
+    }
   </style>
 
   <!--  PWA manifest（必须静态写入，不能 JS 注入） -->
@@ -528,10 +676,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=c70d0a0e">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=c70d0a0e">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=c70d0a0e">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=c70d0a0e">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=54e15903">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=54e15903">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=54e15903">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=54e15903">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -541,8 +689,8 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=c70d0a0e" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=54e15903" data-part="body"></script>
 <!-- moj-core-body:end -->          
-  <script src="/assets/js/pages/ranklist.js?v=c70d0a0e"></script>
+  <script src="/assets/js/pages/ranklist.js?v=54e15903"></script>
 </body>
 </html>
