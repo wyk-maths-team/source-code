@@ -164,6 +164,10 @@ const LOCAL_PAGE_REWRITES = [
   [/^\/problems\/bookmarked\/?$/, '/problems/bookmark.html'],
   [/^\/problems\/[^/]+\/?$/, '/problems/[id].html'],
   [/^\/problems\/?$/, '/problems.html'],
+  [/^\/organizations\/[^/]+\/?$/, '/organizations.html'],
+  [/^\/organizations\/?$/, '/organizations.html'],
+  [/^\/submissions\/school\/[^/]+\/?$/, '/submissions.html'],
+  [/^\/submissions\/school\/?$/, '/submissions.html'],
   [/^\/submissions\/user\/[^/]+\/?$/, '/submissions.html'],
   [/^\/submissions\/problem\/[^/]+\/?$/, '/submissions.html'],
   [/^\/submissions\/[^/]+\/detail\/?$/, '/submissions/detail.html'],
@@ -171,6 +175,8 @@ const LOCAL_PAGE_REWRITES = [
   [/^\/users\/edit\/?$/, '/editpassword.html'],
   [/^\/users\/[^/]+\/?$/, '/user.html'],
   [/^\/leaderboard\/?$/, '/ranklist.html'],
+  [/^\/admin\/users\/[^/]+\/?$/, '/admin/edituser.html'],
+  [/^\/admin\/users\/?$/, '/admin/users.html'],
   [/^\/charts\/?$/, '/charts.html'],
 ];
 function applyLocalPageRewrite(urlPath) {

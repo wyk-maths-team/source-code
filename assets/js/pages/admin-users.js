@@ -17,6 +17,35 @@
   }
 
   let allUsers = [];
+  let schoolOptions = [];
+  let mySchoolId = editorUser.schoolId || '';
+
+  function schoolName(id) {
+    const s = schoolOptions.find(function (x) { return x.id === id; });
+    return s ? (s.name || s.id) : (id || '');
+  }
+
+  async function loadSchools() {
+    try {
+      const data = await apiCall('/api/organizations?action=options');
+      if (data && data.success) {
+        schoolOptions = data.schools || [];
+        mySchoolId = data.mySchoolId || mySchoolId;
+        const sel = document.getElementById('newSchool');
+        if (sel) {
+          sel.innerHTML = schoolOptions.map(function (s) {
+            return '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name || s.id) + '</option>';
+          }).join('');
+          if (mySchoolId) sel.value = mySchoolId;
+          if (editorUser.role !== 'root') { sel.disabled = true; sel.value = mySchoolId; }
+        }
+        const hint = document.getElementById('schoolHint');
+        if (hint) hint.textContent = editorUser.role === 'root'
+          ? 'root can choose which school the new account belongs to.'
+          : 'New accounts created by a school admin automatically join ' + schoolName(mySchoolId) + '.';
+      }
+    } catch (err) { console.error('Failed to load schools', err); }
+  }
 
   function escapeHtml(s) {
     return ((window.DSHUI && window.DSHUI.esc) || function (v) {
@@ -61,7 +90,7 @@
     if (!tbody) return;
 
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="padding:16px;text-align:center;color:var(--text-secondary);">No users match your filter.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:16px;text-align:center;color:var(--text-secondary);">No users match your filter.</td></tr>';
       return;
     }
 
@@ -122,6 +151,7 @@
           '</td>' +
           '<td style="padding: 10px; font-size: 14px;">' + escapeHtml(u.realName || '-') + '</td>' +
           '<td style="padding: 10px;">' + roleBadge + innerBadge + '</td>' +
+          '<td style="padding: 10px; font-size: 13px; color: var(--text-secondary);">' + escapeHtml(schoolName(u.schoolId) || u.schoolId || '—') + '</td>' +
           '<td style="padding: 10px;">' + statusBadge + '</td>' +
           '<td style="padding: 10px; text-align: right;"><div style="display: flex; gap: 6px; justify-content: flex-end;">' +
             editBtn + innerBtn + banBtn + delBtn +
@@ -206,11 +236,17 @@
     try {
       const body = { username, password, displayName, realName };
       if (editorUser.role === 'root') body.role = role;
+      if (editorUser.role === 'root') {
+        const schoolSel = document.getElementById('newSchool');
+        if (schoolSel && schoolSel.value) body.schoolId = schoolSel.value;
+      }
 
       const result = await apiCall('/api/users?action=adminCreate', 'POST', body);
       showMessage(result.message, result.success ? 'success' : 'error');
       if (result.success) {
         document.getElementById('addUserForm').reset();
+        const schoolSel = document.getElementById('newSchool');
+        if (schoolSel && mySchoolId) schoolSel.value = mySchoolId;
         loadUsers();
       }
     } catch (err) {
@@ -221,5 +257,5 @@
   document.getElementById('userSearch').addEventListener('input', applyFilter);
   document.getElementById('roleFilter').addEventListener('change', applyFilter);
 
-  loadUsers();
+  (async function init() { await loadSchools(); loadUsers(); })();
 })();

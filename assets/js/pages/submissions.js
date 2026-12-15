@@ -4,22 +4,30 @@
   const mainContainer = document.getElementById('mainContent');
   const currentUser = getCurrentUser() || {};
   const currentUsername = currentUser.username || '';
+  let schoolOptions = [];
+  let mySchoolId = currentUser.schoolId || '';
 
   function getInitialFilters() {
     const params = new URLSearchParams(window.location.search);
     const path = window.location.pathname;
+    let view = params.get('view') || '';
     let user = params.get('user') || '';
     let problem = params.get('problem') || '';
     let result = params.get('result') || '';
+    let school = params.get('school') || '';
     //  時間區間。這裡保留 datetime-local 的原生格式（YYYY-MM-DDTHH:mm），
     //    因為要直接塞回 <input> 的 value；轉成 ISO 只在請求時做一次。
     let start = params.get('starttime') || '';
     let end = params.get('endtime') || '';
     const userMatch = path.match(/^\/submissions\/user\/(.+)$/);
     const problemMatch = path.match(/^\/submissions\/problem\/(.+)$/);
-    if (userMatch) user = decodeURIComponent(userMatch[1]);
+    const schoolMatch = path.match(/^\/submissions\/school(?:\/([^/]+))?\/?$/);
+    if (userMatch) { user = decodeURIComponent(userMatch[1]); view = 'your'; }
     if (problemMatch) problem = decodeURIComponent(problemMatch[1]);
-    return { user, problem, result, start, end, page: Math.max(1, parseInt(params.get('page')) || 1) };
+    if (schoolMatch) { view = 'school'; if (schoolMatch[1]) school = decodeURIComponent(schoolMatch[1]); }
+    if (!['your', 'school', 'all'].includes(view)) view = 'all';
+    if (view === 'your' && !user) user = currentUsername;
+    return { view, user, problem, result, school, start, end, page: Math.max(1, parseInt(params.get('page')) || 1) };
   }
 
   const state = getInitialFilters();
@@ -34,7 +42,7 @@
   function statusLabel(raw) {
     return (window.SubStatus && window.SubStatus.label) ? window.SubStatus.label(raw) : String(raw || '');
   }
-  function makeSnapshot() { return JSON.stringify({ user: state.user, problem: state.problem, result: state.result, start: state.start, end: state.end, page: state.page }); }
+  function makeSnapshot() { return JSON.stringify({ view: state.view, user: state.user, problem: state.problem, result: state.result, school: state.school, start: state.start, end: state.end, page: state.page }); }
   function formatTime(ts) {
     const d = new Date(ts); const pad = n => String(n).padStart(2, '0');
     const localDate = new Date(d.getTime() + 8 * 3600000);
@@ -42,6 +50,14 @@
   }
 
   const RESULT_LABELS = { accepted: 'Accepted', wrong: 'Wrong Answer', partial: 'Partial Score', pending: 'Pending', system: 'System Error', violation: 'Violation' };
+  function schoolById(id) { return schoolOptions.find((s) => s.id === id) || null; }
+  function schoolName(id) { const s = schoolById(id); return s ? (s.name || s.id) : (id || ''); }
+  function schoolLogoHtml(id, cls) {
+    const s = schoolById(id);
+    if (!s) return '';
+    if (s.logo) return '<img class="' + cls + '" src="' + escapeHtml(s.logo) + '" alt="" loading="lazy" decoding="async">';
+    return '<span class="' + cls + ' sub-school-monogram">' + escapeHtml((s.name || s.id || '?').charAt(0).toUpperCase()) + '</span>';
+  }
 
   //  自动补全核心逻辑（同 Admin 版本）
   function setupAutocomplete(inputId, dropdownId, actionType, onSelectCallback) {
@@ -129,6 +145,13 @@
     return `<form class="adv-filter-form" id="formResult" autocomplete="off"><select id="filterResult"><option value="">All</option><option value="accepted">Accepted</option><option value="wrong">Wrong Answer</option><option value="partial">Partial Score</option><option value="pending">Pending</option><option value="system">System Error</option><option value="violation">Violation</option></select><div class="adv-filter-buttons"><button type="submit" class="btn-apply">Apply</button></div></form>`;
   }
 
+  function renderSchoolFilterCell() {
+    const options = ['<option value="">All schools</option>']
+      .concat(schoolOptions.map((s) => '<option value="' + escapeHtml(s.id) + '"' + (state.school === s.id ? ' selected' : '') + '>' + escapeHtml(s.name || s.id) + '</option>'))
+      .join('');
+    return '<form class="adv-filter-form" id="formSchool" autocomplete="off"><select id="filterSchool" aria-label="Filter by school">' + options + '</select><div class="adv-filter-buttons"><button type="submit" class="btn-apply">Apply</button></div></form>';
+  }
+
   /**
    * 時間區間篩選。
    * 兩個 datetime-local：起點 / 終點，任一個留空即「該端不限」。
@@ -173,16 +196,22 @@
   }
 
   function renderLayout(headerHtml = '') {
+    const viewMeta = {
+      your: { title: 'Your Submissions', sub: 'Your own attempts' },
+      school: { title: 'School Submissions', sub: state.school ? 'Showing ' + schoolName(state.school) : 'All schools' },
+      all: { title: 'All Submissions', sub: 'Browse and filter every attempt' },
+    }[state.view] || { title: 'All Submissions', sub: 'Browse and filter every attempt' };
     const filterPanel =
       '<div class="filter-panel" id="submissionFilterPanel" role="search" aria-label="Filter submissions">' +
         '<div class="filter-field filter-field--time"><span class="filter-label"><i class="far fa-clock"></i> Date &amp; time</span>' + renderTimeFilterCell() + '</div>' +
+        '<div class="filter-field filter-field--school"><span class="filter-label"><i class="fas fa-school"></i> School</span>' + renderSchoolFilterCell() + '</div>' +
         '<div class="filter-field"><span class="filter-label"><i class="far fa-user"></i> User</span>' + renderUserFilterCell() + '</div>' +
         '<div class="filter-field"><span class="filter-label"><i class="fas fa-hashtag"></i> Problem</span>' + renderProblemFilterCell() + '</div>' +
         '<div class="filter-field"><span class="filter-label"><i class="fas fa-filter"></i> Result</span>' + renderResultFilterCell() + '</div>' +
       '</div>';
     mainContainer.innerHTML = '<div class="submissions-wrapper">' +
       '<div class="header-actions">' +
-        '<div class="header-title"><h2>Submissions</h2><span class="header-sub">Browse and filter every attempt</span></div>' +
+        '<div class="header-title"><h2>' + escapeHtml(viewMeta.title) + '</h2><span class="header-sub">' + escapeHtml(viewMeta.sub) + '</span></div>' +
         '<div class="header-tools"><button id="refreshSubmissionsBtn" title="Refresh" aria-label="Refresh submissions"><i class="fas fa-sync-alt"></i></button><button class="btn" id="resetFiltersBtn">Reset Filters</button></div>' +
       '</div>' +
       headerHtml +
@@ -203,6 +232,14 @@
   }
 
   function bindFilterEvents() {
+    const formSchool = document.getElementById('formSchool');
+    if (formSchool) formSchool.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.school = document.getElementById('filterSchool').value || '';
+      // 在 School Submissions 选择 All schools 等同于离开学校预设 → 回到 All Submissions。
+      if (state.view === 'school' && !state.school) state.view = 'all';
+      state.page = 1; applyFilters();
+    });
     const formUser = document.getElementById('formUser');
     if (formUser) {
       setupAutocomplete('filterUser', 'ac-dropdown-user', 'search_user', (val) => { state.user = val; state.page = 1; applyFilters(); });
@@ -235,7 +272,7 @@
     document.querySelectorAll('.btn-remove[data-clear]').forEach(btn => {
       btn.addEventListener('click', () => {
         const field = btn.dataset.clear;
-        if (field === 'user') state.user = '';
+        if (field === 'user') { state.user = ''; if (state.view === 'your') state.view = 'all'; }
         else if (field === 'problem') state.problem = '';
         else if (field === 'result') state.result = '';
         else if (field === 'time') { state.start = ''; state.end = ''; }
@@ -266,7 +303,7 @@
       });
     });
 
-    document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
+    document.getElementById('resetFiltersBtn').addEventListener('click', resetToDefaults);
   }
 
   function applyFilters() {
@@ -275,28 +312,42 @@
     renderLayout(); loadSubmissions();
   }
 
-  function resetFilters() { state.user = ''; state.problem = ''; state.result = ''; state.start = ''; state.end = ''; state.page = 1; applyFilters(); }
+  // resetFilters 按页面预设恢复：Your → 自己；School → 自己的学校；All → 不加滤器。
+  function resetToDefaults() {
+    state.user = ''; state.problem = ''; state.result = ''; state.start = ''; state.end = ''; state.school = ''; state.page = 1;
+    if (state.view === 'your') state.user = currentUsername;
+    if (state.view === 'school') state.school = mySchoolId || currentUser.schoolId || '';
+    applyFilters();
+  }
 
   function updateURL() {
     const params = new URLSearchParams(); let path = '/submissions';
-    //  有時間區間時不能走 /submissions/user/xxx 這種短路徑 ——
-    //    那條路徑沒有位置放 starttime/endtime，會把時間條件吃掉。
-    const hasTime = !!(state.start || state.end);
-    if (state.user && !state.problem && !state.result && !hasTime) path = `/submissions/user/${encodeURIComponent(state.user)}`;
-    else if (state.problem && !state.user && !state.result && !hasTime) path = `/submissions/problem/${encodeURIComponent(state.problem)}`;
-    else {
+    const ownSchool = mySchoolId || currentUser.schoolId || '';
+    const onlyUser = !state.problem && !state.result && !state.school && !state.start && !state.end && state.page <= 1;
+    const onlyOwnSchool = !state.user && !state.problem && !state.result && !state.start && !state.end && state.page <= 1;
+    if (state.view === 'your' && state.user && onlyUser) {
+      // 兼容原有 Your Submissions 链接
+      path = `/submissions/user/${encodeURIComponent(state.user)}`;
+    } else if (state.view === 'school' && state.school && state.school === ownSchool && onlyOwnSchool) {
+      path = '/submissions/school';
+    } else if (state.view === 'your' && !state.user && !state.problem && !state.result && !state.school && !state.start && !state.end && state.page <= 1) {
+      // 在 Your 页清空用户筛选 → 回到 All Submissions
+      path = '/submissions';
+    } else {
+      if (state.view !== 'all') params.set('view', state.view);
       if (state.user) params.set('user', state.user);
       if (state.problem) params.set('problem', state.problem);
       if (state.result) params.set('result', state.result);
+      if (state.school) params.set('school', state.school);
+      if (state.start) params.set('starttime', state.start);
+      if (state.end) params.set('endtime', state.end);
+      if (state.page > 1) params.set('page', state.page);
     }
-    if (state.start) params.set('starttime', state.start);
-    if (state.end) params.set('endtime', state.end);
-    if (state.page > 1) params.set('page', state.page);
     const qs = params.toString(); window.history.replaceState({}, '', qs ? `${path}?${qs}` : path);
   }
 
   let _lastFilterKey = null;
-  function getFilterKey() { return [state.user || '', state.problem || '', state.result || '', state.start || '', state.end || ''].join('|'); }
+  function getFilterKey() { return [state.view || 'all', state.user || '', state.problem || '', state.result || '', state.school || '', state.start || '', state.end || ''].join('|'); }
   
   function updateMaxPage(page, data) {
     if (!data || !Array.isArray(data.submissions)) return;
@@ -322,6 +373,7 @@
     if (state.user) params.set('user', state.user);
     if (state.problem) params.set('problem', state.problem);
     if (state.result) params.set('result', state.result);
+    if (state.school) params.set('school', state.school);
     //  datetime-local 给的是本地时间（无时区），必须转成 ISO 再传，
     //    否则服务器在 UTC 时会整体偏 8 小时。
     if (state.start) params.set('starttime', new Date(state.start).toISOString());
@@ -401,10 +453,13 @@
       const isMine = currentUsername && s.username === currentUsername; const answerHtml = renderAnswerCell(s);
       // AI 批改过的行整行加框，和人工批改区分开
       const rowCls = [isMine ? 'mine' : '', s.aiGraded ? 'ai-graded' : ''].filter(Boolean).join(' ');
+      const schoolTag = s.schoolId
+        ? '<div class="sub-school-tag" title="School at the time of submission">' + schoolLogoHtml(s.schoolId, 'sub-school-logo') + '<span>' + escapeHtml(schoolName(s.schoolId)) + '</span></div>'
+        : '';
       // 行框已经能区分 AI 批改，不再额外放一个小机器人图标
       html += `<tr${rowCls ? ' class="' + rowCls + '"' : ''}>
         <td class="col-datetime"><a href="/submissions/${encodeURIComponent(subId)}/detail">${time}</a></td>
-        <td class="col-user left-align"><a href="/users/${encodeURIComponent(s.username)}">${escapeHtml(s.username)} - ${escapeHtml(s.displayName || s.username)}</a></td>
+        <td class="col-user left-align"><a href="/users/${encodeURIComponent(s.username)}">${escapeHtml(s.username)} - ${escapeHtml(s.displayName || s.username)}</a>${schoolTag}</td>
         <td class="col-problem left-align"><a href="/problems/${encodeURIComponent(s.problemId)}">${problemDisplay}</a></td>
         <td class="col-answer">${answerHtml}</td>
         <td class="col-status">
@@ -481,5 +536,15 @@
     toggle.dataset.expanded = expanded ? 'false' : 'true';
   });
 
-  renderLayout(); loadSubmissions();
+  (async function init() {
+    try {
+      const orgs = await apiCall('/api/organizations?action=options');
+      if (orgs && orgs.success) {
+        schoolOptions = orgs.schools || [];
+        mySchoolId = orgs.mySchoolId || mySchoolId;
+      }
+    } catch (e) { console.error('Failed to load schools', e); }
+    if (state.view === 'school' && !state.school) state.school = mySchoolId || currentUser.schoolId || '';
+    renderLayout(); loadSubmissions();
+  })();
 })();

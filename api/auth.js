@@ -5,6 +5,7 @@ import { connectToDatabase } from './_db.js';
 import { auditLog } from '../lib/audit.js';
 import { toWyk } from '../lib/username.js';
 import { invalidateUserCache } from '../lib/auth.js';
+import { DEFAULT_SCHOOL_ID } from '../lib/schools.js';
 import { wrapHandler } from '../lib/errors.js';
 // IMPORTANT warning: there is a toWyk used, take extra care on stupid username.
 /**
@@ -297,6 +298,7 @@ async function handler(req, res) {
         email,
         password: hashedPassword,
         role: 'student',
+        schoolId: DEFAULT_SCHOOL_ID,
         displayName: displayName || username,
         realName: realName || '',
         tokenVersion: 0,

@@ -3,6 +3,9 @@
 
     const mainContainer = document.getElementById('mainContent');
     const currentUsername = getCurrentUser()?.username || '';
+    let schoolMap = {};
+    let mySchoolId = '';
+    let scopeMode = 'all';   // 'all' | 'school'（登录用户自己的学校）
 
     function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
 
@@ -117,6 +120,10 @@
           <div class="page-header">
             <div class="header-left">
               <h1>Leaderboard</h1>
+              <div class="period-tabs scope-tabs" id="scopeTabs" role="group" aria-label="Leaderboard scope">
+                <button class="period-btn active" data-scope="all" type="button"><i class="fas fa-globe"></i> All Users</button>
+                <button class="period-btn" data-scope="school" type="button"><i class="fas fa-school"></i> School</button>
+              </div>
               <div class="period-tabs" id="periodTabs">
                 <button class="period-btn active" data-period="overall">Overall</button>
                 <button class="period-btn" data-period="monthly">Monthly</button>
@@ -140,14 +147,15 @@
             <table class="submissions-table">
               <thead>
                 <tr>
-                  <th style="width:10%" class="text-center">Rank</th>
-                  <th style="width:75%">User</th>
-                  <th id="metricHead" style="width:15%" class="text-center">Tasks Solved</th>
+                  <th style="width:8%" class="text-center">Rank</th>
+                  <th style="width:46%">User</th>
+                  <th style="width:34%">School</th>
+                  <th id="metricHead" style="width:12%" class="text-center">Tasks Solved</th>
                 </tr>
               </thead>
               <tbody id="leaderboardBody">
                 <tr>
-                  <td colspan="3" class="text-center">
+                  <td colspan="4" class="text-center">
                     <span class="spinner"></span> Loading leaderboard…
                   </td>
                 </tr>
@@ -298,6 +306,16 @@
     }
 
     // Sticky-feeling personal summary above the board: lets the signed-in user spot their rank instantly.
+    function schoolCell(entry) {
+      const sid = entry.schoolId || (scopeMode === 'school' ? mySchoolId : '');
+      const s = sid && schoolMap[sid];
+      if (!s) return '<span class="lb-school-none">—</span>';
+      const logo = s.logo
+        ? `<img class="lb-school-logo" src="${escapeHtml(s.logo)}" alt="" loading="lazy" decoding="async">`
+        : `<span class="lb-school-logo lb-school-monogram">${escapeHtml((s.name || s.id || '?').charAt(0).toUpperCase())}</span>`;
+      return `<a class="lb-school-link" href="/organizations/${encodeURIComponent(s.id)}" title="${escapeHtml(s.nameZh || s.name || s.id)}">${logo}<span>${escapeHtml(s.name || s.id)}</span></a>`;
+    }
+
     function updateMyRankCard(entries) {
       const card = document.getElementById('lbMeCard');
       if (!card) return;
@@ -320,12 +338,14 @@
       if (!tbody) return;
       if (!data || !data.leaderboard || data.leaderboard.length === 0) {
         updateMyRankCard([]);
-        const emptyMsg = sortMode === 'tokens'
+        const emptyMsg = sortMode === 'map'
+          ? 'No map progress yet.'
+          : sortMode === 'tokens'
           ? (periodMode === 'overall'
               ? 'No token data yet.'
               : 'No snapshot from the start of this period yet — the board fills in as daily snapshots accumulate.')
           : 'No solves yet.';
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center">' + emptyMsg + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center">' + emptyMsg + '</td></tr>';
         updateSortButtons();
         return;
       }
@@ -388,13 +408,14 @@
                 ${pkEye}
               </a>
             </td>
+            <td class="lb-school-cell">${schoolCell(entry)}</td>
             <td class="text-center">${metricCell}</td>
           </tr>`;
       });
 
       if (rendered === 0) {
-        const msg = sortMode === 'tokens' ? 'No token history for this period yet.' : 'No solves in this period.';
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center">' + msg + '</td></tr>';
+        const msg = sortMode === 'map' ? 'No map progress yet.' : sortMode === 'tokens' ? 'No token history for this period yet.' : 'No solves in this period.';
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center">' + msg + '</td></tr>';
         updateSortButtons();
         return;
       }
@@ -492,10 +513,11 @@
       try {
         //  根据 period 拼接 API
         let url = '/api/users?action=leaderboard';
+        url += `&scope=${encodeURIComponent(scopeMode)}`;
         if (periodMode !== 'overall') {
           url += `&period=${encodeURIComponent(periodMode)}`;
-      if (sortMode === 'map') url += '&sort=map';
         }
+        if (sortMode === 'map') url += '&sort=map';
         if (sortMode === 'tokens') {
           url += '&sort=tokens';
         } else if (sortMode === 'rating' && periodMode !== 'overall') {
@@ -509,7 +531,7 @@
         if (rt) rt.textContent = `(${formatTime(new Date())})`;
       } catch (err) {
         console.error(err);
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger">Failed to load leaderboard.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Failed to load leaderboard.</td></tr>';
       } finally {
         isLoadingLeaderboard = false;
         tbody.classList.remove('refreshing');
@@ -519,14 +541,25 @@
 
     // ═══════════════ 事件（手动刷新 + 排序切换 + period 切换） ═══════════════
     document.addEventListener('click', (e) => {
+      // 范围切换：All Users ↔ 本校 School（学校由服务端按登录账号判定）
+      const scopeBtn = e.target.closest('[data-scope]');
+      if (scopeBtn) {
+        const nextScope = scopeBtn.dataset.scope === 'school' ? 'school' : 'all';
+        if (nextScope === scopeMode || isLoadingLeaderboard) return;
+        scopeMode = nextScope;
+        document.querySelectorAll('[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === scopeMode));
+        loadLeaderboard();
+        return;
+      }
+
       // period 切换
       const periodBtn = e.target.closest('[data-period]');
       if (periodBtn) {
         const p = periodBtn.dataset.period;
         if (p === periodMode || isLoadingLeaderboard) return;
         periodMode = p;
-        // 周期榜不支持 rating，其余（solves / tokens）保留
-        if (p !== 'overall' && sortMode === 'rating') sortMode = 'solves';
+        // Map 只有总榜；rating / tokens / solves 均可按日、周、月查看。
+        if (sortMode === 'map' && p !== 'overall') sortMode = 'solves';
         updatePeriodButtons();
         updateSortButtons();
         loadLeaderboard();
@@ -551,7 +584,7 @@
         sortMode = mode;
         // 周期榜的指标（solves / tokens 增量 / rating 涨幅）是不同查询，
         // 在周期榜里换排序、或进出 tokens，都要重新拉数据
-        if (mode === 'tokens' || prev === 'tokens' || periodMode !== 'overall') {
+        if (mode === 'tokens' || prev === 'tokens' || mode === 'map' || prev === 'map' || periodMode !== 'overall') {
           loadLeaderboard();
         } else if (lastData) {
           renderLeaderboardBody(lastData);
@@ -562,5 +595,14 @@
     renderSkeleton();
     updatePeriodButtons();
     updateSortButtons();
-    loadLeaderboard();
-  
+    (async () => {
+      try {
+        const opts = await apiCall('/api/organizations?action=options');
+        if (opts && opts.success) {
+          mySchoolId = opts.mySchoolId || '';
+          schoolMap = Object.fromEntries((opts.schools || []).map((s) => [s.id, s]));
+        }
+      } catch (e) { console.error('Failed to load schools', e); }
+      loadLeaderboard();
+    })();
+
