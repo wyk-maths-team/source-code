@@ -52,12 +52,6 @@
   const RESULT_LABELS = { accepted: 'Accepted', wrong: 'Wrong Answer', partial: 'Partial Score', pending: 'Pending', system: 'System Error', violation: 'Violation' };
   function schoolById(id) { return schoolOptions.find((s) => s.id === id) || null; }
   function schoolName(id) { const s = schoolById(id); return s ? (s.name || s.id) : (id || ''); }
-  function schoolLogoHtml(id, cls) {
-    const s = schoolById(id);
-    if (!s) return '';
-    if (s.logo) return '<img class="' + cls + '" src="' + escapeHtml(s.logo) + '" alt="" loading="lazy" decoding="async">';
-    return '<span class="' + cls + ' sub-school-monogram">' + escapeHtml((s.name || s.id || '?').charAt(0).toUpperCase()) + '</span>';
-  }
 
   //  自动补全核心逻辑（同 Admin 版本）
   function setupAutocomplete(inputId, dropdownId, actionType, onSelectCallback) {
@@ -453,13 +447,10 @@
       const isMine = currentUsername && s.username === currentUsername; const answerHtml = renderAnswerCell(s);
       // AI 批改过的行整行加框，和人工批改区分开
       const rowCls = [isMine ? 'mine' : '', s.aiGraded ? 'ai-graded' : ''].filter(Boolean).join(' ');
-      const schoolTag = s.schoolId
-        ? '<div class="sub-school-tag" title="School at the time of submission">' + schoolLogoHtml(s.schoolId, 'sub-school-logo') + '<span>' + escapeHtml(schoolName(s.schoolId)) + '</span></div>'
-        : '';
       // 行框已经能区分 AI 批改，不再额外放一个小机器人图标
       html += `<tr${rowCls ? ' class="' + rowCls + '"' : ''}>
         <td class="col-datetime"><a href="/submissions/${encodeURIComponent(subId)}/detail">${time}</a></td>
-        <td class="col-user left-align"><a href="/users/${encodeURIComponent(s.username)}">${escapeHtml(s.username)} - ${escapeHtml(s.displayName || s.username)}</a>${schoolTag}</td>
+        <td class="col-user left-align"><a href="/users/${encodeURIComponent(s.username)}">${escapeHtml(s.username)} - ${escapeHtml(s.displayName || s.username)}</a></td>
         <td class="col-problem left-align"><a href="/problems/${encodeURIComponent(s.problemId)}">${problemDisplay}</a></td>
         <td class="col-answer">${answerHtml}</td>
         <td class="col-status">

@@ -207,6 +207,8 @@
       tags: Array.isArray(problem.tags) ? problem.tags : [],
       difficulty: Number(problem.difficulty) || 0,
       FS: problem.FS === true,        //  新增
+      postby: problem.postby || problem.pb || '',
+      pb: problem.pb || problem.postby || '',
       updatedAt: Date.now(),
     };
 
@@ -896,6 +898,10 @@ window.__chainGate = { apply: applyChainGate, lock: setChainLocked, prevOf: func
 async function renderStatement(statement, allowScript) {
   const stmt = document.getElementById('statementContent');
   if (!stmt) return false;
+  // 重新渲染时清除上一次图片化的状态，并允许重新生成作者栏。
+  stmt.classList.remove('is-image');
+  delete stmt.dataset.imaged;
+  delete stmt.dataset.imaging;
 
   // 題目 HTML 是管理員寫的富文本，但它同時也是一個使用者可見的渲染點。
   // 這裡必須淨化：不能執行題面裡的 <script>，也不能讓 <img onerror> 之類
@@ -908,6 +914,7 @@ async function renderStatement(statement, allowScript) {
     : { clean: statement, scripts: [] };
 
   stmt.innerHTML = sanitizeStatement(split.clean);
+  attachPostby(stmt);
 
   // 连锁题的前置提示（放在题面上方）
   applyChainGate().catch(function (e) { console.warn('[chain]', e && e.message); });
@@ -959,6 +966,10 @@ async function renderStatement(statement, allowScript) {
     }
 
     // 渲染完再拍成图片，学生没法直接框选复制题面
+    // 作者栏始终放在题面渲染的最尾部。
+    var byline = stmt.querySelector('.pd-postby');
+    if (byline) stmt.appendChild(byline);
+
     imageifyStatement(stmt).catch((e) => console.warn('[stmt-image]', e));
     return true;
   } catch (e) {
@@ -966,6 +977,26 @@ async function renderStatement(statement, allowScript) {
     return false;
   }
 }
+// 在题面末尾渲染 Posted by <username>；旧题目没有 postby/pb 时不显示。
+function attachPostby(stmt) {
+  if (!stmt) return;
+  var old = stmt.querySelector('.pd-postby');
+  if (old) old.remove();
+  var problem = S.problem || {};
+  var raw = problem.postby || problem.pb || '';
+  var author = typeof raw === 'string' ? raw.trim() : '';
+  if (!author) return;
+  var footer = document.createElement('div');
+  footer.className = 'pd-postby';
+  footer.appendChild(document.createTextNode('Posted by '));
+  var link = document.createElement('a');
+  link.className = 'pd-postby-link';
+  link.href = '/users/' + encodeURIComponent(author);
+  link.textContent = author;
+  footer.appendChild(link);
+  stmt.appendChild(footer);
+}
+
 // ═══════════════ 題面圖片化 ═══════════════
 // 把渲染好的 statement 用 html2canvas 拍成圖片取代 DOM，達到「不可選取」。
 // 失敗（跨域圖片、庫沒載到、題面含 iframe/PDF 閱讀器）時靜默保留原本的 DOM。
@@ -1014,9 +1045,13 @@ async function imageifyStatement(el) {
   if (el.querySelector('iframe, canvas, video, .paper-mount, [data-pdf]')) return;
 
   el.dataset.imaging = '1';
+  var byline = null;
   try {
     if (!(await waitForHtml2Canvas())) return;
 
+    // 截图只拍题面本体；作者栏是真实的链接，图片化后仍保留在尾部可点击。
+    byline = el.querySelector('.pd-postby');
+    if (byline) byline.style.display = 'none';
     await waitForImages(el);
     // 等兩幀，讓 KaTeX 的佈局與字體都穩定下來
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1050,11 +1085,13 @@ async function imageifyStatement(el) {
 
     el.innerHTML = '';
     el.appendChild(img);
+    if (byline) { byline.style.display = ''; el.appendChild(byline); }
     el.classList.add('is-image');
     el.dataset.imaged = '1';
   } catch (e) {
     console.warn('[stmt-image] capture failed, keeping DOM:', e);
   } finally {
+    if (byline) byline.style.display = '';
     el.dataset.imaging = '0';
   }
 }
@@ -1141,6 +1178,8 @@ async function renderRichText(target, text) {
           tags: cached.tags,
           difficulty: cached.difficulty,
           FS: cached.FS === true,
+          postby: cached.postby || cached.pb || '',
+          pb: cached.pb || cached.postby || '',
         };
         S.problemName = cached.name || problemId;
 
@@ -1210,9 +1249,11 @@ async function renderRichText(target, text) {
       } else {
         //  有快取 → 只更新變化部分，不重渲染骨架
         const stmtChanged = (cached.statement || '') !== (problem.statement || '');
+        const oldAuthor = cached.postby || cached.pb || '';
+        const newAuthor = problem.postby || problem.pb || '';
 
-        if (stmtChanged) {
-          // statement 變了 → 重渲染那部分（可能是老師改了題目）
+        if (stmtChanged || oldAuthor !== newAuthor) {
+          // statement 或作者变了 → 重渲染那部分（可能是老師改了題目）
           renderStatement(problem.statement, problem.allowScript === true);
         }
         // 否則完全不動 DOM，用戶看到的內容無縫

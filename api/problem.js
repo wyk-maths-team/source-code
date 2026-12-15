@@ -205,6 +205,9 @@ async function handler(req, res) {
           // exact 只是把「最简形式」也存下来，给编辑页和 AI 参考。
           exact: typeof exact === 'string' ? exact.trim() : '',
           hints: normalizeHints(hints),
+          // 出题人：postby 为全称字段，pb 为缩写别名；旧题目可以没有这两个字段。
+          postby: req.user.username,
+          pb: req.user.username,
         };
         await db.collection('problems').insertOne(newProblem);
         await bumpProblemsVersion(db);
@@ -280,6 +283,10 @@ async function handler(req, res) {
         if (Object.keys(upd).length === 0) {
           return res.status(400).json({ success: false, message: 'No fields to update' });
         }
+
+        // 每次编辑（单题 PUT）都把出题人记为当前编辑者；只改公开状态等批量操作不触碰作者。
+        upd.postby = req.user.username;
+        upd.pb = req.user.username;
 
         await db.collection('problems').updateOne({ id: idStr }, { $set: upd });
         await bumpProblemsVersion(db);
