@@ -6,9 +6,11 @@ import { applyRateLimit } from '../lib/rateLimit.js';
 import { auditLog } from '../lib/audit.js';   //  唯一来源，不再本地重复定义
 import { calculateUserRating, getTier } from '../lib/rating.js';
 import { wrapHandler } from '../lib/errors.js';
+import { normalizeSchoolId, effectiveSchoolId, canManageMember, ensureDefaultSchool, getSchool } from '../lib/schools.js';
 //  排行榜內存緩存（30 秒）
-let _leaderboardCache = { data: null, expireAt: 0 };
-let _mapBoardCache = { data: null, expireAt: 0 };
+// key -> { data, expireAt }；学校榜与全站榜分开缓存，避免跨校串数据。
+const _leaderboardCache = new Map();
+const _mapBoardCache = new Map();
 const _tokenBoardCache = new Map();   // 财富榜缓存：key -> { data, expireAt }
 const LEADERBOARD_TTL = 10_000;
 //  Charts 內存緩存（24 小時）
@@ -29,19 +31,28 @@ async function handler(req, res) {
   if (typeof action === 'string' && action.startsWith('admin')) {
     const isAdminUser = decoded && (decoded.role === 'admin' || decoded.role === 'root');
     if (!isAdminUser) return res.status(403).json({ success: false, message: 'Admin only' });
+    await ensureDefaultSchool(db);
 
     // ----- GET：列表 / 單筆 -----
+    // root 可以看见并管理全部账号（root 自己除外）；admin 只能看见/管理本校的 student。
     if (action === 'adminList') {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
       const { username } = req.query;
       if (username) {
         const user = await db.collection('users').findOne({ username });
         if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+        if (decoded.role === 'admin' && !canManageMember(decoded, user)) {
+          return res.status(403).json({ success: false, message: 'Admins can only access students in their own school' });
+        }
         const { password, ...safeUser } = user;
+        safeUser.schoolId = effectiveSchoolId(user);
         return res.status(200).json({ success: true, user: safeUser });
       }
-      const users = await db.collection('users').find({}).project({ password: 0 }).toArray();
-      return res.status(200).json({ success: true, users });
+      const allUsers = await db.collection('users').find({}).project({ password: 0 }).toArray();
+      const users = decoded.role === 'root'
+        ? allUsers.map((u) => ({ ...u, schoolId: effectiveSchoolId(u) }))
+        : allUsers.filter((u) => canManageMember(decoded, u)).map((u) => ({ ...u, schoolId: effectiveSchoolId(u) }));
+      return res.status(200).json({ success: true, users, mySchoolId: effectiveSchoolId(decoded) });
     }
 
     // ----- POST：新增 -----
@@ -63,6 +74,24 @@ async function handler(req, res) {
         finalRole = 'student';
       }
 
+      // admin 新建的账号自动归入 admin 自己的学校；root 可以选择放到哪所学校（不传则放自己的学校 WYK）。
+      let finalSchoolId;
+      if (decoded.role === 'root') {
+        const requestedRaw = req.body && req.body.schoolId;
+        finalSchoolId = (requestedRaw === undefined || requestedRaw === null || requestedRaw === '')
+          ? effectiveSchoolId(decoded)
+          : normalizeSchoolId(requestedRaw);
+        if (!finalSchoolId) {
+          return res.status(400).json({ success: false, message: 'Invalid school id' });
+        }
+        const schoolDoc = await getSchool(db, finalSchoolId);
+        if (!schoolDoc) {
+          return res.status(400).json({ success: false, message: 'School not found' });
+        }
+      } else {
+        finalSchoolId = effectiveSchoolId(decoded);
+      }
+
       const hashedPassword = await bcrypt.hash(password, 10);
       const newUser = {
         username,
@@ -70,6 +99,7 @@ async function handler(req, res) {
         displayName: displayName || username,
         realName: realName || '',
         role: finalRole,
+        schoolId: finalSchoolId,
         banned: false,
         createdAt: new Date(),
         // 新账号的初始余额：daily 30,000（每日重置）+ global 100,000（永久）
@@ -92,9 +122,10 @@ async function handler(req, res) {
         username,
         displayName: newUser.displayName,
         role: finalRole,
+        schoolId: finalSchoolId,
       }, decoded.username, 'info');
 
-      return res.status(201).json({ success: true, message: 'User created' });
+      return res.status(201).json({ success: true, message: 'User created', username, role: finalRole, schoolId: finalSchoolId });
     }
 
     // ----- PUT：更新 -----
@@ -108,8 +139,13 @@ async function handler(req, res) {
       if (targetUser.role === 'root') {
         return res.status(400).json({ success: false, message: 'Cannot modify root user' });
       }
-      if (decoded.role === 'admin' && targetUser.role !== 'student') {
-        return res.status(400).json({ success: false, message: 'Admin can only edit students' });
+      if (decoded.role === 'admin') {
+        if (targetUser.role !== 'student') {
+          return res.status(400).json({ success: false, message: 'Admin can only edit students' });
+        }
+        if (!canManageMember(decoded, targetUser)) {
+          return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school' });
+        }
       }
 
       const updateFields = {};
@@ -135,6 +171,23 @@ async function handler(req, res) {
           updateFields.role = req.body.role;
         } else {
           return res.status(400).json({ success: false, message: 'Admins cannot change user roles' });
+        }
+      }
+      // 转校：只有 root 可以改任何一个非 root 账号的学校；admin 不能改学校归属。
+      if (req.body.schoolId !== undefined) {
+        if (decoded.role !== 'root') {
+          return res.status(403).json({ success: false, message: 'Only root can change a user school' });
+        }
+        const newSchoolId = normalizeSchoolId(req.body.schoolId);
+        if (!newSchoolId) {
+          return res.status(400).json({ success: false, message: 'Invalid school id' });
+        }
+        const schoolDoc = await getSchool(db, newSchoolId);
+        if (!schoolDoc) {
+          return res.status(400).json({ success: false, message: 'School not found' });
+        }
+        if (newSchoolId !== effectiveSchoolId(targetUser)) {
+          updateFields.schoolId = newSchoolId;
         }
       }
       if (req.body.banned !== undefined) {
@@ -227,6 +280,8 @@ async function handler(req, res) {
       }
 
       //  依「改了什麼」決定通知級別
+      invalidateUserCache(username);
+      if (updateFields.username) invalidateUserCache(updateFields.username);
       const changedKeys = Object.keys(updateFields);
       let level = 'warn';
       const dangerFlags = [];
@@ -245,6 +300,10 @@ async function handler(req, res) {
       if (updateFields.username) {
         dangerFlags.push(`username: ${username} → ${updateFields.username}`);
       }
+      if (updateFields.schoolId !== undefined && updateFields.schoolId !== effectiveSchoolId(targetUser)) {
+        dangerFlags.push(`school: ${effectiveSchoolId(targetUser)} → ${updateFields.schoolId}`);
+        level = 'danger';
+      }
 
       const details = {
         username,
@@ -255,12 +314,14 @@ async function handler(req, res) {
           realName: targetUser.realName,
           role: targetUser.role,
           banned: targetUser.banned,
+          schoolId: effectiveSchoolId(targetUser),
         },
         after: {
           displayName: updateFields.displayName ?? targetUser.displayName,
           realName: updateFields.realName ?? targetUser.realName,
           role: updateFields.role ?? targetUser.role,
           banned: updateFields.banned ?? targetUser.banned,
+          schoolId: updateFields.schoolId ?? effectiveSchoolId(targetUser),
         },
       };
 
@@ -281,8 +342,13 @@ async function handler(req, res) {
       if (user.role === 'root') {
         return res.status(403).json({ success: false, message: 'Cannot delete root user' });
       }
-      if (decoded.role === 'admin' && user.role !== 'student') {
-        return res.status(403).json({ success: false, message: 'Admin can only delete students' });
+      if (decoded.role === 'admin') {
+        if (user.role !== 'student') {
+          return res.status(403).json({ success: false, message: 'Admin can only delete students' });
+        }
+        if (!canManageMember(decoded, user)) {
+          return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school' });
+        }
       }
 
       //  1. 收集要備份的全部資料
@@ -348,6 +414,7 @@ async function handler(req, res) {
 
       //  4. 執行刪除
       await db.collection('users').deleteOne({ username });
+      invalidateUserCache(username);
       await db.collection('submissions').deleteMany({ username });
       await db.collection('userstats').deleteOne({ username });
 
@@ -585,13 +652,20 @@ async function handler(req, res) {
     }
 
     if (action === 'leaderboard') {
-      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+      // scope=all（默认）全站；scope=school 只看当前登录账号所属学校（服务端决定，不信任前端传的学校 id）。
+      const schoolScope = String(req.query.scope || 'all').toLowerCase() === 'school';
+      const mySchoolId = effectiveSchoolId(decoded);
+      const scopeKey = schoolScope ? 'school:' + mySchoolId : 'all';
+      if (schoolScope) res.setHeader('Cache-Control', 'private, no-store');
+      else res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+      const inSchoolScope = (u) => !schoolScope || (u && effectiveSchoolId(u) === mySchoolId);
       const period = String(req.query.period || 'overall').toLowerCase();
 
       // ─────────── 🗺 Map 总榜：全站用户的地图总星数（不是日/周/月增量）───────────
       if (String(req.query.sort || '').toLowerCase() === 'map' || period === 'map') {
-        const hit = _mapBoardCache && _mapBoardCache.data && _mapBoardCache.expireAt > Date.now();
-        if (hit) return res.status(200).json(_mapBoardCache.data);
+        const mapCacheKey = 'map:' + scopeKey;
+        const hit = _mapBoardCache.get(mapCacheKey);
+        if (hit && hit.expireAt > Date.now()) return res.status(200).json(hit.data);
 
         const starsOf = (solved, total) => {
           const t = total || 0, k = solved || 0;
@@ -603,7 +677,7 @@ async function handler(req, res) {
         const [steleDocs, progDocs, userDocs] = await Promise.all([
           db.collection('game_steles').find({}, { projection: { _id: 0, id: 1, map: 1, problems: 1 } }).toArray(),
           db.collection('game_progress').find({}, { projection: { _id: 0, user: 1, steleId: 1, map: 1, cleared: 1 } }).toArray(),
-          db.collection('users').find({}, { projection: { username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1 } }).toArray(),
+          db.collection('users').find({}, { projection: { username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1, schoolId: 1 } }).toArray(),
         ]);
 
         const totals = new Map();
@@ -623,7 +697,7 @@ async function handler(req, res) {
         });
 
         const rows = userDocs
-          .filter((u) => u.banned !== true && u.role !== 'team' && !/^\d+$/.test(u.username) && acc.has(u.username))
+          .filter((u) => inSchoolScope(u) && u.banned !== true && u.role !== 'team' && !/^\d+$/.test(u.username) && acc.has(u.username))
           .map((u) => {
             const a = acc.get(u.username);
             return {
@@ -631,6 +705,7 @@ async function handler(req, res) {
               displayName: u.displayName || u.username,
               realName: u.realName || '',
               pfp: u.pfp || '',
+              schoolId: effectiveSchoolId(u),
               stars: a.stars, solved: a.solved, solves: a.solved, steles: a.steles,
             };
           })
@@ -638,8 +713,8 @@ async function handler(req, res) {
           .slice(0, 100)
           .map((r, i) => ({ ...r, rank: i + 1 }));
 
-        const payload = { success: true, period: 'overall', sort: 'map', leaderboard: rows, total: rows.length };
-        _mapBoardCache = { data: payload, expireAt: Date.now() + 60_000 };
+        const payload = { success: true, period: 'overall', sort: 'map', scope: schoolScope ? 'school' : 'all', schoolId: schoolScope ? mySchoolId : undefined, leaderboard: rows, total: rows.length };
+        _mapBoardCache.set(mapCacheKey, { data: payload, expireAt: Date.now() + 60_000 });
         return res.status(200).json(payload);
       }
 const VALID_PERIODS = new Set(['daily', 'weekly', 'monthly']);
@@ -650,7 +725,7 @@ const isPeriodMode = VALID_PERIODS.has(period);
 // daily/weekly/monthly：用 tokenHistory 的每日快照算增量
 if (String(req.query.sort || '').toLowerCase() === 'tokens') {
   const TTL = 30_000;
-  const key = 'tokens:' + (isPeriodMode ? period : 'overall');
+  const key = 'tokens:' + (isPeriodMode ? period : 'overall') + ':' + scopeKey;
   const hit = _tokenBoardCache.get(key);
   if (hit && hit.expireAt > Date.now()) {
     return res.status(200).json(hit.data);
@@ -665,13 +740,13 @@ if (String(req.query.sort || '').toLowerCase() === 'tokens') {
     {
       projection: {
         username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1,
-        lastSeenAt: 1, explicitlyOffline: 1, token: 1,
+        lastSeenAt: 1, explicitlyOffline: 1, token: 1, schoolId: 1,
       },
     }
   ).toArray();
 
   const base = users
-    .filter((u) => u.banned !== true && u.role !== 'team' && !/^\d+$/.test(u.username))
+    .filter((u) => inSchoolScope(u) && u.banned !== true && u.role !== 'team' && !/^\d+$/.test(u.username))
     .map((u) => {
       const daily = Number(u.token?.daily) || 0;
       const global = Number(u.token?.global) || 0;
@@ -681,6 +756,7 @@ if (String(req.query.sort || '').toLowerCase() === 'tokens') {
         displayName: u.displayName || u.username,
         realName: u.realName || '',
         pfp: u.pfp || '',
+        schoolId: effectiveSchoolId(u),
         daily,
         global,
         total: daily + global,
@@ -721,6 +797,8 @@ if (String(req.query.sort || '').toLowerCase() === 'tokens') {
     success: true,
     sort: 'tokens',
     period: isPeriodMode ? period : 'overall',
+    scope: schoolScope ? 'school' : 'all',
+    schoolId: schoolScope ? mySchoolId : undefined,
     leaderboard: rows,
     serverNow,
     heartbeatMs: HEARTBEAT_MS,
@@ -752,7 +830,7 @@ if (isPeriodMode && String(req.query.sort || '').toLowerCase() === 'rating') {
     db.collection('users').find({}, {
       projection: {
         username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1,
-        lastSeenAt: 1, explicitlyOffline: 1,
+        lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1,
       },
     }).toArray(),
   ]);
@@ -764,6 +842,7 @@ if (isPeriodMode && String(req.query.sort || '').toLowerCase() === 'rating') {
   for (const st of stats) {
     const u = userMap.get(st.username);
     if (!u || u.banned === true || u.role === 'team' || /^\d+$/.test(st.username)) continue;
+    if (!inSchoolScope(u)) continue;
 
     const current = Number(st.rating);
     const start = snapMap.get(st.username);
@@ -780,6 +859,7 @@ if (isPeriodMode && String(req.query.sort || '').toLowerCase() === 'rating') {
       displayName: u.displayName || st.username,
       realName: u.realName || '',
       pfp: u.pfp || '',
+      schoolId: effectiveSchoolId(u),
       rating: current,          // 涨完之后的 rating
       gain,                     // 这段时间涨了多少
       tierColor: tier.color,
@@ -796,6 +876,8 @@ if (isPeriodMode && String(req.query.sort || '').toLowerCase() === 'rating') {
     success: true,
     sort: 'rating',
     period,
+    scope: schoolScope ? 'school' : 'all',
+    schoolId: schoolScope ? mySchoolId : undefined,
     leaderboard: rows.map((u, i) => ({ ...u, rank: i + 1 })),
     serverNow,
     heartbeatMs: HEARTBEAT_MS,
@@ -831,6 +913,8 @@ if (isPeriodMode) {
       success: true,
       leaderboard: [],
       period,
+      scope: schoolScope ? 'school' : 'all',
+      schoolId: schoolScope ? mySchoolId : undefined,
       serverNow: nowMs,
       heartbeatMs: Number(process.env.ONLINE_HEARTBEAT_MS) || 5 * 60 * 1000,
       timeoutMs: (Number(process.env.ONLINE_HEARTBEAT_MS) || 5 * 60 * 1000) * 2,
@@ -845,7 +929,7 @@ if (isPeriodMode) {
     .find(
       { username: { $in: usernames } },
       { projection: { username: 1, pfp: 1, displayName: 1, realName: 1,
-                      banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1 } }
+                      banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1 } }
     )
     .toArray();
   const userMap = Object.fromEntries(users.map(u => [u.username, u]));
@@ -859,6 +943,7 @@ if (isPeriodMode) {
       const u = userMap[r._id];
       if (u && u.banned === true) return false;
       if (u && u.role === 'team')  return false;
+      if (schoolScope && (!u || effectiveSchoolId(u) !== mySchoolId)) return false;
       return true;
     })
     .map((r, idx) => {
@@ -872,6 +957,7 @@ if (isPeriodMode) {
         displayName: u.displayName || r._id,
         solves: r.solves,
         pfp: u.pfp || '',
+        schoolId: u ? effectiveSchoolId(u) : undefined,
         realName: u.realName || '',
         online,
         lastSeenAt: u.lastSeenAt || null,
@@ -884,14 +970,18 @@ if (isPeriodMode) {
     success: true,
     leaderboard,
     period,
+    scope: schoolScope ? 'school' : 'all',
+    schoolId: schoolScope ? mySchoolId : undefined,
     serverNow,
     heartbeatMs: HEARTBEAT_MS,
     timeoutMs: TIMEOUT_MS,
   });
 }
       const now = Date.now();
-      if (_leaderboardCache.data && _leaderboardCache.expireAt > now) {
-        return res.status(200).json(_leaderboardCache.data);
+      const overallCacheKey = 'solves:overall:' + scopeKey;
+      const overallHit = _leaderboardCache.get(overallCacheKey);
+      if (overallHit && overallHit.expireAt > now) {
+        return res.status(200).json(overallHit.data);
       }
       // ─────────── 判定期望周期 ───────────
 
@@ -905,7 +995,7 @@ if (isPeriodMode) {
       const users = await db.collection('users')
         .find(
           { username: { $in: usernames } },
-          { projection: { username: 1, pfp: 1, displayName: 1, realName: 1, banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1 } }
+          { projection: { username: 1, pfp: 1, displayName: 1, realName: 1, banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1 } }
         )
         .toArray();
 
@@ -921,6 +1011,7 @@ if (isPeriodMode) {
           const u = userMap[entry.username];
           if (u && u.banned === true) return false;
           if (u && u.role === 'team') return false;
+          if (schoolScope && (!u || effectiveSchoolId(u) !== mySchoolId)) return false;
           return true;
         })
         .map((entry, idx) => {
@@ -933,6 +1024,7 @@ if (isPeriodMode) {
             displayName: entry.displayName || u.displayName || entry.username,
             solves: entry.solves,
             pfp: u.pfp || '',
+            schoolId: u.username ? effectiveSchoolId(u) : undefined,
             realName: u.realName || '',
             online,
             lastSeenAt: u.lastSeenAt || null,
@@ -994,8 +1086,8 @@ if (isPeriodMode) {
         u.tierGlow = r.tier.glow;
         u.maxDifficulty = r.effectiveMax;   // ← 原来是 r.maxPR，字段名不存在，永远是 undefined
       }
-      const payload = { success: true, leaderboard, serverNow, heartbeatMs: HEARTBEAT_MS, timeoutMs: TIMEOUT_MS };
-      _leaderboardCache = { data: payload, expireAt: Date.now() + LEADERBOARD_TTL };
+      const payload = { success: true, period: 'overall', sort: 'solves', scope: schoolScope ? 'school' : 'all', schoolId: schoolScope ? mySchoolId : undefined, leaderboard, serverNow, heartbeatMs: HEARTBEAT_MS, timeoutMs: TIMEOUT_MS };
+      _leaderboardCache.set(overallCacheKey, { data: payload, expireAt: Date.now() + LEADERBOARD_TTL });
       return res.status(200).json(payload);
     }
 

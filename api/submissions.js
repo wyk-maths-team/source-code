@@ -6,6 +6,7 @@ import { runCustomLogic } from '../lib/logic-runner.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
 import { auditLog } from '../lib/audit.js';
+import { normalizeSchoolId, DEFAULT_SCHOOL_ID } from '../lib/schools.js';
 import { statusOf, labelOf, statusFilter, parseStatus, encodeStatus } from '../lib/submission-status.js';
 //  移除 executeCustomLogic 死函數（原使用 vm，但 import 被註釋 → 一旦被呼叫就 ReferenceError）
 
@@ -765,6 +766,7 @@ async function handler(req, res) {
     problem: qProblem,
     problem_id: qProblemId,
     result: qResult,
+    school: qSchool,
     starttime, endtime,            //  時間區間過濾
     all,
     includeHeader
@@ -791,6 +793,22 @@ async function handler(req, res) {
 
     //  時間區間
     applyTimeRange(filter, starttime, endtime)
+
+    // 学校过滤：新提交带 schoolId 快照；历史提交（无此字段）全部属于默认学校 WYK。
+    if (qSchool !== undefined && String(qSchool).trim() !== '' && String(qSchool).toLowerCase() !== 'all') {
+      const schoolId = normalizeSchoolId(qSchool);
+      if (!schoolId) return res.status(400).json({ success: false, message: 'Invalid school id' });
+      if (schoolId === DEFAULT_SCHOOL_ID) {
+        filter.$or = [
+          { schoolId: DEFAULT_SCHOOL_ID },
+          { schoolId: { $exists: false } },
+          { schoolId: null },
+          { schoolId: '' },
+        ];
+      } else {
+        filter.schoolId = schoolId;
+      }
+    }
 
     if (!isAdmin) {
       const allowedSet = await getPublicProblemIds(db);
@@ -828,6 +846,8 @@ async function handler(req, res) {
       db.collection('submissions').find(filter, {
         projection: {
           subid: 1, username: 1, problemId: 1, type: 1, timestamp: 1,
+          // 提交时的学校快照（历史记录没有该字段时前端显示为默认 WYK）
+          schoolId: 1,
           answer: 1,
           // 结果只有一个来源：status
           status: 1,
@@ -885,6 +905,7 @@ async function handler(req, res) {
         username: s.username,
         displayName: displayMap[s.username] || s.username,
         problemId: s.problemId,
+        schoolId: s.schoolId || DEFAULT_SCHOOL_ID,
         problemName: nameMap[s.problemId] || `Problem #${s.problemId}`,
         type: s.type,
         timestamp: s.timestamp,
