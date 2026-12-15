@@ -13,7 +13,7 @@ const SKIP = new Set(['.git', '.backup', '.acl-recovery', 'node_modules', '.chro
 
 // auth.js 的公开页白名单（硬编码部分）
 const PUBLIC_WHITELIST = ['/', '/index.html', '/404', '/404.html', '/credits', '/credits.html',
-  '/guide', '/guide.html', '/guides', '/guides.html', '/login', '/os', '/os.html', '/root-login',
+  '/guide', '/guide.html', '/guides', '/guides.html', '/login', '/os', '/os.html',
   '/auth/forgot-password', '/auth/reset-password', '/ranklist.html', '/forgot-password.html',
   '/reset-password.html'];
 
