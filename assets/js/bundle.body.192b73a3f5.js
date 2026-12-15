@@ -848,9 +848,34 @@ window.apiCall = apiCall;
     const cls = which === 'daily' ? 'fa-bolt' : 'fa-coins';
     return `<i class="fas ${cls}" style="color:#f1c40f;"></i>`;
   }
+  // ---------- 顶栏 Token 数量本地缓存（按用户名隔离） ----------
+  const TOPBAR_TOKEN_CACHE_PREFIX = 'topbarTokens_v1:';
+  function tokenCacheKey() {
+    return TOPBAR_TOKEN_CACHE_PREFIX + realUsername;
+  }
+  function readCachedTokens() {
+    if (!loggedIn || !realUsername || realUsername === 'guest') return null;
+    try {
+      const raw = localStorage.getItem(tokenCacheKey());
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || typeof data.daily !== 'number' || typeof data.global !== 'number') return null;
+      if (!Number.isFinite(data.daily) || !Number.isFinite(data.global)) return null;
+      return { daily: data.daily, global: data.global };
+    } catch (e) { return null; }
+  }
+  function writeCachedTokens(daily, global) {
+    if (!loggedIn || !realUsername || realUsername === 'guest') return;
+    const d = Number(daily), g = Number(global);
+    if (!Number.isFinite(d) || !Number.isFinite(g)) return;
+    try {
+      localStorage.setItem(tokenCacheKey(), JSON.stringify({ daily: d, global: g }));
+    } catch (e) { /* 隐私模式 / 配额不足时忽略，页面照常使用 API 值 */ }
+  }
   //  暴露全局更新方法，供其他地方直接调用
   window.updateTopbarTokens = function(daily, global) {
     if (!loggedIn) return;
+    writeCachedTokens(daily, global);
     const displayEl = document.getElementById('tokenDisplay');
     const dailyExactEl = document.getElementById('tokenDailyExact');
     const globalExactEl = document.getElementById('tokenGlobalExact');
@@ -1047,6 +1072,11 @@ window.apiCall = apiCall;
   `;
   //  渲染 HTML
   container.innerHTML = topbarHTML;
+  // 先用 localStorage 缓存立刻显示 token 数量，随后由 loadTokens() 的 API 结果覆盖。
+  if (loggedIn) {
+    const cachedTokens = readCachedTokens();
+    if (cachedTokens) window.updateTopbarTokens(cachedTokens.daily, cachedTokens.global);
+  }
   // ==========================================
   //  渲染完之后再绑定事件
   // ==========================================
