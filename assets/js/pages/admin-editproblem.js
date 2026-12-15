@@ -435,6 +435,10 @@
             <div class="form-group"><label>ID: <input type="text" value="${escapeHtml(problem.id)}" /></label><small style="color:#666;">ID cannot be changed</small></div>
             <div class="form-group"><label>Name: <input type="text" id="editName" value="${escapeHtml(problem.name)}" required /></label></div>
             <div class="form-group">
+              <label>Posted by (author username): <input type="text" id="editPostby" value="${escapeHtml(problem.postby || problem.pb || '')}" maxlength="80" placeholder="Username shown after Posted by" autocomplete="off" /></label>
+              <small style="color:#666;">Filled automatically for new problems. Editing other fields keeps the original creator; change this only to correct the credit.</small>
+            </div>
+            <div class="form-group">
               <label>Statement (HTML / LaTeX):</label>
               <div class="code-editor-wrapper">
                 <div class="code-editor-toolbar" id="editToolbar">
@@ -963,10 +967,18 @@
             price: Number(row.querySelector('.hint-price-input').value) || 0,
           }))
           .filter((h) => h.content);
+        const updatePayload = {
+          id: problemId, name, statement, ans, exact, difficulty, tags, public: isPublic, logic, FS, hints, allowScript, ...(dimsComplete ? { dimensions: dims } : {})
+        };
+        // Only send the author when the admin explicitly changed it.
+        const postbyField = document.getElementById('editPostby');
+        const originalPostby = String(problem.postby || problem.pb || '').trim();
+        if (postbyField) {
+          const nextPostby = postbyField.value.trim();
+          if (nextPostby !== originalPostby) updatePayload.postby = nextPostby;
+        }
         try {
-          const result = await apiCall('/api/problem?action=adminProblems', 'PUT', {
-            id: problemId, name, statement, ans, exact, difficulty, tags, public: isPublic, logic, FS, hints, allowScript, ...(dimsComplete ? { dimensions: dims } : {})
-          });
+          const result = await apiCall('/api/problem?action=adminProblems', 'PUT', updatePayload);
           const msgEl = document.getElementById('message');
           msgEl.textContent = result.message;
           msgEl.style.color = result.success ? '#2e7d32' : 'var(--danger)';
