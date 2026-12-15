@@ -1897,15 +1897,32 @@ var cardMode = 'text';
 function markSolved(stele, pid, answer) {
   var beforeUnlock = unlockIdSet();
   if (!stele.cleared) stele.cleared = (stele.problems || []).slice(0, stele.solved || 0);
-  if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
+  var wasCleared = stele.cleared.indexOf(pid) >= 0;
+  if (!wasCleared) stele.cleared.push(pid);
   stele.solved = stele.cleared.length;
   ballLoop.popPid = pid; ballLoop.popAt = performance.now();
   // 通行证代过的题：自己 AC 后紫环立即消失（乐观更新），并炸一圈紫金色的环
+  var markedUpsolve = false;
   if (stele.passCleared && stele.passCleared.indexOf(pid) >= 0
       && (!stele.upsolved || stele.upsolved.indexOf(pid) < 0)) {
     if (!stele.upsolved) stele.upsolved = [];
     stele.upsolved.push(pid);
+    markedUpsolve = true;
     ballLoop.ringPopPid = pid; ballLoop.ringPopAt = performance.now();
+  }
+  function rollback() {
+    // 只撤回本次乐观加上的部分：重做已 AC 的题失败时，不能把原本的 cleared 也删掉。
+    if (!wasCleared) {
+      var i = (stele.cleared || []).indexOf(pid);
+      if (i >= 0) stele.cleared.splice(i, 1);
+    }
+    if (markedUpsolve && stele.upsolved) {
+      var j = stele.upsolved.indexOf(pid);
+      if (j >= 0) stele.upsolved.splice(j, 1);
+    }
+    stele.solved = (stele.cleared || []).length;
+    if (ballLoop.ringPopPid === pid) ballLoop.ringPopPid = null;
+    markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
   }
   markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
   var hadUnlockFx = triggerUnlockFx(stele, beforeUnlock);
@@ -1916,30 +1933,32 @@ function markSolved(stele, pid, answer) {
   }
   toast('AC · STELE ' + stele.solved + ' / ' + (stele.problems || []).length);
   api('solve', 'POST', { id: stele.id, problemId: pid, answer: answer }).then(function (adv) {
-    if (adv.data && adv.data.error === 'NO_ENERGY') {
-      // 后端没扣成：把刚才乐观加的 cleared/solved 撤回去
-      var _i = (stele.cleared || []).indexOf(pid);
-      if (_i >= 0) stele.cleared.splice(_i, 1);
-      stele.solved = (stele.cleared || []).length;
-      markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
-      if (typeof openEnergyGate === 'function') openEnergyGate(adv.data.need || 1, adv.data.have || 0);
+    var d = (adv && adv.data) || {};
+    if (typeof d.energy === 'number') S.energy = d.energy;
+    if (!adv || !adv.ok || !d.passed) {
+      rollback();
+      if (d.error === 'NO_ENERGY') {
+        openEnergyGate(d.need || 1, d.have || 0);
+      } else {
+        toast('NOT SAVED · ' + (d.error || d.message || ('HTTP ' + (adv && adv.status))));
+      }
       return;
     }
-    if (adv.data && typeof adv.data.energy === 'number') { S.energy = adv.data.energy; syncHud(); }
-    if (adv.data && adv.data.passed) {
-      if (adv.data.cleared) stele.cleared = adv.data.cleared;
-      stele.solved = adv.data.solved;
-      if (adv.data.refundPass) {
-        ITEMS.devilpass = (ITEMS.devilpass || 0) + 1;
-        syncShop();
-        var rslots = [];
-        for (var ri = 0; ri < 10; ri++) rslots.push({ kind: ri === 4 ? 'pass' : 'token', value: 0 });
-        setTimeout(function () { showLoot(0, rslots, 0); }, 700);
-        toast('UPSOLVE · DEVIL PASS RETURNED');
-      }
-      markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
+    if (d.cleared) stele.cleared = d.cleared;
+    stele.solved = d.solved;
+    if (d.refundPass) {
+      ITEMS.devilpass = (ITEMS.devilpass || 0) + 1;
+      syncShop();
+      var rslots = [];
+      for (var ri = 0; ri < 10; ri++) rslots.push({ kind: ri === 4 ? 'pass' : 'token', value: 0 });
+      setTimeout(function () { showLoot(0, rslots, 0); }, 700);
+      toast('UPSOLVE · DEVIL PASS RETURNED');
     }
-  }).catch(function () { toast('SYNC FAILED · SUBMISSION SAVED'); });
+    markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
+  }, function () {
+    rollback();
+    toast('SYNC FAILED · NOT SAVED');
+  });
 }
 
 // 安全的四则/函数表达式求值（不走 eval）
@@ -2104,7 +2123,7 @@ function loadPrevAnswer(pid) {
 
 function openCard(stele, pid, cleared) {
   // 能量不足 4：任何题目都不让开，直接引导购买
-  if ((S.energy || 0) < 4) { if (typeof openEnergyGate === 'function') openEnergyGate(4, S.energy || 0); return; }
+  if ((S.energy || 0) < 4) { openEnergyGate(4, S.energy || 0); return; }
   currentProblem = { stele: stele, pid: pid, cleared: !!cleared };
   var card = document.getElementById('cardEl');
   if (cleared) card.classList.add('pass'); else card.classList.remove('pass');
@@ -2432,6 +2451,43 @@ function buildRail() {
   });
 }
 
+function buyEnergy(times) {
+  times = times || 1;
+  api('buyEnergy', 'POST', { n: times }).then(function (r) {
+    if (!r.ok) { toast(r.data.error === 'NOT ENOUGH TOKEN' ? 'NOT ENOUGH TOKEN' : (r.data.error || 'BUY FAILED')); return; }
+    S.energy = r.data.energy; if (typeof r.data.token === 'number') S.token = r.data.token;
+    syncHud();
+    toast('+' + r.data.gained + ' ENERGY');
+    if (document.getElementById('energyVeil').classList.contains('on')) {
+      document.getElementById('energyVeil').classList.remove('on');
+    }
+  });
+}
+
+function openEnergyGate(need, have) {
+  var body = document.getElementById('energyBody');
+  var head = document.getElementById('energyHead');
+  if (head) {
+    if(have<need)
+      head.textContent='Not enough energy!';
+    else
+      head.textContent='Buy 120 energy?';
+  }
+  if (body) {
+    body.innerHTML =
+      '<div style="font-size:10px;line-height:1.7;color:var(--mist)">' +
+      'You need at least <b style="color:#7fd4ff">' + need + ' <i class="fa-solid fa-bolt"></i></b> to start this problem.<br>' +
+      'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' <i class="fa-solid fa-bolt"></i></b>' +
+      '</div>' +
+      '<button class="qbuy" id="buyEnergyBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;">' +
+  '50000 <img class="gem" src="/assets/img/ys.png" alt="" style="display:block;height:1.1em;width:auto;">' +
+'</button>';
+    var bb = document.getElementById('buyEnergyBtn');
+    if (bb) bb.onclick = function () { buyEnergy(1); };
+  }
+  document.getElementById('energyVeil').classList.add('on');
+}
+
 function bind() {
   document.getElementById('adminBtn').onclick = function () { location.href = '/map-admin'; };
   document.getElementById('refreshBtn').onclick = function () {
@@ -2572,43 +2628,6 @@ function bind() {
         }, function () { b.disabled = false; });
       };
     });
-  }
-
-  function buyEnergy(times) {
-    times = times || 1;
-    api('buyEnergy', 'POST', { n: times }).then(function (r) {
-      if (!r.ok) { toast(r.data.error === 'NOT ENOUGH TOKEN' ? 'NOT ENOUGH TOKEN' : (r.data.error || 'BUY FAILED')); return; }
-      S.energy = r.data.energy; if (typeof r.data.token === 'number') S.token = r.data.token;
-      syncHud();
-      toast('+' + r.data.gained + ' ENERGY');
-      if (document.getElementById('energyVeil').classList.contains('on')) {
-        document.getElementById('energyVeil').classList.remove('on');
-      }
-    });
-  }
-
-  function openEnergyGate(need, have) {
-    var body = document.getElementById('energyBody');
-    var head = document.getElementById('energyHead');
-    if (head) {
-      if(have<need)
-        head.textContent='Not enough energy!';
-      else
-        head.textContent='Buy 120 energy?';
-    }
-    if (body) {
-      body.innerHTML =
-        '<div style="font-size:10px;line-height:1.7;color:var(--mist)">' +
-        'You need at least <b style="color:#7fd4ff">' + need + ' <i class="fa-solid fa-bolt"></i></b> to start this problem.<br>' +
-        'Current energy: <b style="color:' + (have > 0 ? '#7fd4ff' : '#ff8b82') + '">' + have + ' <i class="fa-solid fa-bolt"></i></b>' +
-        '</div>' +
-        '<button class="qbuy" id="buyEnergyBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;">' +
-  '50000 <img class="gem" src="/assets/img/ys.png" alt="" style="display:block;height:1.1em;width:auto;">' +
-'</button>';
-        var bb = document.getElementById('buyEnergyBtn');
-      if (bb) bb.onclick = function () { buyEnergy(1); };
-    }
-    document.getElementById('energyVeil').classList.add('on');
   }
 
   var qb = document.getElementById('questsBtn'); if (qb) qb.onclick = openQuest;
