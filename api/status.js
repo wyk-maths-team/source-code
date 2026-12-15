@@ -31,7 +31,7 @@ if (!action || action === 'system') {
   return systemStatus(req, res);
 }
 
-// ⭐ Vercel 用量
+//  Vercel 用量
 // MongoDB 七天 IO（Atlas Admin API）
 if (action === 'mongoio') {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
@@ -295,7 +295,7 @@ const url = `https://api.vercel.com/v1/billing/charges` +
       });
     }
 
-    // ⭐ 响应是 JSONL（每行一个 JSON），不是普通 JSON
+    //  响应是 JSONL（每行一个 JSON），不是普通 JSON
     const text = await r.text();
     const lines = text.split('\n').filter(l => l.trim());
     const entries = [];
@@ -303,8 +303,8 @@ const url = `https://api.vercel.com/v1/billing/charges` +
       try { entries.push(JSON.parse(line)); } catch (e) { /* 跳过坏行 */ }
     }
 
-    // ⭐ 按 ServiceName + SkuId 聚合
-    // ⭐ 按 ServiceName 聚合（忽略 SkuId / 日期）
+    //  按 ServiceName + SkuId 聚合
+    //  按 ServiceName 聚合（忽略 SkuId / 日期）
     const grouped = new Map();
     for (const e of entries) {
       const serviceName = e.ServiceName || 'Unknown';
@@ -325,7 +325,7 @@ const url = `https://api.vercel.com/v1/billing/charges` +
       if (!g.unit && unit) g.unit = unit;
     }
 
-    // ⭐ 过滤：cost=0 且 usage=0 的丢弃（9996 条里 90% 是这些）
+    //  过滤：cost=0 且 usage=0 的丢弃（9996 条里 90% 是这些）
     const metrics = [...grouped.values()]
       .filter(g => Math.abs(g.cost) > 1e-6 || Math.abs(g.usage) > 1e-6)
       .map(g => ({
@@ -341,7 +341,7 @@ const url = `https://api.vercel.com/v1/billing/charges` +
       }))
       .sort((a, b) => (b.cost || 0) - (a.cost || 0) || (b.usage || 0) - (a.usage || 0));
 
-    // ⭐ 汇总
+    //  汇总
     const totalCost = metrics.reduce((s, m) => s + (m.cost || 0), 0);
     // Vercel 每条 charge 标 PricingCategory：Committed 吃套餐额度，Other 是超额按需。
     // 只看合计会误判 —— Pro 月费一部分算 included，额外席位与超额都算 on-demand。
@@ -359,7 +359,7 @@ const url = `https://api.vercel.com/v1/billing/charges` +
       includedCost,
       onDemandCost,
       entryCount: entries.length,
-      allServiceNames,   // ⭐ 完整列表，不管有没有值
+      allServiceNames,   //  完整列表，不管有没有值
     };
     _vercelCache.data = payload;
     _vercelCache.expireAt = Date.now() + VERCEL_CACHE_TTL;

@@ -27,6 +27,7 @@ A guide to the student experience: signing in, working through problems, trackin
   - [Progress charts](#progress-charts)
   - [The calendar](#the-calendar)
   - [The leaderboard](#the-leaderboard)
+  - [Study map](#study-map)
 - [6. Contests and matches](#6-contests-and-matches)
   - [Contests](#contests)
   - [Head-to-head matches](#head-to-head-matches)
@@ -68,7 +69,7 @@ Everything else requires signing in. If you open any other address while signed 
 
 `/problems` shows the full question bank. Each row carries the problem identifier, its title, a difficulty rating, and topic tags.
 
-Difficulty runs on a decimal scale. It is **calculated from how other students performed on that problem**, not assigned by hand — so a rating can shift over time as more attempts are recorded.
+Difficulty runs on a decimal scale. Each problem stores its own `difficulty` value. For newer problems it is derived from an eight-dimension authoring rubric (Insight, Proof, Knowledge, Structure, Computation, Rigour, Novelty, Anti-guess) by `lib/difficulty-model.js`; it is not inferred from how many students solved the problem, so it does not shift with attempt statistics.
 
 ### Filtering and searching
 
@@ -92,7 +93,7 @@ Which one you get depends on the problem, not on your preference:
 | **Expression** | Type a formula |
 | **Written / image** | Write out your working, or photograph it |
 
-The expression mode accepts algebraically equivalent forms. `2(x+3)` and `2x+6` are treated as the same answer — you do not need to guess which arrangement the system expects.
+For numeric and expression-style problems, the page evaluates simple arithmetic or function expressions to a decimal number in the browser before submitting (for example `2*(3+4)` becomes `14`). The server does **not** perform symbolic or algebraic equivalence checking: it accepts a value only when it parses as a number and `abs(yourAnswer - storedAnswer) < 1e-6`, unless the problem has author-supplied custom `logic` (a QuickJS script) which decides the score. Enter the decimal or exact numeric form the problem asks for.
 
 ### When only the final answer is not enough
 
@@ -123,11 +124,9 @@ Photograph your work, then upload it directly on the problem page. Take the phot
 
 ### Why some results take longer
 
-Numeric and expression answers are checked immediately.
+Numeric and logic-judged answers are checked immediately.
 
-Written answers and photographs are assessed by a language model, which takes longer. The result appears once assessment finishes — you do not need to keep the page open, and you can find it later in your submission history.
-
-Where a problem has a human reviewer, their judgement overrides the automated one.
+Written answers (`steps`) and photographs are assessed by a language model. The step-grading request streams progress over Server-Sent Events and normally returns synchronously; if the connection drops the server may still finish saving the result to your submission history. A score of 100 from the model is recorded as Accepted and updates your solved state — the automated result is authoritative for AC, not merely advisory. Partial scores are stored as partial and do not mark the problem solved.
 
 ### Submission history
 
@@ -168,6 +167,14 @@ Two different measures are shown, and they do not always agree:
 
 Somebody who grinds easy problems can lead on one and trail on the other. Both are shown on purpose.
 
+### Study map
+
+`/map` turns the question bank into a chapter map of crystal steles. Clear problems on a stele to light its beads and earn stars; stars unlock chests on the chapter progress bar. Progress on the map is stored separately from the normal solved list, and a map solve only succeeds after the main judge has accepted that problem.
+
+Map solves consume energy: 1 for a normal stele and 3 for a devil stele, charged on every map submission (including wrong answers). If you have fewer than 4 energy, clicking a problem bead opens the energy purchase panel instead of the problem card. Energy can be bought at 50,000 tokens for 120, or claimed from daily quests (the free daily quest grants 60 energy). Tokens and energy are updated on the server.
+
+Devil Passes are sold in the map shop with server-side prices that depend on your map progress, rating, the time of day and bundle size. Using one on a devil stele also carries a failure chance that falls as your rating rises; a failed use consumes the pass. A problem cleared by a pass is marked as pass-cleared and can be redone by hand; when you solve it yourself through the main judge, it has a 10% chance to return one pass to your inventory. Chests and pass refunds are credited once per claim.
+
 ---
 
 ## 6. Contests and matches
@@ -196,7 +203,7 @@ The flow is three steps:
 
 ## 7. Settings
 
-`/settings` holds your personal preferences. Everything here is stored in your own browser, not on the server, so it does not follow you to another device:
+`/settings` holds your personal preferences. Display settings such as animation, sidebar and code font size are stored in your browser (localStorage) and do not follow you to another device. A purchased colour theme is stored on the server in `userdata.theme` through Token Hub, so it does follow your account. The theme currently applied is also cached locally:
 
 - **Theme** — light or dark
 - **Animations** — turn off if motion is distracting
@@ -218,7 +225,7 @@ You were signed out, or your session expired. Sign in again. If it keeps happeni
 
 **"My answer was rejected but I am sure it is right."**
 
-Check the expected format first — for expression problems, a numeric approximation is not the same as an exact expression. If it genuinely looks wrong, open the submission detail page; it shows what was actually submitted and what the system compared it against.
+Check the expected format first — for a plain numeric answer the server accepts a finite number within `1e-6` of the stored answer; it does not compare algebraic forms symbolically. If the problem uses custom logic, that script alone decides the score. If it genuinely looks wrong, open the submission detail page; it shows what was actually submitted.
 
 **"The problem page looks broken — text overlapping, formulas missing."**
 
@@ -226,7 +233,7 @@ Reload with a hard refresh first. If it persists, use **Clear cached scripts & s
 
 **"My writing submission has been pending for a long time."**
 
-Written answers are queued for assessment. Under heavy load the queue is longer. If it stays pending for hours, report it — that usually means the assessment process has stopped rather than being slow.
+Written answers are graded during the request by the model chain (with retries); there is no separate human marking queue for steps. If the page lost its connection, check `/submissions` for the saved result. Image submissions remain Pending until their grading pass stores a verdict; if a result stays pending for hours, report it.
 
 **"Can I see the answer after submitting?"**
 

@@ -7,7 +7,7 @@ import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
 import { auditLog } from '../lib/audit.js';
 import { statusOf, labelOf, statusFilter, parseStatus, encodeStatus } from '../lib/submission-status.js';
-// ⭐ 移除 executeCustomLogic 死函數（原使用 vm，但 import 被註釋 → 一旦被呼叫就 ReferenceError）
+//  移除 executeCustomLogic 死函數（原使用 vm，但 import 被註釋 → 一旦被呼叫就 ReferenceError）
 
 // =============== 快取 ===============
 let _publicIdsCache = { ids: null, expireAt: 0 };
@@ -136,7 +136,7 @@ async function handler(req, res) {
             subid: 1, username: 1, problemId: 1, type: 1, timestamp: 1,
             comment: 1,
             answer: 1, image: 1, markedAt: 1, _id: 0,
-            // ⭐ 新增下面这三个
+            //  新增下面这三个
             judgingMs: 1,      // AI 耗时
             tokenUsage: 1,     // Token 消耗
             usedModel: 1,      // 使用的模型
@@ -181,7 +181,7 @@ async function handler(req, res) {
       // 以前这里把解析结果也铺平发出去，看起来像数据库里还有那些字段
       status: statusOf(sub),
       markedAt: sub.markedAt || null,
-      // ⭐ 返回给前端
+      //  返回给前端
       judgingMs: sub.judgingMs || null,
       tokenUsage: sub.tokenUsage || 0,
       usedModel: sub.usedModel || null,
@@ -601,15 +601,15 @@ async function handler(req, res) {
     if (req.method === 'GET') {
       const {
         problem_id, status,
-        user, username: qUsername,     // ⭐ 保持 user 作為主鍵
-        starttime, endtime,            // ⭐ 時間區間過濾
+        user, username: qUsername,     //  保持 user 作為主鍵
+        starttime, endtime,            //  時間區間過濾
         page = '1', limit = '50'
       } = req.query;
       const pageNum = Math.max(1, parseInt(page) || 1);
       const limitNum = Math.min(100, parseInt(limit) || 50);
 
       const filter = {};
-      // ⭐ FIX：用 user（不是 qUser）
+      //  FIX：用 user（不是 qUser）
       const targetUser = String(user || qUsername || '').trim().slice(0, 50);
       if (targetUser) filter.username = targetUser;
 
@@ -617,7 +617,7 @@ async function handler(req, res) {
       const sf = status ? buildStatusFilter(status) : null;
       if (sf) Object.assign(filter, sf);
 
-      // ⭐ 時間區間：前端傳 ISO 字串（帶時區），這裡解析成 Date。
+      //  時間區間：前端傳 ISO 字串（帶時區），這裡解析成 Date。
       //    用 ISO 而不用本地 "YYYY-MM-DDTHH:mm"，否則伺服器在 UTC 時會偏 8 小時。
       applyTimeRange(filter, starttime, endtime);
 
@@ -765,7 +765,7 @@ async function handler(req, res) {
     problem: qProblem,
     problem_id: qProblemId,
     result: qResult,
-    starttime, endtime,            // ⭐ 時間區間過濾
+    starttime, endtime,            //  時間區間過濾
     all,
     includeHeader
   } = req.query;
@@ -789,7 +789,7 @@ async function handler(req, res) {
       if (sf) Object.assign(filter, sf);
     }
 
-    // ⭐ 時間區間
+    //  時間區間
     applyTimeRange(filter, starttime, endtime)
 
     if (!isAdmin) {
@@ -823,7 +823,7 @@ async function handler(req, res) {
 
     }
 
-    // ⭐ 去掉 countDocuments（O(N)），改用 limit+1 判斷 hasMore
+    //  去掉 countDocuments（O(N)），改用 limit+1 判斷 hasMore
     const [rawSubs, userStats, header] = await Promise.all([
       db.collection('submissions').find(filter, {
         projection: {

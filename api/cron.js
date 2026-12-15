@@ -25,7 +25,7 @@ async function handler(req, res) {
 
   try {
     if (action === 'dailyBackup') {
-      // ⭐ 读取 GitHub 环境变量
+      //  读取 GitHub 环境变量
       const token = process.env.GITHUB_BACKUP_TOKEN || process.env.GITHUB_IMAGES_TOKEN || process.env.GITHUB_TOKEN;
       const owner = process.env.GITHUB_BACKUP_OWNER || process.env.GITHUB_IMAGES_OWNER || process.env.GITHUB_OWNER;
       const repo = process.env.GITHUB_BACKUP_REPO || 'backup';
@@ -67,7 +67,7 @@ async function handler(req, res) {
         try {
           const docs = await db.collection(name).find({}).toArray();
           
-          // ⭐ 核心：转成 JSON 并压缩（gzip）
+          //  核心：转成 JSON 并压缩（gzip）
           const rawJson = JSON.stringify({ collection: name, count: docs.length, docs });
           const compressed = zlib.gzipSync(rawJson);
           

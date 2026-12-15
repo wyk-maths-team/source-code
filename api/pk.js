@@ -8,10 +8,10 @@ import crypto from 'crypto';
 import { wrapHandler } from '../lib/errors.js';
 
 const INVITE_TTL_MS = 10 * 60 * 1000;   // 邀请有效期 10 分钟
-// ⭐ PK 房间锁与冷却
+//  PK 房间锁与冷却
 const PK_LOCK_TTL_MS     = 4 * 60 * 1000;    // 4 分钟看题上限（题目锁，双方互斥）
-const PK_TIMEOUT_LOCK_MS = 1 * 60 * 1000;    // ⭐ 超时后再锁 1 分钟（个人锁）
-const PK_COOLDOWN_MS     = 10 * 60 * 1000;   // ⭐ WA 冷却 10 分钟（个人锁）
+const PK_TIMEOUT_LOCK_MS = 1 * 60 * 1000;    //  超时后再锁 1 分钟（个人锁）
+const PK_COOLDOWN_MS     = 10 * 60 * 1000;   //  WA 冷却 10 分钟（个人锁）
 
 function getRoomLock(room, problemId) {
   const l = room.locks && room.locks[problemId];
@@ -19,7 +19,7 @@ function getRoomLock(room, problemId) {
   if (Date.now() - new Date(l.ts).getTime() > PK_LOCK_TTL_MS) return null;  // 过期
   return l;
 }
-// ⭐ 地图拓扑
+//  地图拓扑
 const ADJACENCY = {
   1: [2, 6],
   2: [1, 3],
@@ -40,7 +40,7 @@ function shuffle(arr) {
   return arr;
 }
 
-// ⭐ 从 problems 里随机挑一年，返回 9 区结构
+//  从 problems 里随机挑一年，返回 9 区结构
 async function setupRoomProblems(db) {
   const all = await db.collection('pkproblems')
     .find({ id: /^DP\d{4,}$/ })
@@ -275,15 +275,15 @@ async function handler(req, res) {
 
     const isHost  = room.host === username;
     const isGuest = room.guest === username;
-    // ⭐ 观众：不是 host/guest，且明确请求观战
+    //  观众：不是 host/guest，且明确请求观战
     const isSpectator = !isHost && !isGuest && req.query.spectate === '1';
 
     // if (!isHost && !isGuest && !isSpectator) {
     //   return res.status(403).json({ success: false, message: 'Not yours' });
     // }
 
-    // ⭐ 观众视角：host 始终是红方，guest 始终是蓝方
-    // ⭐ 观众看到的区域 = host 解锁区域 ∪ guest 解锁区域
+    //  观众视角：host 始终是红方，guest 始终是蓝方
+    //  观众看到的区域 = host 解锁区域 ∪ guest 解锁区域
     let myUnlocked;
     if (isSpectator) {
       const hostU  = (room.unlocked && room.unlocked[room.host])  || [1];
@@ -314,7 +314,7 @@ async function handler(req, res) {
         problems: unlocked
           ? reg.problems.map(p => ({
               slot: p.slot,
-              // ⭐ 观众只能看到已占领格子的 problemId
+              //  观众只能看到已占领格子的 problemId
               problemId: p.problemId, 
               owner: p.owner || null,
             }))
@@ -331,7 +331,7 @@ async function handler(req, res) {
       room: {
         id: room.id,
         status: room.status,
-        // ⭐ 'host' | 'guest' | 'spectator'
+        //  'host' | 'guest' | 'spectator'
         me: isSpectator ? 'spectator' : (isHost ? 'host' : 'guest'),
         createdAt: room.createdAt,
         year: room.year || null,
@@ -394,7 +394,7 @@ async function handler(req, res) {
     }
 
     // ═══════════════════════════════════════════════════════
-    // ⭐ 1. 个人 WA 冷却（10 分钟）
+    //  1. 个人 WA 冷却（10 分钟）
     // ═══════════════════════════════════════════════════════
     const cd = (room.cooldown && room.cooldown[username]) || {};
     if (cd[problemId]) {
@@ -412,7 +412,7 @@ async function handler(req, res) {
     }
 
     // ═══════════════════════════════════════════════════════
-    // ⭐ 2. 个人 timeout 锁（1 分钟，只影响自己）
+    //  2. 个人 timeout 锁（1 分钟，只影响自己）
     // ═══════════════════════════════════════════════════════
     const tLocks = (room.timeoutLocks && room.timeoutLocks[username]) || {};
     if (tLocks[problemId]) {
@@ -429,7 +429,7 @@ async function handler(req, res) {
     }
 
     // ═══════════════════════════════════════════════════════
-    // ⭐ 3. 题目锁（双方互斥，4 分钟看题上限）
+    //  3. 题目锁（双方互斥，4 分钟看题上限）
     // ═══════════════════════════════════════════════════════
     const lock = room.locks && room.locks[problemId];
     if (lock && lock.ts) {
@@ -460,7 +460,7 @@ async function handler(req, res) {
         );
 
         if (timeoutOwner === username) {
-          // ⭐ 自己就是超时者 → 拒绝
+          //  自己就是超时者 → 拒绝
           const remain = Math.max(1, Math.ceil((PK_TIMEOUT_LOCK_MS - (Date.now() - timeoutStartMs)) / 1000));
           return res.status(429).json({
             success: false,
@@ -469,7 +469,7 @@ async function handler(req, res) {
             message: `Released after timeout — locked ${remain}s`,
           });
         }
-        // ⭐ 对方超时 → 允许自己继续（题目锁已被 unset，下面会重新建立）
+        //  对方超时 → 允许自己继续（题目锁已被 unset，下面会重新建立）
       }
     }
 
@@ -636,8 +636,8 @@ async function handler(req, res) {
       year: setup.year,
       regions: setup.regions,
       locks: {},           // 题目锁（双方互斥）
-      cooldown: {},        // ⭐ 个人 WA 冷却（10 分钟）
-      timeoutLocks: {},    // ⭐ 个人超时锁（1 分钟）
+      cooldown: {},        //  个人 WA 冷却（10 分钟）
+      timeoutLocks: {},    //  个人超时锁（1 分钟）
       unlocked: {
         [invite.from]: [1],
         [invite.to]: [1],

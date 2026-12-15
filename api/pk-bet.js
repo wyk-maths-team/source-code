@@ -190,7 +190,7 @@ async function handler(req, res) {
     }
 
     const me = await db.collection('users').findOne({ username }, { projection: { token: 1, displayName: 1 } });
-    // ⭐ PK 只认 global：daily 每天重置，若能用它下注而奖金进 global，
+    //  PK 只认 global：daily 每天重置，若能用它下注而奖金进 global，
     //    就等于每天白送一次「每日额度 → 永久资产」的兑换。
     const have = Number(me?.token?.global) || 0;
     // 原子扣费：以前是「读余额 -> 算 -> 覆盖写回」，两个并发邀请会各自
@@ -257,7 +257,7 @@ async function handler(req, res) {
     }
 
     const me = await db.collection('users').findOne({ username }, { projection: { token: 1, displayName: 1 } });
-    // ⭐ 与 invite 一致：只能用 global 匹配赌注
+    //  与 invite 一致：只能用 global 匹配赌注
     const myTokens = Number(me?.token?.global) || 0;
     // 同样是原子扣费，并发 accept 不会各自判定够钱却只扣一次。
     const paid = await db.collection('users').updateOne(

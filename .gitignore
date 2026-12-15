@@ -125,3 +125,18 @@ wykpybot/
 .plan-mode/
 
 PROJECT-CARDS.md
+bg/
+# 章节背景图需要随站点部署（上面的 bg/ 只针对离线素材目录）
+!assets/bg/
+!assets/bg/**
+
+# --------------- 本地实验与审查中间产物（绝不入库） ---------------
+# threejs/ 是本地 Three.js World Builder 实验，不参与平台运行。
+threejs/
+# 浏览器/接口审查抓包、报告、临时脚本；敏感响应不要留在未忽略目录。
+*.har
+*.trace.zip
+playwright-report/
+test-results/
+.audit-*/
+audit-output/

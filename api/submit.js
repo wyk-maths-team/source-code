@@ -417,7 +417,7 @@ async function handleSingleSubmit(ctx) {
   }
   // 🔗 链式题闸门已移除：FI 题不再要求先完成上一题。
 
-  // ⭐ FS（forced steps）：禁止 text 提交（admin/root 例外，方便测试）
+  //  FS（forced steps）：禁止 text 提交（admin/root 例外，方便测试）
   if (problem.FS === true && type === 'text'
       && role !== 'admin' && role !== 'root') {
     return res.status(400).json({

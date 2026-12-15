@@ -21,7 +21,7 @@ import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler, sendError } from '../lib/errors.js';
 import { isRetryableDBError } from '../lib/mongo.js';
 
-// ⭐ 登录尝试计数（IP 维度）：5 分钟内最多 20 次
+//  登录尝试计数（IP 维度）：5 分钟内最多 20 次
 const rateLimitMap = new Map();   // IP → { count, firstAttempt }
 const MAX_ATTEMPTS = 20;
 const WINDOW_MS = 5 * 60 * 1000;
@@ -149,7 +149,7 @@ async function handler(req, res) {
       role: user.role || 'student',
       displayName: user.displayName || user.username,
       pfp: user.pfp || '',
-      tv: Number(user.tokenVersion) || 0,   // ⭐ 会话版本：改密码后旧 token 立即失效
+      tv: Number(user.tokenVersion) || 0,   //  会话版本：改密码后旧 token 立即失效
     }, JWT_SECRET, { expiresIn: '7d' });
 
     // 封禁的人也能登进来 —— 但只有 index 能用，别的页面会被前端踢回去。

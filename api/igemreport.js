@@ -52,7 +52,7 @@ async function handler(req, res) {
         })
         .sort((a, b) => b.uploadedAt - a.uploadedAt);
 
-      // ⭐ 加载已解决状态
+      //  加载已解决状态
       try {
         const db = await connectToDatabase();
         const allNames = files.map(f => f.name);
@@ -113,7 +113,7 @@ async function handler(req, res) {
       const { uploadAnyFile } = await import('../lib/github-upload.js');
       const r = await uploadAnyFile(base64, { folder: FOLDER, filename: finalName });
 
-      // ⭐ 初始化 DB 记录
+      //  初始化 DB 记录
       try {
         const db = await connectToDatabase();
         await db.collection('igem_reports').updateOne(

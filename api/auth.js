@@ -6,11 +6,9 @@ import { auditLog } from '../lib/audit.js';
 import { toWyk } from '../lib/username.js';
 import { invalidateUserCache } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
-
+// IMPORTANT warning: there is a toWyk used, take extra care on stupid username.
 /**
- * 從微軟回傳的 displayName 抽出真名。
- * 例：'2627-5Y16 Li Ching Shun' → 'Li Ching Shun'
- * 若無「數字開頭的學號前綴」，就把整串當真名。
+ * Extract real name from OAuth result 2X2X-XXXX [REAL NAME]
  */
 function extractRealName(msDisplayName) {
   if (!msDisplayName || typeof msDisplayName !== 'string') return '';
@@ -23,9 +21,10 @@ function extractRealName(msDisplayName) {
 
   // 沒有偵測到學號前綴，整串視為真名
   return trimmed;
+  // This line is for teacher account
 }
-
-// ⭐ Cookie 工具
+// Future plannings: Accept google login.
+//  Cookie 工具
 function setCookie(res, name, value, opts = {}) {
   const parts = [`${name}=${encodeURIComponent(value)}`];
   parts.push(`Path=${opts.path || '/'}`);
@@ -36,7 +35,7 @@ function setCookie(res, name, value, opts = {}) {
 
   const cookieStr = parts.join('; ');
 
-  // ⭐ 累积已有 Set-Cookie，而不是覆盖
+  //  累积已有 Set-Cookie，而不是覆盖
   const existing = res.getHeader('Set-Cookie');
   if (!existing) {
     res.setHeader('Set-Cookie', cookieStr);
@@ -67,6 +66,8 @@ function getCookie(req, name) {
  *   1. jsonwebtoken 的 JsonWebTokenError.message 恰好就是 "invalid token"；
  *   2. 前端 auth.js 一看到 401 里含这句话就 logout()。
  * 所以这里既不回传原文，也不把四种完全不同的失败混成一句。
+ * This is to fix bug issue #L003: Invalid token on microsoft login.
+ * Very sus.
  */
 function rejectToken(err, token, kind) {
   const raw = String(token || '');
@@ -117,7 +118,8 @@ function getBaseUrl(req) {
 }
 
 async function handler(req, res) {
-  // ⭐ 兼容性兜底：如果 URL 是纯斜杠形式 /api/auth/callback
+  //  兼容性兜底：如果 URL 是纯斜杠形式 /api/auth/callback
+  // This is for the stupid microsoft login, which does not allow para in link.
   let action = req.query.action || (req.body && req.body.action);
   if (!action && req.url.includes('/api/auth/callback')) {
     action = 'callback';
@@ -128,8 +130,9 @@ async function handler(req, res) {
     const clientId = process.env.MICROSOFT_CLIENT_ID;
     const tenant = process.env.MICROSOFT_TENANT || 'common';
     const baseUrl = getBaseUrl(req);
+    //This is done to preserve the domain, such that the login initiated from one site will not be redirected to another site.
     
-    // ⭐ 强制纯斜杠，不给微软报错的机会
+    //  强制纯斜杠，不给微软报错的机会
     const redirectUri = `${baseUrl}/api/auth/callback`;
     const mode = req.query.mode === 'reset' ? 'reset' : 'login';
 
@@ -155,7 +158,7 @@ async function handler(req, res) {
     const cookieState = getCookie(req, 'oauth_state');
     const mode = getCookie(req, 'oauth_mode') || 'login';
 
-    // ⭐ 無論成功失敗，先清掉 cookie
+    //  無論成功失敗，先清掉 cookie
     setCookie(res, 'oauth_state', '', { path: '/', maxAge: 0 });
     setCookie(res, 'oauth_mode',  '', { path: '/', maxAge: 0 });
 
@@ -170,7 +173,7 @@ async function handler(req, res) {
     const allowedDomain = process.env.ALLOWED_DOMAIN || 'cloud.wyk.edu.hk';
     
     const baseUrl = getBaseUrl(req);
-    // ⭐ 必须和上面的一字不差
+    //  必须和上面的一字不差
     const redirectUri = `${baseUrl}/api/auth/callback`;
 
     try {
@@ -357,7 +360,7 @@ async function handler(req, res) {
       const hashed = await bcrypt.hash(password, 10);
       const targetUsername = toWyk(decoded.username);
 
-      // ⭐ 改密码必须同时撤销全部已签发的会话。
+      //  改密码必须同时撤销全部已签发的会话。
       //   tokenVersion + 1 之后，旧 token 里的 tv 对不上，verifyToken 直接判无效。
       //   以前改完密码旧 token 还能用满 7 天 —— 账号被盗时重置等于没重置。
       const bumped = await db.collection('users').findOneAndUpdate(

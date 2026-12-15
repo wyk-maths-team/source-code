@@ -11,6 +11,7 @@
 //      需要把超时和错误话术收在这里，而不是让前端干等
 //
 // 没有记忆：每次请求都是空 memory，pyBot 不记得上一句。
+// This module is not frequently used, thus disabled, newbie no need maintain this stupid thing, I made this stupid thing when I was really bored.
 
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler, sendError } from '../lib/errors.js';

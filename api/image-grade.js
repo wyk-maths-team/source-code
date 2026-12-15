@@ -18,7 +18,7 @@ import {
   markTaskFailed,
 } from '../lib/ai-fallback.js';
 
-// ⭐ 必须配置这个，否则 Vercel 免费版 10 秒后必断连！
+//  必须配置这个，否则 Vercel 免费版 10 秒后必断连！
 export const config = { maxDuration: 300 };
 
 const IMAGE_TOKEN_COST = 3000;
@@ -52,7 +52,7 @@ async function callDeepSeekVision(prompt, imageUrl, effort) {
             type: 'image_url', 
             image_url: { 
               url: imageUrl,
-              detail: 'low' // ⭐ 核心：降低图片精度，极大加快处理速度，防超时
+              detail: 'low' //  核心：降低图片精度，极大加快处理速度，防超时
             } 
           }
         ]
@@ -63,7 +63,7 @@ async function callDeepSeekVision(prompt, imageUrl, effort) {
     temperature: 0.1 // 评卷最好温度低点，保证稳定
   };
 
-  // ⭐ 加超时控制，防止卡死
+  //  加超时控制，防止卡死
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
@@ -204,7 +204,7 @@ async function handleCreate(req, res, db, decoded) {
 
       auditLog(db, 'image_grade', { problemId, score: finalScore, taskId }, decoded.username, 'info').catch(() => {});
 
-      // ⭐ 直接把结果塞给前端，绝不降级！
+      //  直接把结果塞给前端，绝不降级！
       return res.status(200).json({
         success: true,
         status: 'done',
