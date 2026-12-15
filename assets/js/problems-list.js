@@ -574,6 +574,104 @@
       return html;
     }
 
+    // ═══════════ 高难 (7–9) 难度徽章：按小数连续变体 ═══════════
+    // 样式定义在 assets/css/problems.css 的 .diff-tier-7/8/9；这里只算 CSS 变量。
+    // 7.x 饱和彩虹 → 淡彩星辉；8.x 星辉 → 暗紫电光；9.x 黑底条纹 → 电光品红。
+    const highDifficultyBadge = (() => {
+      const clamp01 = x => Math.max(0, Math.min(1, x));
+      const smooth = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+      const rgbOf = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+      const mixRgb = (a, b, t) => {
+        const A = rgbOf(a), B = rgbOf(b);
+        return 'rgb(' + Math.round(A[0] + (B[0] - A[0]) * t) + ',' + Math.round(A[1] + (B[1] - A[1]) * t) + ',' + Math.round(A[2] + (B[2] - A[2]) * t) + ')';
+      };
+      const rgbaOf = (hex, alpha) => { const c = rgbOf(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha.toFixed(3) + ')'; };
+      const varsToString = vars => Object.keys(vars).map(k => k + ':' + vars[k]).join(';');
+      // HSL 插值：色相走最短弧，饱和度/明度线性变化，避免 RGB 直接混合时掠过高饱和色却发灰。
+      const hslCache = {};
+      const hslOf = hex => {
+        if (hslCache[hex]) return hslCache[hex];
+        const [R, G, B] = rgbOf(hex).map(v => v / 255);
+        const max = Math.max(R, G, B), min = Math.min(R, G, B), d = max - min, l = (max + min) / 2;
+        let h = 0, sat = 0;
+        if (d > 0) {
+          sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === R) h = (G - B) / d + (G < B ? 6 : 0);
+          else if (max === G) h = (B - R) / d + 2;
+          else h = (R - G) / d + 4;
+          h *= 60;
+        }
+        hslCache[hex] = [h, sat * 100, l * 100];
+        return hslCache[hex];
+      };
+      const mixHsl = (a, b, t) => {
+        if (t <= 0) return mixRgb(a, b, 0);
+        const A = hslOf(a), B = hslOf(b);
+        const dh = ((B[0] - A[0] + 540) % 360) - 180;
+        const h = ((A[0] + dh * t) % 360 + 360) % 360;
+        return 'hsl(' + h.toFixed(1) + ',' + (A[1] + (B[1] - A[1]) * t).toFixed(1) + '%,' + (A[2] + (B[2] - A[2]) * t).toFixed(1) + '%)';
+      };
+
+      // 7.x：8 个色 stops，饱和纯色 → 淡彩（呼应 8.0 的星辉色板）
+      const T7_SAT  = ['#ff0000', '#ff8800', '#ffff00', '#00ff00', '#0088ff', '#8800ff', '#ff0088', '#ff0000'];
+      const T7_SOFT = ['#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff', '#e8baff', '#ffb3e6', '#ffb3ba'];
+      // 8.x：星辉淡彩 → 深品红/紫罗兰/电光紫的霓虹夜幕（再交给 9.x 的黑底紫纹）
+      const T8_SOFT = ['#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff', '#e8baff'];
+      const T8_DUSK = ['#d92b8f', '#9a3cff', '#5b2be0', '#7c1bd1', '#3d2bff', '#b02bd9'];
+      // 9.x：原 chaos 紫纹 → 更高能的紫电/品红白热
+      const T9_BASE = ['#4a0088', '#6a00cc', '#8a2be2'];
+      const T9_HOT  = ['#b340ff', '#ff2bd6', '#ffe6ff'];
+
+      function tier7(diff) {
+        const t = clamp01(diff - 7);
+        const vars = {};
+        T7_SAT.forEach((c, i) => { vars['--diff7-c' + (i + 1)] = mixRgb(c, T7_SOFT[i], t); });
+        vars['--diff7-flow'] = (4 - 2.4 * t).toFixed(2) + 's';        // 彩虹流越来越快：4s → 1.6s
+        vars['--diff-aura'] = (t * 0.96).toFixed(3);                  // 星辉旋转层从无到几乎全覆盖
+        // 文字只取纯白或纯黑，不做灰阶插值：7.00–7.04 沿用原版白字，7.05 起背景尚鲜亮就换纯黑字。
+        vars['--diff-fg'] = t >= 0.05 - 1e-9 ? 'rgb(0,0,0)' : 'rgb(255,255,255)';
+        vars['--diff-shadow'] = 'none';
+        return { extraClass: 'diff-badge diff-tier-7', style: varsToString(vars) };
+      }
+
+      function tier8(diff) {
+        const t = clamp01(diff - 8);
+        const vars = {};
+        T8_SOFT.forEach((c, i) => { vars['--diff8-c' + (i + 1)] = mixHsl(c, T8_DUSK[i], t); });
+        vars['--diff8-spin'] = (4 - 2.8 * t).toFixed(2) + 's';        // 转圈越来越快：4s → 1.2s
+        const rayA = Math.pow(t, 1.6) * 0.55;
+        vars['--diff8-ray'] = rgbaOf('#ffe4ff', rayA);                // 星芒射线渐显
+        vars['--diff8-ray2'] = rgbaOf('#cf9aff', rayA * 0.8);
+        vars['--diff8-dark'] = rgbaOf('#070012', Math.pow(t, 1.35) * 0.6);   // 暗纹随星级加深，为 9.x 的黑底让路
+        // 前半段背景仍偏亮：纯黑字；越过 0.76 后背景已沉入霓虹暗夜：直接换纯白字 + 紫色辉光。
+        // 不做黑白之间的线性灰阶插值，避免 8.5 左右出现灰字压在中间调背景上。
+        const whitePhase = t >= 0.76 - 1e-9;   // 容差：避免 8.76 因浮点误差落到 0.759999… 而仍是黑字
+        vars['--diff-fg'] = whitePhase ? 'rgb(255,255,255)' : 'rgb(0,0,0)';
+        const glowA = whitePhase ? 0.35 + 0.65 * smooth(0.76, 0.96, t) : 0;
+        vars['--diff-shadow'] = whitePhase ? '0 0 4px rgba(138,43,226,' + glowA.toFixed(3) + ')' : 'none';
+        return { extraClass: 'diff-badge diff-tier-8', style: varsToString(vars) };
+      }
+
+      function tier9(diff) {
+        const t = clamp01(diff - 9);
+        const vars = {};
+        T9_BASE.forEach((c, i) => { vars['--diff9-c' + (i + 1)] = mixRgb(c, T9_HOT[i], t); });
+        vars['--diff9-speed'] = (0.2 - 0.06 * t).toFixed(3) + 's';    // 保持原有快节奏，仅略加速：0.2s → 0.14s
+        const glow = mixRgb('#8a2be2', '#ff4fd8', t);
+        vars['--diff-shadow'] = t < 0.01 ? '0 0 4px #8a2be2'
+          : '0 0 ' + (4 + 4 * t).toFixed(1) + 'px ' + glow + ', 0 0 ' + (t * 12).toFixed(1) + 'px ' + mixRgb('#8a2be2', '#ff2bd6', t);
+        vars['--diff-fg'] = 'rgb(255,255,255)';
+        return { extraClass: 'diff-badge diff-tier-9', style: varsToString(vars) };
+      }
+
+      return function highDifficultyBadge(diff) {
+        if (!(diff >= 7)) return null;
+        if (diff < 8) return tier7(diff);
+        if (diff < 9) return tier8(diff);
+        return tier9(Math.min(diff, 10));   // 10 级封顶，避免更高数值时小数部分回绕
+      };
+    })();
+
     function renderTableBody(problems) {
       const isAdmin = getCurrentUser()?.role === 'admin' || getCurrentUser()?.role === 'root';
       let rowsHtml = '';
@@ -622,13 +720,13 @@
             const t = (diff - 6) / 1;
             const lightness = 60 - t * 25;
             colorStyle = `background-color:hsl(0,70%,${lightness}%)!important;color:#ffffff!important;border-radius:4px;padding:0 6px;`;
-          } else if (diff >= 7 && diff < 8) {
-            extraClass = 'rainbow-bg';
-            colorStyle = `color:#000000!important;border-radius:4px;padding:0 6px;`;
-          } else if (diff >= 8 && diff < 9) {
-            extraClass = 'star-shine';
-            colorStyle = `color:#000000!important;border-radius:4px;padding:0 6px;`;
+          } else if (diff >= 7) {
+            // 7–10 级：彩虹 → 星辉 → 混沌 的连续小数变体（见 highDifficultyBadge）
+            const badge = highDifficultyBadge(diff);
+            extraClass = badge.extraClass;
+            colorStyle = badge.style;
           } else {
+            // 0 < diff < 1 的极端边界沿用原逻辑落入 chaos
             extraClass = 'chaos';
             colorStyle = `color:#ffffff!important;border-radius:4px;padding:0 6px;`;
           }

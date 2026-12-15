@@ -57,22 +57,29 @@
 .fa-red{color:#c62828}
 #randomUnsolvedBtn,a[href="/problems/bookmarked"]{font-weight:600;border-radius:20px;padding:.4rem 1.2rem;transition:all .2s ease;box-shadow:0 2px 4px #0000000d}
 #randomUnsolvedBtn:hover,a[href="/problems/bookmarked"]:hover{transform:translateY(-1px);box-shadow:0 4px 12px #0000001f}
-.rainbow-bg{background:linear-gradient(90deg,red,#f80,#ff0,#0f0,#08f,#80f,#f08,red);background-size:300% 100%;animation:rainbowFlow 4s linear infinite;color:#fff!important;border-radius:4px;padding:0 6px}
-@keyframes rainbowFlow {
-0%{background-position:0 0}
-100%{background-position:300% 0}
-}
-.star-shine{position:relative;color:#000!important;border-radius:4px;padding:0 6px;overflow:hidden;z-index:0}
-.star-shine::before{content:'';position:absolute;top:-100%;left:-100%;width:300%;height:300%;background:conic-gradient(from 0deg,#ffb3ba,#ffdfba,#ffffba,#baffc9,#bae1ff,#e8baff,#ffb3ba,#ffb3ba,#ffdfba,#ffffba,#baffc9,#bae1ff,#e8baff,#ffb3ba);animation:starRotate 4s linear infinite;z-index:-1}
-@keyframes starRotate {
-0%{transform:rotate(0deg)}
-100%{transform:rotate(360deg)}
-}
+/* ===== Difficulty 7–9: continuous variants (rendered by problems-list.js highDifficultyBadge) =====
+   7.x  saturated rainbow flow → soft pastel star-shine takes over
+   8.x  pastel star-shine → violet/magenta electric dusk with rotating rays
+   9.x  black chaotic stripes heating up from dark violet to hot magenta / white-hot
+   The decimal part drives colours, speed, glow and text colour through CSS variables. */
+.diff-tier-7,.diff-tier-8,.diff-tier-9{position:relative;z-index:0;overflow:hidden;border-radius:4px;padding:0 6px;color:var(--diff-fg,#000)!important;text-shadow:var(--diff-shadow,none)}
+
+.diff-tier-7{background-image:linear-gradient(90deg,var(--diff7-c1),var(--diff7-c2),var(--diff7-c3),var(--diff7-c4),var(--diff7-c5),var(--diff7-c6),var(--diff7-c7),var(--diff7-c8),var(--diff7-c1));background-size:300% 100%;animation:diffRainbowFlow var(--diff7-flow,4s) linear infinite}
+.diff-tier-7::before{content:'';position:absolute;top:-100%;left:-100%;width:300%;height:300%;background:conic-gradient(from 0deg,#ffb3ba,#ffdfba,#ffffba,#baffc9,#bae1ff,#e8baff,#ffb3ba,#ffb3ba,#ffdfba,#ffffba,#baffc9,#bae1ff,#e8baff,#ffb3ba);animation:diffStarRotate 4s linear infinite;opacity:var(--diff-aura,0);z-index:-1;pointer-events:none}
+@keyframes diffRainbowFlow{0%{background-position:0 0}100%{background-position:300% 0}}
+
+.diff-tier-8::before{content:'';position:absolute;top:-100%;left:-100%;width:300%;height:300%;background:repeating-conic-gradient(from 0deg,transparent 0deg,transparent 8deg,var(--diff8-ray,transparent) 10deg,transparent 12deg,transparent 19deg),repeating-conic-gradient(from 0deg,transparent 0deg,transparent 26deg,var(--diff8-ray2,transparent) 27deg,transparent 28.5deg,transparent 42deg),repeating-conic-gradient(from 0deg,transparent 0deg,transparent 14deg,var(--diff8-dark,transparent) 22deg,transparent 30deg,transparent 46deg),conic-gradient(from 0deg,var(--diff8-c1),var(--diff8-c2),var(--diff8-c3),var(--diff8-c4),var(--diff8-c5),var(--diff8-c6),var(--diff8-c1),var(--diff8-c1),var(--diff8-c2),var(--diff8-c3),var(--diff8-c4),var(--diff8-c5),var(--diff8-c6),var(--diff8-c1));animation:diffStarRotate var(--diff8-spin,4s) linear infinite;z-index:-1;pointer-events:none}
+@keyframes diffStarRotate{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+
+.diff-tier-9{background-color:#000;background-image:repeating-linear-gradient(45deg,#000 0,#000 8px,var(--diff9-c1) 8px,var(--diff9-c1) 10px),repeating-linear-gradient(-30deg,#000 0,#000 12px,var(--diff9-c2) 12px,var(--diff9-c2) 14px),repeating-linear-gradient(70deg,#000 0,#000 15px,var(--diff9-c3) 15px,var(--diff9-c3) 17px);background-blend-mode:screen;animation:diffChaosMove var(--diff9-speed,.2s) linear infinite}
+@keyframes diffChaosMove{0%{background-position:0 0,5px 10px,-10px -5px}100%{background-position:20px 20px,30px 5px,10px -15px}}
+
+@media (prefers-reduced-motion:reduce){.diff-tier-7,.diff-tier-7::before,.diff-tier-8::before,.diff-tier-9{animation:none!important}}
+
+/* Legacy fallback kept for the extreme 0 < diff < 1 boundary (problems-list.js still emits .chaos there). */
 .chaos{background:#000;background-image:repeating-linear-gradient(45deg,#000 0,#000 8px,#4a0088 8px,#4a0088 10px),repeating-linear-gradient(-30deg,#000 0,#000 12px,#6a00cc 12px,#6a00cc 14px),repeating-linear-gradient(70deg,#000 0,#000 15px,#8a2be2 15px,#8a2be2 17px);background-blend-mode:screen;animation:chaosMove .2s linear infinite;color:#fff!important;border-radius:4px;padding:0 6px;text-shadow:0 0 4px #8a2be2}
-@keyframes chaosMove {
-0%{background-position:0 0,5px 10px,-10px -5px}
-100%{background-position:20px 20px,30px 5px,10px -15px}
-}
+@keyframes chaosMove{0%{background-position:0 0,5px 10px,-10px -5px}100%{background-position:20px 20px,30px 5px,10px -15px}}
+
 #paginationTopContainer,#paginationContainer{min-height:40px}
 #refreshProblemsBtn{width:38px;height:38px;padding:0!important;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:1.2rem;line-height:1;cursor:pointer;transition:background .2s ease,transform .15s ease,box-shadow .2s ease;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 #refreshProblemsBtn:hover{background:var(--accent-hover);transform:scale(1.05);box-shadow:0 2px 8px #00000026}
