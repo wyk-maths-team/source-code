@@ -5,7 +5,7 @@
 //   - 第 N 次兌換（N 從 0 開始，每次 +1）會乘上 0.9^N，越換越少
 //   - 時間存在 users.charge = { seconds, count }
 //   - 可以手動把時間減掉（取整到分鐘，向上取整）
-
+// A stupid module, you don't need to know what's happening here.
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';

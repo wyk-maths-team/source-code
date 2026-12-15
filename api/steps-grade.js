@@ -257,7 +257,7 @@ async function handleCreate(req, res, db, decoded) {
     });
   }
 
-    // ⭐ 前置余额校验
+    //  前置余额校验
   // 门槛 = 一次判题的大致最低消耗（不是最终扣费额）
   //   真正的扣费在判分结束后按 AI 返回的 usage 结算
   const tokenCost = Math.max(3000, Math.round((Number(problem.difficulty) || 1) * 1000));
@@ -402,7 +402,7 @@ async function handleCreate(req, res, db, decoded) {
 
       auditLog(db, 'steps_grade', { problemId, score: finalScore, taskId, model: modelKey, handledBy: 'api' }, decoded.username, 'info').catch(() => {});
 
-      // ⭐ 同步返回完成结果
+      //  同步返回完成结果
       return respond(200, {
         success: true,
         status: 'done',

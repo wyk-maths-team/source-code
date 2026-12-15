@@ -38,7 +38,7 @@ async function handler(req, res) {
     return res.status(400).json({ success: false, message: 'Subject does not match problem' });
   }
 
-  // ⭐ 修复：兼容 ans 字段
+  //  修复：兼容 ans 字段
   const refAnswer = problem.ans || problem.answer || '';
 
   const submissionId = genId('PS');
@@ -67,7 +67,7 @@ async function handler(req, res) {
   // 2. 构建 Prompt 并调用 DeepSeek API
   const prompt = buildPortGradePrompt({
     statement: problem.statement || '',
-    referenceAnswer: refAnswer, // ⭐ 使用兼容后的变量
+    referenceAnswer: refAnswer, //  使用兼容后的变量
     studentSteps: stepsStr,
     maxScore: problem.maxScore || 100,
     subject: String(subject)

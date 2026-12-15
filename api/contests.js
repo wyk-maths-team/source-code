@@ -99,7 +99,7 @@ async function handler(req, res) {
 
       let isParticipant = Array.isArray(contest.participants) && contest.participants.includes(username);
 
-      // ⭐ 特殊竞赛：检查是否属于某 team
+      //  特殊竞赛：检查是否属于某 team
       let teamInfo = null;
       if (contest.special) {
         const team = await db.collection('teams').findOne({
@@ -122,7 +122,7 @@ async function handler(req, res) {
 
       let normProblems = normalizeProblems(contest.problems);
 
-      // ⭐ Fallback：contest.problems 為空 → 從 contest_results 反推題目 ID
+      //  Fallback：contest.problems 為空 → 從 contest_results 反推題目 ID
       if (normProblems.length === 0) {
         const resultPids = await db.collection('contest_results')
           .distinct('problemId', { contestId: contest.id });
@@ -196,7 +196,7 @@ async function handler(req, res) {
         );
       }
 
-            // 2) 當前用戶分數 / 狀態 / wrongAttempts（⭐ 唯一一個讀 contest_results 的地方）
+            // 2) 當前用戶分數 / 狀態 / wrongAttempts（ 唯一一個讀 contest_results 的地方）
       const scoreUsername = teamInfo ? String(teamInfo.id) : username;
       tasks.push(
         db.collection('contest_results')
@@ -214,7 +214,7 @@ async function handler(req, res) {
               scores[r.problemId] = r.score;
               attempts[r.problemId] = Number(r.wrongAttempts) || 0;
               locked[r.problemId] = r.locked === true;
-              // ⭐ WA 锁定 → 状态永远 failed
+              //  WA 锁定 → 状态永远 failed
               if (r.locked === true) states[r.problemId] = 'failed';
               else if (r.solved === true) states[r.problemId] = 'passed';
               else if (r.score > 0) states[r.problemId] = 'partial';
@@ -479,11 +479,11 @@ async function handler(req, res) {
   return res.status(400).json({ success: false, message: 'Invalid action' });
 }
 
-// ====== 統計（⭐ problems[pid] 改為 { score, wrongAttempts }）======
+// ====== 統計（ problems[pid] 改為 { score, wrongAttempts }）======
 async function calculateContestStats(db, contest) {
   let participants = Array.isArray(contest.participants) ? contest.participants : [];
 
-  // ⭐ Special contest：从 teams 反推，补齐 participants 里缺失的 team
+  //  Special contest：从 teams 反推，补齐 participants 里缺失的 team
   if (contest.special) {
     try {
       const teams = await db.collection('teams')
@@ -550,7 +550,7 @@ async function calculateContestStats(db, contest) {
       return a.lastTime - b.lastTime;
     });
 
-  // ⭐ 補齊 displayName / realName / pfp
+  //  補齊 displayName / realName / pfp
   const usernames = sorted.map(p => p.username);
   let nameMap = {};
   if (usernames.length > 0) {
@@ -583,7 +583,7 @@ async function calculateContestStats(db, contest) {
     };
   });
 
-  // ⭐ Special contest：用队伍名替代
+  //  Special contest：用队伍名替代
   let finalParticipants = enriched;
   if (contest.special) {
     const teamIds = sorted

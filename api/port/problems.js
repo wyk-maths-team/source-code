@@ -17,10 +17,10 @@ async function handler(req, res) {
   const col = db.collection('port_problems');
 
   // ==========================================
-  // ⭐ POST: 更新题目（仅 Root 可操作）
+  //  POST: 更新题目（仅 Root 可操作）
   // ==========================================
   if (req.method === 'POST' && req.query.action === 'update') {
-    // ⭐ 接收 ans，同时也兼容 answer
+    //  接收 ans，同时也兼容 answer
     const { id, maxScore, statement, ans, answer } = req.body || {};
     if (!id) return res.status(400).json({ success: false, message: 'Missing problem ID' });
 
@@ -28,7 +28,7 @@ async function handler(req, res) {
     if (maxScore !== undefined) updateData.maxScore = Number(maxScore) || 100;
     if (statement !== undefined) updateData.statement = String(statement);
     
-    // ⭐ 统一保存到 ans
+    //  统一保存到 ans
     const finalAns = ans !== undefined ? ans : answer;
     if (finalAns !== undefined) updateData.ans = String(finalAns);
     
@@ -43,7 +43,7 @@ async function handler(req, res) {
   }
 
   // ==========================================
-  // ⭐ GET: 查询题目（列表或单题）
+  //  GET: 查询题目（列表或单题）
   // ==========================================
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });

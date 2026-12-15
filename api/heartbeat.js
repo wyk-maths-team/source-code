@@ -15,7 +15,7 @@ async function handler(req, res) {
   try {
     const db = await connectToDatabase();
 
-    // ⭐ 显式下线（登出按钮触发）
+    //  显式下线（登出按钮触发）
     if (action === 'offline') {
       await db.collection('users').updateOne(
         { username: decoded.username },
@@ -30,7 +30,7 @@ async function handler(req, res) {
       { $set: { lastSeenAt: new Date() },$inc: { heartbeatCount: 1 },$unset: { explicitlyOffline: '' } }
     );
     
-    // ⭐ 修复：这里用 decoded.username
+    //  修复：这里用 decoded.username
     const unreadCount = await db.collection('messages').countDocuments({ 
       username: decoded.username, 
       read: false 

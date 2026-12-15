@@ -4,7 +4,7 @@ import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
-
+// This is a practise document for me to practise js, can just ignore it.
 const MAX_TITLE_LEN   = 100;
 const MAX_DETAILS_LEN = 2000;
 const MAX_RANGE_DAYS  = 400;

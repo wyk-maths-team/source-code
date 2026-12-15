@@ -1,23 +1,3 @@
-此非常人可受，吾应先考试之急，而后开发之缓。
-
-吾观乎时间表，八日赴战，固然时日无多，而书柜之册，积灰已多，此间悲苦，何人可知？
-
-起视桌面，卷子如丘，闻讲师之言，如丧钟之音；
-光阴瞬逝，而吾无长进，欲发奋图强，却已颓废。
-
-孟子曰：“天将降大任于是人也，必先苦其心志，劳其筋骨。”
-今吾为渡考试之大劫，必先刷足卷子，摧其心智；抄其错题，劳其筋骨；断其网络，空乏其身；封其代码编辑器，行拂乱其所为。
-如此动心忍性，方能增益吾考试之所不能也。
-
-代码与考试，二者不可兼得，吾终舍代码而取学习者。
-
-呜呼！回想昔日，吾规划有方，思维灵活，下笔有神，傲视群雄；
-奈何如今，竟被极易之题卡壳甚久，为几多选项抓耳挠腮。
-
-待八日之后，渡此大劫，必提剑杀回——捣其诈骗窝点，黑其破站题库！
-
-今当撤离，临表涕零，不知所言。
-
 # WYK Maths Team
 
 A web-based mathematics practice and assessment platform developed for a secondary school olympiad team.
@@ -26,7 +6,7 @@ A web-based mathematics practice and assessment platform developed for a seconda
 
 ## Overview
 
-WYK Maths Team is a production web application used for daily mathematical practice. It provides a problem bank, an automated judging system, AI-assisted evaluation of free-form responses, timed contests, head-to-head matches, and an administrative console.
+WYK Maths Team is a production web application used for daily mathematical practice. It provides a problem bank, an automated judging system, AI-assisted evaluation of free-form responses, timed contests, head-to-head matches, a gamified study map, and an administrative console.
 
 The system has operated continuously and manages real student accounts, submissions, and assessment records.
 
@@ -49,17 +29,20 @@ Any local configuration required to operate the system is environment-specific a
 
 ### Judging
 
-Submitted answers are validated through one of three mechanisms:
+The server-side `judge()` in `lib/submission.js` has two paths. The answer modes offered by the problem page prepare input for those paths:
 
 | Mechanism | Description |
 | --- | --- |
-| Numeric comparison | Floating-point tolerance with significant-figure handling |
-| Expression equivalence | Symbolic comparison, so algebraically equivalent forms are accepted |
-| Custom script | Author-supplied JavaScript evaluated inside a QuickJS sandbox, subject to a 16 MB memory ceiling and a 1.5 second execution limit |
+| Numeric comparison | The submitted text must parse as a finite number and is accepted when `abs(user - ans) < 1e-6`. The server does not perform significant-figure handling or symbolic equivalence. Some front-end modes evaluate simple arithmetic expressions to a decimal first. |
+| Custom script | If a problem defines `logic`, the author-supplied JavaScript receives `(ans, userAnswer)` inside a QuickJS WebAssembly sandbox, subject to a 16 MB memory ceiling and a 1.5 second execution limit. A score of 100 counts as Accepted. |
 
-### AI-Assisted Evaluation
+Problems without `logic` and without a numeric `ans` cannot be judged by the numeric path (they return a system error), so they should be authored with `logic` or scored through the AI steps flow.
 
-Free-form and handwritten responses are assessed by language models. Three input modes are supported: plain text, structured step-by-step working, and photographic capture. Model output is advisory; human review takes precedence.
+### AI-Assisted Evaluation and the Study Map
+
+Detailed working (`steps`) is sent to `/api/steps-grade` and graded by the configured language-model chain (currently a DeepSeek model routed through `lib/model-router.js`). A score of 100 is authoritative for acceptance: the endpoint records the submission and updates `userstats.states[problemId] = 'passed'`; lower scores are stored as partial/wrong. Handwritten photos go through the image grading path, which also records the resulting state. The model result is not merely advisory.
+
+The study map (`/map`, `map.html`) adds chapters, stele progress, energy, daily quests, chests and a token shop on top of the main problem bank. On the map, a normal solve costs 1 energy and a devil-stele solve costs 3; energy can be bought (120 energy for 50,000 tokens) or claimed from daily quests. Devil Passes are priced on the server from map progress, rating, time and quantity, and can fail on use depending on rating. Pass-cleared problems can be upsolved by hand; an upsolve Accepted through the main judge has a 10% chance to return one Devil Pass. Map solves verify that the main judge (`userstats.states`) already marked the problem passed, with the numeric/logic judge kept only as a fallback for direct requests.
 
 ### Contests and Matches
 
@@ -87,10 +70,10 @@ Free-form and handwritten responses are assessed by language models. Three input
 | Database | MongoDB Atlas |
 | Judging sandbox | QuickJS compiled to WebAssembly |
 | Mathematics typesetting | KaTeX |
-| Charting | Chart.js |
+| Charting | amCharts 5 |
 | Iconography | Font Awesome |
 
-The client is a multi-page application of 63 HTML documents and approximately 40 serverless endpoints. Static assets carry content-derived version identifiers and are served with immutable caching; HTML documents are served with revalidation, so deployments propagate immediately.
+The client is a multi-page application of over 100 HTML documents (112 at the time of writing) and over 60 serverless modules under `api/` (including the `admin/`, `port/` and shared helper modules). Static assets carry content-derived version identifiers and are served with immutable caching; HTML documents are served with revalidation, so deployments propagate immediately.
 
 There is no build step. Files are deployed as authored.
 
@@ -272,6 +255,8 @@ Appending CSS in three passes with `Add-Content -Encoding utf8` produced a 3.6 K
 ## Status
 
 The codebase is in active production use. It retains the ordinary accumulation of a long-running system: transitional modules, superseded approaches, and areas identified for revision. It is published as a working implementation rather than as a reference design.
+
+Map and study-system state is persisted in dedicated collections (`game_steles`, `game_progress`, `game_claims`, `game_daily`, `items`, `userstats`). Purchases, chest claims and daily-quest claims use atomic conditional updates so concurrent requests cannot double-spend tokens or duplicate rewards. The description in this README reflects the code at the time of writing; when documentation and implementation disagree, read the implementation.
 
 ---
 
