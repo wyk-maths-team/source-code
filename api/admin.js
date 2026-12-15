@@ -16,6 +16,7 @@
 import { connectToDatabase } from './_db.js';
 import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
+import { canManageMember } from '../lib/schools.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import * as nodeCrypto      from 'crypto';
 import * as nodeUtil        from 'util';
@@ -447,6 +448,10 @@ async function handleFlagUser(req, res, db, decoded) {
     ? `[RED CARD] Your account has been suspended due to severe violation of Terms of Service (inappropriate content).`
     : `[YELLOW CARD] You have been warned for inappropriate behavior or rule violation. Please follow the rules.`;
 
+  // School admins may only manage students of their own school.
+  if (decoded.role === 'admin' && !canManageMember(decoded, target)) {
+    return fail(res, 403, 'Admins can only manage students in their own school');
+  }
   // 3. 更新用户状态 (红牌封号，黄牌记过)
   const updateData = isRed 
     ? { $set: { banned: true } } 

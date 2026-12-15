@@ -285,7 +285,7 @@ async function handler(req, res) {
   // ── Batch mode (separate flow) ──
   // 入参校验与配额都在 handleBatch 里先做完，超限的批量请求连数据库都不会碰。
   if (req.query?.action === 'batch') {
-    return handleBatch(req, res, rawUsername, now);
+    return handleBatch(req, res, rawUsername, now, decoded.schoolId || 'wyk');
   }
 
   // ── Rate limit (single submissions) ──
@@ -480,6 +480,8 @@ async function handleSingleSubmit(ctx) {
     subid: generateSubid(),
     answer: type === 'text' ? String(answer) : '',
     image: imageUrl,
+    // 提交时快照提交者当时的学校；将来转校不改写这条历史记录。
+    schoolId: decoded.schoolId || 'wyk',
   };
   if (teamMeta) {
     submissionData.submittedBy = teamMeta.submittedBy;
@@ -634,7 +636,7 @@ async function handleSingleSubmit(ctx) {
 
 // ═══════════════ Batch submission flow ═══════════════
 
-async function handleBatch(req, res, username, now) {
+async function handleBatch(req, res, username, now, schoolId) {
   const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
   const { paperId, answers } = body;
   if (!paperId || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
@@ -727,6 +729,7 @@ async function handleBatch(req, res, username, now) {
         problemId: pid,
         type: 'text',
         timestamp: now,
+        schoolId: schoolId || 'wyk',
         status: encodeStatus({ score: jr.score, correct: jr.correct, systemError: jr.systemError }),
         comment: jr.comment,
         subid,

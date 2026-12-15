@@ -1,6 +1,7 @@
 // api/steps-grade.js
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
+import { schoolIdOfUser } from '../lib/schools.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { auditLog } from '../lib/audit.js';
 import { askDeepSeekAPI } from '../lib/deepseek-api.js';
@@ -362,7 +363,8 @@ async function handleCreate(req, res, db, decoded) {
         timestamp: new Date(), status: encodeStatus({ score: finalScore }),
         comment: result.comment, answer: steps.trim(), markedAt: new Date(),
         aiGraded: true, handledBy: 'api', usedModel: modelKey, taskId,
-        judgingMs: result.elapsed, judgingModel: modelKey, tokenUsage: result.tokenUsage || tokenCost
+        judgingMs: result.elapsed, judgingModel: modelKey, tokenUsage: result.tokenUsage || tokenCost,
+        schoolId: decoded.schoolId || 'wyk',
       });
 
       // 更新 userstats（统一管线：todayAC / firstTryCount / rating 缓存）
@@ -500,7 +502,8 @@ async function handlePoll(req, res, db, decoded) {
           subid, username: claimed.username, problemId: claimed.problemId, type: 'steps',
           timestamp: new Date(), status: encodeStatus({ score: finalScore }), comment,
           answer: claimed.steps, markedAt: new Date(), aiGraded: true, handledBy: claimed.handledBy || 'bridge',
-          usedModel: claimed.usedModel || null, taskId, judgingMs: claimed.elapsedMs || null, tokenUsage: claimed.result?.tokenUsage || tokenCost
+          usedModel: claimed.usedModel || null, taskId, judgingMs: claimed.elapsedMs || null, tokenUsage: claimed.result?.tokenUsage || tokenCost,
+          schoolId: claimed.username === decoded.username ? (decoded.schoolId || 'wyk') : await schoolIdOfUser(db, claimed.username)
         });
         const pid = String(claimed.problemId);
         const isFirstAC = await updateUserStats(db, claimed.username, pid, finalScore === 100);

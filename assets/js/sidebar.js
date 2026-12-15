@@ -96,6 +96,7 @@
       <ul>
         <li><a href="/problems" class="sidebar-link require-login" data-page="problems"><i class="fa-solid fa-list-check fa-fw"></i> Problems</a></li>
         <li><a href="${ownSubmissionsUrl}" class="sidebar-link require-login" data-page="submissions"><i class="fa-solid fa-paper-plane fa-fw"></i> Your Submissions</a></li>
+        <li><a href="/submissions/school" class="sidebar-link require-login" data-page="school-submissions"><i class="fa-solid fa-school fa-fw"></i> School Submissions</a></li>
         <li><a href="/submissions" class="sidebar-link require-login" data-page="all-submissions"><i class="fa-solid fa-pen-to-square fa-fw"></i> All Submissions</a></li>
         <li><a href="/leaderboard" class="sidebar-link require-login" data-page="ranklist"><i class="fa-solid fa-ranking-star fa-fw"></i> Leaderboard</a></li>
         <li><a href="/map?map=HA" class="sidebar-link require-login" data-page="map"><i class="fas fa-map fa-fw"></i> Game Map</a></li>
@@ -105,6 +106,7 @@
         <li><a href="/resources" class="sidebar-link require-login" data-page="resources"><i class="fa-solid fa-folder-open fa-fw"></i> Resources</a></li>
         <li><a href="/contest" class="sidebar-link require-login" data-page="contest"><i class="fa-solid fa-trophy fa-fw"></i> Contests</a></li>
         ${isAdmin ? `
+          <li><a href="/organizations" class="sidebar-link require-login sidebar-link-admin" data-page="organizations"><i class="fa-solid fa-building-columns fa-fw"></i> Organizations</a></li>
           <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
           ${adminMenu}
           <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
@@ -248,6 +250,8 @@
 
   // ---- Active 高亮 ----
   const path = window.location.pathname;
+  const sidebarQuery = new URLSearchParams(window.location.search);
+  const submissionsViewParam = path === '/submissions' ? (sidebarQuery.get('view') || 'all') : '';
   const links = sidebar.querySelectorAll('.sidebar-link');
   links.forEach(link => {
     const page = link.getAttribute('data-page');
@@ -287,8 +291,10 @@
 
     if (page === 'problems' && path.startsWith('/problems')) link.classList.add('active');
     else if (page === 'resources' && path.startsWith('/resources')) link.classList.add('active');
-    else if (page === 'submissions' && path.startsWith('/submissions/user')) link.classList.add('active');
-    else if (page === 'all-submissions' && path === '/submissions') link.classList.add('active');
+    else if (page === 'submissions' && (path.startsWith('/submissions/user') || (path === '/submissions' && submissionsViewParam === 'your'))) link.classList.add('active');
+    else if (page === 'school-submissions' && (path.startsWith('/submissions/school') || (path === '/submissions' && submissionsViewParam === 'school'))) link.classList.add('active');
+    else if (page === 'all-submissions' && path === '/submissions' && submissionsViewParam !== 'your' && submissionsViewParam !== 'school') link.classList.add('active');
+    else if (page === 'organizations' && path.startsWith('/organizations')) link.classList.add('active');
     else if (page === 'ranklist' && path.startsWith('/leaderboard')) link.classList.add('active');
     else if (page === 'template' && path.startsWith('/settings')) link.classList.add('active');
     else if (page === 'credits' && path.startsWith('/credits')) link.classList.add('active');

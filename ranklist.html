@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='2f8a086a';</script>
+<script>window.__BUILD_V='4806e69f';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=2f8a086a" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=4806e69f" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=2f8a086a" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=4806e69f" />
   <style>
     /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
        原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
@@ -656,8 +656,38 @@
     :root[data-theme="dark"] .rank-pill.rank-2, :root[data-theme="scifi"] .rank-pill.rank-2 { color: #e2e8f0; background: linear-gradient(135deg, rgba(148,163,184,.24), rgba(148,163,184,.10)); border-color: rgba(148,163,184,.38); }
     :root[data-theme="dark"] .rank-pill.rank-3, :root[data-theme="scifi"] .rank-pill.rank-3 { color: #fdba74; background: linear-gradient(135deg, rgba(249,115,22,.26), rgba(249,115,22,.10)); border-color: rgba(249,115,22,.40); }
 
+    /* ── All Users / School scope toggle + school column ── */
+    .leaderboard-container .scope-tabs {
+      background: color-mix(in srgb, var(--accent) 10%, var(--c-surface-sunken));
+      border-color: color-mix(in srgb, var(--accent) 24%, var(--border-color));
+    }
+    .leaderboard-container .scope-tabs .period-btn i { margin-right: 5px; font-size: .88em; }
+    .leaderboard-container .scope-tabs .period-btn.active {
+      background: var(--accent); color: #fff;
+      box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .leaderboard-container .lb-school-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+    .leaderboard-container .lb-school-link {
+      display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+      color: var(--text-primary); text-decoration: none; font-weight: 500;
+    }
+    .leaderboard-container .lb-school-link > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .leaderboard-container .lb-school-link:hover > span:last-child { color: var(--accent); text-decoration: underline; }
+    .leaderboard-container .lb-school-logo {
+      width: 22px; height: 22px; flex: none; object-fit: contain; border-radius: 5px;
+      background: rgba(255,255,255,.72);
+    }
+    .leaderboard-container .lb-school-monogram {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
+      color: var(--accent); font-size: .72rem; font-weight: 800;
+    }
+    .leaderboard-container .lb-school-none { color: var(--text-secondary); }
+
     @media (max-width: 760px) {
       .leaderboard-container { padding: 1rem .85rem .85rem; border-radius: 16px; }
+      .leaderboard-container .lb-school-cell { max-width: 150px; }
+      .leaderboard-container .lb-school-link > span:last-child { max-width: 112px; }
       .leaderboard-container .page-header h1 { font-size: 1.35rem; }
       .lb-me-card { gap: 10px; padding: 10px 12px; }
       .lb-me-divider { display: none; }
@@ -676,10 +706,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=2f8a086a">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=2f8a086a">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=2f8a086a">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=2f8a086a">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=4806e69f">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=4806e69f">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=4806e69f">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=4806e69f">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -689,8 +719,8 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=2f8a086a" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=4806e69f" data-part="body"></script>
 <!-- moj-core-body:end -->          
-  <script src="/assets/js/pages/ranklist.js?v=2f8a086a"></script>
+  <script src="/assets/js/pages/ranklist.js?v=4806e69f"></script>
 </body>
 </html>

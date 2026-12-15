@@ -9,6 +9,18 @@
       document.getElementById('mainContent').innerHTML = '<div class="error-msg">Invalid URL.</div>';
       throw new Error('No username');
     }
+    let schoolOptions = [];
+    let mySchoolId = editorUser.schoolId || '';
+
+    async function loadSchools() {
+      try {
+        const data = await apiCall('/api/organizations?action=options');
+        if (data && data.success) {
+          schoolOptions = data.schools || [];
+          mySchoolId = data.mySchoolId || mySchoolId;
+        }
+      } catch (err) { console.error('Failed to load schools', err); }
+    }
     const username = decodeURIComponent(pathMatch[1]);
     document.title = `Edit ${username} - WYK Maths Team`;
 
@@ -79,6 +91,10 @@
                 </select>
               </label>
             </div>
+            <div class="form-group" id="editSchoolField" style="display:none;">
+              <label>School: <select id="editSchool"></select></label>
+              <div style="font-size:.78rem;color:var(--text-secondary);margin-top:.35rem;">Transferring an account moves it to the chosen school. Past submissions stay with the old school. Only root can change a school.</div>
+            </div>
             <div class="form-group">
               <label>
                 <input type="checkbox" id="editBanned" ${targetUser.banned ? 'checked' : ''} ${canBan ? '' : 'disabled'}> Banned
@@ -105,6 +121,15 @@
 
       document.getElementById('mainContent').innerHTML = html;
 
+      if (editorUser.role === 'root' && document.getElementById('editSchoolField')) {
+        document.getElementById('editSchoolField').style.display = '';
+        const sel = document.getElementById('editSchool');
+        sel.innerHTML = schoolOptions.map(function (x) {
+          return '<option value="' + escapeHtml(x.id) + '">' + escapeHtml(x.name || x.id) + '</option>';
+        }).join('');
+        sel.value = targetUser.schoolId || mySchoolId;
+      }
+
       // 勾选封禁时才显示原因输入框
       const banBox = document.getElementById('editBanned');
       const banWrap = document.getElementById('banReasonWrap');
@@ -127,6 +152,10 @@
         if (newUsername !== targetUser.username) updateBody.newUsername = newUsername;
         if (password) updateBody.password = password;
         if (role !== undefined) updateBody.role = role;
+        if (editorUser.role === 'root') {
+          const schoolSel = document.getElementById('editSchool');
+          if (schoolSel && schoolSel.value && schoolSel.value !== targetUser.schoolId) updateBody.schoolId = schoolSel.value;
+        }
         if (banned !== undefined) {
           updateBody.banned = banned;
           if (banned) {
@@ -152,6 +181,7 @@
     function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
 
     (async function init() {
+      await loadSchools();
       const user = await loadUser();
       renderForm(user);
     })();

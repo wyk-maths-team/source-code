@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='2f8a086a';</script>
+<script>window.__BUILD_V='4806e69f';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=2f8a086a" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=4806e69f" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=2f8a086a" />
-  <link rel="stylesheet" href="/assets/css/submissions.css?v=2f8a086a" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=4806e69f" />
+  <link rel="stylesheet" href="/assets/css/submissions.css?v=4806e69f" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <style>
     .submissions-table thead th {
@@ -445,7 +445,7 @@
     /* filter panel */
     .filter-panel {
       display: grid;
-      grid-template-columns: minmax(300px, 1.55fr) minmax(170px, 1fr) minmax(170px, 1fr) minmax(140px, .8fr);
+      grid-template-columns: minmax(250px, 1.3fr) minmax(195px, 1.15fr) minmax(145px, .85fr) minmax(145px, .85fr) minmax(120px, .7fr);
       gap: 12px;
       align-items: start;
       padding: 14px;
@@ -558,7 +558,18 @@
     }
     .submissions-wrapper .page-item.disabled .page-link { color: var(--text-secondary); opacity: .38; background: transparent; border-color: var(--border-color); }
     .submissions-wrapper .page-item.ellipsis .page-link { border-color: transparent; background: transparent; }
-    .submissions-wrapper .page-link.arrow { font-size: 1rem; padding: 0 10px; }
+   .submissions-wrapper .page-link.arrow { font-size: 1rem; padding: 0 10px; }
+
+    /* school shown under each submitter (snapshot at submission time) */
+    .sub-school-tag {
+      display: flex; align-items: center; gap: 5px; margin-top: 3px;
+      font-size: .71rem; font-weight: 500; color: var(--text-secondary);
+      max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sub-school-tag > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .sub-school-logo { width: 15px; height: 15px; flex: none; object-fit: contain; border-radius: 3px; background: rgba(255,255,255,.72); }
+    .sub-school-monogram { display: inline-flex; align-items: center; justify-content: center; font-size: .58rem; font-weight: 800; background: color-mix(in srgb, var(--accent) 14%, var(--card-bg)); color: var(--accent); }
+    .filter-field--school select { font-weight: 500; }
 
     @media (max-width: 1100px) {
       .filter-panel { grid-template-columns: 1fr 1fr; }
@@ -581,10 +592,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=2f8a086a">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=2f8a086a">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=2f8a086a">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=2f8a086a">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=4806e69f">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=4806e69f">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=4806e69f">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=4806e69f">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -594,10 +605,10 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=2f8a086a" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=4806e69f" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/submissions.js?v=2f8a086a"></script>
-<script src="/assets/js/tour.js?v=2f8a086a"></script>
+  <script src="/assets/js/pages/submissions.js?v=4806e69f"></script>
+<script src="/assets/js/tour.js?v=4806e69f"></script>
 </body>
 </html>

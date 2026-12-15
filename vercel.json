@@ -603,6 +603,22 @@
       "destination": "/submissions.html"
     },
     {
+      "source": "/submissions/school/:id",
+      "destination": "/submissions.html"
+    },
+    {
+      "source": "/submissions/school",
+      "destination": "/submissions.html"
+    },
+    {
+      "source": "/organizations/:id",
+      "destination": "/organizations.html"
+    },
+    {
+      "source": "/organizations",
+      "destination": "/organizations.html"
+    },
+    {
       "source": "/submissions/problem/:id",
       "destination": "/submissions.html"
     },

@@ -15,10 +15,34 @@
 
   const me = getCurrentUser();
   const isRoot = me?.role === 'root';
+  let mySchoolId = me?.schoolId || '';
 
   if (isRoot) {
     document.getElementById('roleGroup').style.display = 'block';
   }
+
+  // 学校归属：root 可选择新账号放到哪所学校；学校 admin 的新账号固定归入自己的学校。
+  (async function loadSchoolChoices() {
+    const group = document.getElementById('schoolGroup');
+    const sel = document.getElementById('newSchool');
+    const hint = document.getElementById('schoolHint');
+    if (!group || !sel) return;
+    group.style.display = 'block';
+    try {
+      const opts = await apiCall('/api/organizations?action=options');
+      if (!opts || !opts.success) throw new Error('Failed to load schools');
+      mySchoolId = opts.mySchoolId || mySchoolId;
+      const schools = opts.schools || [];
+      sel.innerHTML = schools.map(function (s) {
+        return '<option value="' + String(s.id).replace(/"/g, '&quot;') + '">' + String(s.name || s.id).replace(/</g, '&lt;') + '</option>';
+      }).join('');
+      if (mySchoolId) sel.value = mySchoolId;
+      if (!isRoot) { sel.disabled = true; }
+      if (hint) hint.textContent = isRoot ? 'Choose which school this account belongs to.' : 'This account will automatically join your school.';
+    } catch (err) {
+      if (hint) hint.textContent = 'Could not load the school list. Please refresh and try again.';
+    }
+  })();
 
   function setMessage(text, isError) {
     const el = document.getElementById('message');
@@ -50,6 +74,10 @@
     try {
       const body = { username, password, displayName, realName };
       if (isRoot) body.role = role;
+      if (isRoot) {
+        const sel = document.getElementById('newSchool');
+        if (sel && sel.value) body.schoolId = sel.value;
+      }
 
       const result = await apiCall('/api/users?action=adminCreate', 'POST', body);
 
