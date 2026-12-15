@@ -137,7 +137,7 @@
           </div>
         `;
       }
-      
+
       const profileUsername = decodeURIComponent(pathMatch[1]);
       document.title = `${profileUsername} - WYK Maths Team`;
 
@@ -220,7 +220,7 @@
       function renderProfile(data) {
                 const {
           username, displayName, realName, totalPassed, totalProblems,
-          attempted, allProblemIds, pfp,
+          attempted, allProblemIds, pfp, school,
           totalOnlineMs, lastSeenAt,theme
         } = data;
 
@@ -262,6 +262,16 @@
         `;
 
         const percent = totalProblems ? Math.round(totalPassed / totalProblems * 100) : 0;
+        const schoolHtml = school && (school.name || school.id) ? `
+          <div class="profile-school">
+            <span class="profile-school-label">SCHOOL</span>
+            <a class="profile-school-link" href="/organizations/${encodeURIComponent(school.id)}" title="${escapeHtml(school.nameZh || school.name || school.id)}">
+              ${school.logo
+                ? `<img class="profile-school-logo" src="${escapeHtml(school.logo)}" alt="" loading="lazy" decoding="async">`
+                : `<span class="profile-school-logo profile-school-monogram">${escapeHtml(String(school.name || school.id || '?').charAt(0).toUpperCase())}</span>`}
+              <span>${escapeHtml(school.name || school.id)}</span>
+            </a>
+          </div>` : '';
 
         mainContainer.innerHTML = `
           <div class="profile-container theme-${theme || 'default'}">
@@ -270,6 +280,7 @@
               <div class="profile-info">
                 <h1>${escapeHtml(displayName || username)}</h1>
                 ${realNameHtml}
+                ${schoolHtml}
                 Rating: <span class="user-rating" style="color:${data.tierColor}; text-shadow: 0 0 6px ${data.tierGlow};">
                     ${data.rating}
                   </span><br>
@@ -394,7 +405,7 @@
             }
           });
         }
-                
+
         (async () => {
           const achContainer = document.getElementById('achievementsContainer');
           if (!achContainer) return;
@@ -409,7 +420,7 @@
           ? `Confirm send ${username} a red card? This will ban every action of the account!` 
           : `Confirm ${username} a yellow card? This will increase the counter by 1`;
         if (!confirm(msg)) return;
-        
+
         try {
           const res = await apiCall('/api/admin?action=flagUser', 'POST', { targetUser: username, flagType });
           if (res.success) {
@@ -434,4 +445,4 @@
       renderProfile(data);
     })();
   })();
-  
+
