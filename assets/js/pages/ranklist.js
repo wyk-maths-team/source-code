@@ -135,6 +135,7 @@
               </button>
             </div>
           </div>
+          <div class="lb-me-card" id="lbMeCard" hidden></div>
           <div class="table-responsive">
             <table class="submissions-table">
               <thead>
@@ -296,10 +297,29 @@
       }
     }
 
+    // Sticky-feeling personal summary above the board: lets the signed-in user spot their rank instantly.
+    function updateMyRankCard(entries) {
+      const card = document.getElementById('lbMeCard');
+      if (!card) return;
+      const me = currentUsername ? (entries || []).find(e => e.username === currentUsername) : null;
+      if (!me) { card.hidden = true; card.innerHTML = ''; return; }
+      const rating = (typeof me.rating === 'number' && Number.isFinite(me.rating)) ? me.rating : null;
+      const meta = [Number(me.solves || 0).toLocaleString() + ' solved'];
+      if (rating != null) meta.push('Rating ' + rating);
+      card.innerHTML = '<div class="lb-me-rank"><span class="lb-me-kicker">Your rank</span><span class="lb-me-pos">#' + escapeHtml(me.rank) + '</span></div>' +
+        '<div class="lb-me-divider"></div>' +
+        '<div class="lb-me-main">' + avatarHtml(me, 36) +
+          '<div class="lb-me-text"><strong>' + escapeHtml(me.username) + ' · ' + escapeHtml(me.displayName || me.username) + '</strong><span>' + escapeHtml(meta.join(' · ')) + '</span></div>' +
+        '</div>' +
+        '<a class="lb-me-link" href="/users/' + encodeURIComponent(me.username) + '">View profile <i class="fas fa-arrow-right"></i></a>';
+      card.hidden = false;
+    }
+
     function renderLeaderboardBody(data) {
       const tbody = document.getElementById('leaderboardBody');
       if (!tbody) return;
       if (!data || !data.leaderboard || data.leaderboard.length === 0) {
+        updateMyRankCard([]);
         const emptyMsg = sortMode === 'tokens'
           ? (periodMode === 'overall'
               ? 'No token data yet.'
@@ -312,6 +332,7 @@
 
       leaderboardUserMap = {};
       const entries = sortedEntries(data.leaderboard);
+      updateMyRankCard(entries);
       let html = '';
       let rendered = 0;
 
@@ -355,7 +376,7 @@
 
         html += `
           <tr${isMe ? ' class="mine"' : ''}${pkStyle}>
-            <td class="text-center">${entry.rank}</td>
+            <td class="text-center rank-cell"><span class="rank-pill${entry.rank >= 1 && entry.rank <= 3 ? ' rank-' + entry.rank : ''}">${entry.rank}</span></td>
             <td>
               <a href="/users/${encodeURIComponent(entry.username)}"
                  class="user-link"

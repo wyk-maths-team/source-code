@@ -147,7 +147,7 @@
               ${versionHtml}
               <span class="update-time">${escapeHtml(hhmm || u.time || '')}</span>
             </div>
-            <p>${contentHtml}</p>
+            <div class="update-content">${contentHtml}</div>
           </div>
         `;
       }).join('');
@@ -168,6 +168,8 @@
       const days = groupByDay(updates);
       const shown = showAll ? days : days.slice(0, DAYS_COLLAPSED);
       const hasMore = !showAll && days.length > DAYS_COLLAPSED;
+      const countEl = document.getElementById('updatesCount');
+      if (countEl) countEl.textContent = updates.length + ' entries';
 
       let html = '<div class="day-timeline">';
       shown.forEach((day, i) => { html += renderDay(day, i === 0); });
@@ -236,6 +238,7 @@ function renderRecentAc(items) {
     var whoHtml = it.username
       ? '<a class="ac-who" href="/users/' + encodeURIComponent(it.username) + '" title="' + esc(it.displayName) + '">' + esc(who) + '</a>'
       : '<span class="ac-who ac-who-anon" title="Sign in to see who solved it">' + esc(who) + '</span>';
+    // 首頁公開列表只顯示誰通過了哪道題與時間，永遠不渲染答案內容。
     return '<div class="ac-item">' +
       whoHtml +
       '<a class="ac-problem" href="/problems/' + encodeURIComponent(it.problemId) + '" title="' + esc(it.problemName) + '">' + esc(it.problemName) + '</a>' +
@@ -252,7 +255,13 @@ function renderTokenMeter(n) {
 
 async function loadRecentAc() {
   try {
-    var res = await fetch('/api/stats?action=recent-ac');
+    // 带上登录 token：登录用户能看到真实姓名，匿名访客走公共匿名视图。
+    var headers = {};
+    try {
+      var tk = (typeof getToken === 'function') ? getToken() : localStorage.getItem('auth_token');
+      if (tk) headers.Authorization = 'Bearer ' + tk;
+    } catch (e) {}
+    var res = await fetch('/api/stats?action=recent-ac', { headers: headers });
     var data = await res.json();
     if (data && data.success) renderRecentAc(data.items);
   } catch (e) { /* 首页这一块挂了不影响其它部分 */ }

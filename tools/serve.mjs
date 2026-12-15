@@ -159,11 +159,31 @@ function rewriteCdnUrls(html) {
   });
 }
 
+// 本地预览：补齐主页常用的 Vercel clean-URL 重写（只匹配页面路由，不接管 /api）。
+const LOCAL_PAGE_REWRITES = [
+  [/^\/problems\/bookmarked\/?$/, '/problems/bookmark.html'],
+  [/^\/problems\/[^/]+\/?$/, '/problems/[id].html'],
+  [/^\/problems\/?$/, '/problems.html'],
+  [/^\/submissions\/user\/[^/]+\/?$/, '/submissions.html'],
+  [/^\/submissions\/problem\/[^/]+\/?$/, '/submissions.html'],
+  [/^\/submissions\/[^/]+\/detail\/?$/, '/submissions/detail.html'],
+  [/^\/submissions\/?$/, '/submissions.html'],
+  [/^\/users\/edit\/?$/, '/editpassword.html'],
+  [/^\/users\/[^/]+\/?$/, '/user.html'],
+  [/^\/leaderboard\/?$/, '/ranklist.html'],
+  [/^\/charts\/?$/, '/charts.html'],
+];
+function applyLocalPageRewrite(urlPath) {
+  for (const [rx, dest] of LOCAL_PAGE_REWRITES) { if (rx.test(urlPath)) return dest; }
+  return urlPath;
+}
+
 // HTML 要改写 CDN 地址，所以必须自己读一遍；静态中间件处理改不了内容。
 async function tryServeHtml(req, res) {
   if (req.method !== 'GET') return false;
   let urlPath = decodeURIComponent(req.path);
   if (!urlPath || urlPath === '/') urlPath = '/index.html';
+  urlPath = applyLocalPageRewrite(urlPath);
   if (!/\.html?$/i.test(urlPath)) return false;
 
   const candidates = [path.join(ROOT, urlPath), path.join(ROOT, urlPath + '.html')];
