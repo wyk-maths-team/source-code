@@ -342,3 +342,23 @@ body.hide-difficulty .col-level,body.hide-difficulty .difficulty-cell{display:no
   border-color: var(--danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent);
 }
+
+
+/* ═══════════════════════════════════════════════════════════
+   Problem list: long IDs wrap at readable boundaries (CHSMLA / 2614)
+   ═══════════════════════════════════════════════════════════ */
+#appContainer .problems-table .col-id {
+  width: 78px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.35;
+}
+#appContainer .problems-table td.col-id {
+  padding-top: .34rem;
+  padding-bottom: .34rem;
+  overflow: hidden;
+  text-overflow: clip;
+}
+#appContainer .problems-table td.col-id wbr { display: inline; }

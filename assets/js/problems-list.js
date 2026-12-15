@@ -205,6 +205,22 @@
       return String(str).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]);
     }
 
+    // Long problem IDs (CHSMLA2614, CHSMLHNMG01, HXB22JJP5-02…) get soft break points
+    // at letter/digit boundaries and after separators so they wrap instead of colliding with Name.
+    function wrapProblemId(id) {
+      const raw = String(id);
+      let html = '';
+      for (let i = 0; i < raw.length; i++) {
+        if (i > 0) {
+          const prev = raw[i - 1], cur = raw[i];
+          const boundary = (/[A-Za-z]/.test(prev) && /[0-9]/.test(cur)) || (/[0-9]/.test(prev) && /[A-Za-z]/.test(cur));
+          if (boundary || cur === '-' || cur === '_' || prev === '-' || prev === '_') html += '<wbr>';
+        }
+        html += escapeHtml(raw[i]);
+      }
+      return html;
+    }
+
     function getPageFromURL() {
       const p = parseInt(new URLSearchParams(window.location.search).get('page'));
       return (p > 0) ? p : 1;
@@ -791,7 +807,7 @@
         }
         rowsHtml += `<tr class="problem-row ${rowClass}" data-id="${prob.id}" onclick="sessionStorage.setItem('problemListScroll',window.scrollY);location.href='/problems/${encodeURIComponent(prob.id)}'">
           <td class="col-fav" onclick="event.stopPropagation(); toggleFavorite('${prob.id}', this)">${starIcon}</td>
-          <td class="col-id">${prob.id}</td>
+          <td class="col-id">${wrapProblemId(prob.id)}</td>
           <td class="col-name">${escapeHtml(prob.name)}${statusIcon}${publicIcon}</td>
           <td class="col-tags"><div class="tags-container">${tagsHtml}</div></td>
           <td class="col-level difficulty-cell ${extraClass}" style="${colorStyle}">${diffDisplay}</td>
