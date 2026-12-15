@@ -348,12 +348,14 @@ body.hide-difficulty .col-level,body.hide-difficulty .difficulty-cell{display:no
    Problem list: long IDs wrap at readable boundaries (CHSMLA / 2614)
    ═══════════════════════════════════════════════════════════ */
 #appContainer .problems-table .col-id {
-  width: 78px;
-  font-size: 12px;
+  width: 88px;
+  /* keep the original 14px monospace face; just give it room to wrap */
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: normal;
-  line-height: 1.35;
+  line-height: 1.4;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
 }
 #appContainer .problems-table td.col-id {
   padding-top: .34rem;
