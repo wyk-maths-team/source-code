@@ -11,7 +11,8 @@
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { wrapHandler } from '../lib/errors.js';
-import { addTokens, totalTokens, deductTokens } from '../lib/wallet.js';
+import { totalTokens } from '../lib/wallet.js';
+import { spendTokens } from '../lib/token.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
 import { combineDimensions } from '../lib/difficulty-model.js';
@@ -347,12 +348,22 @@ async function handler(req,res){
     if(curE<cost) return json(200,{ok:false,passed:false,error:'NO_ENERGY',need:cost,have:curE,energy:curE});
     await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:-cost},$set:{updatedAt:Date.now()}},{upsert:true});
 
-    const prob=await problems.findOne({id:pid});
-    if(!prob) return json(404,{ok:false,error:'PROBLEM NOT FOUND',passed:false});
-    const jr=await judge({problem:prob,answer});
-    const passed=!!jr.correct && !jr.systemError;
+    // 正常路径：/api/submit（TEXT）或 /api/steps-grade（AI STEPS）先完成正式判题，
+    // 并把 userstats.states[pid] 写成 passed；这里核对结果即可，不能拿步骤文字再跑一次
+    // 数值/logic 判题（那样 STEPS 的 AC 永远会被判成 JUDGE ERROR）。
+    // 只有直接调用 solve（例如前端 /api/submit 网络失败后的兜底）才回退到 judge。
+    const stDoc=await stats.findOne({username:who},{projection:{states:1}});
+    let passed=!!(stDoc&&stDoc.states&&stDoc.states[pid]==='passed');
+    let failError='NOT CORRECT';
+    if(!passed){
+      const prob=await problems.findOne({id:pid});
+      if(!prob) return json(404,{ok:false,error:'PROBLEM NOT FOUND',passed:false});
+      const jr=await judge({problem:prob,answer});
+      passed=!!jr.correct && !jr.systemError;
+      failError=jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT');
+    }
     if(!passed) return json(200,{ok:true,passed:false,energy:(await energyOf(who)),solved:cleared.length,total:list.length,
-      error:jr.systemError?'JUDGE ERROR':(jr.comment||'NOT CORRECT')});
+      error:failError});
 
     if(!alreadyCleared){
       cleared.push(pid);
@@ -368,7 +379,7 @@ async function handler(req,res){
       upsolvedArr.push(pid);
       if (Math.random() < 0.10) {
         refundPass = true;
-        await items.updateOne({user:who,item:'devilpass'},{$inc:{count:1},$set:{updatedAt:Date.now()}},{upsert:true});
+        await itemsCol.updateOne({user:who,item:'devilpass'},{$inc:{count:1},$set:{updatedAt:Date.now()}},{upsert:true});
       }
     }
 
@@ -481,10 +492,8 @@ async function handler(req,res){
     } else {
       price=priceOf(def,n);
     }
-    const me=await db.collection('users').findOne({username:who},{projection:{token:1}});
-    const paid=deductTokens(me&&me.token,price);
+    const paid=await spendTokens(db,who,price);
     if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price});
-    await db.collection('users').updateOne({username:who},{$set:{token:paid.token}});
     await itemsCol.updateOne({user:who,item},{$inc:{count:n},$set:{updatedAt:Date.now()},$setOnInsert:{user:who,item}},{upsert:true});
     const count=await itemCount(who,item);
     return json(200,{ok:true,item,count,spent:price,token:totalTokens(paid.token),taken:paid.taken});
@@ -572,10 +581,8 @@ async function handler(req,res){
     if(!needUser()) return;
     const times=Math.max(1,Math.min(100,Number(body.n)||1));
     const price=ENERGY_PRICE*times;
-    const me2=await db.collection('users').findOne({username:who},{projection:{token:1}});
-    const paid=deductTokens(me2&&me2.token,price);
+    const paid=await spendTokens(db,who,price);
     if(!paid) return json(400,{ok:false,error:'NOT ENOUGH TOKEN',price});
-    await db.collection('users').updateOne({username:who},{$set:{token:paid.token}});
     await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:ENERGY_PER_BUY*times},$set:{updatedAt:Date.now()}},{upsert:true});
     const e=await energyOf(who);
     return json(200,{ok:true,energy:e,gained:ENERGY_PER_BUY*times,spent:price,token:totalTokens(paid.token)});
@@ -590,18 +597,25 @@ async function handler(req,res){
     if(dd.claimed&&dd.claimed[qid]) return json(400,{ok:false,error:'ALREADY CLAIMED'});
     if(def.target && (dd.solved||0)<def.target) return json(400,{ok:false,error:'NOT DONE YET',progress:dd.solved||0,target:def.target});
     const setObj={}; setObj['claimed.'+qid]=true;
-    await DAILY_COL.updateOne({user:who,day:dd.day},{$set:setObj},{upsert:true});
+    // 只有把 claimed[qid] 从非 true 改成 true 的那一个请求才有资格发奖。
+    const claimFilter={user:who,day:dd.day};
+    claimFilter['claimed.'+qid]={$ne:true};
+    if(def.target) claimFilter.solved={$gte:def.target};
+    const locked=await DAILY_COL.updateOne(claimFilter,{$set:setObj});
+    if(!locked || !locked.matchedCount){
+      const cur=await dailyDoc(who);
+      if(cur.claimed&&cur.claimed[qid]) return json(400,{ok:false,error:'ALREADY CLAIMED'});
+      return json(400,{ok:false,error:'NOT DONE YET',progress:cur.solved||0,target:def.target||0});
+    }
     let out={ok:true,id:qid};
     if(def.kind==='energy'){
       await itemsCol.updateOne({user:who,item:ENERGY_ITEM},{$inc:{count:def.amount},$set:{updatedAt:Date.now()}},{upsert:true});
       out.energy=await energyOf(who); out.gained=def.amount;
     } else {
-      const me3=await db.collection('users').findOne({username:who},{projection:{token:1}});
       const add=def.amount;
-      const t=me3&&me3.token?Object.assign({},me3.token):{daily:0,global:0};
-      t.global=(Number(t.global)||0)+add;
-      await db.collection('users').updateOne({username:who},{$set:{token:t}});
-      out.token=totalTokens(t); out.gained=add;
+      await db.collection('users').updateOne({username:who},{$inc:{'token.global':add}});
+      const after=await db.collection('users').findOne({username:who},{projection:{token:1}});
+      out.token=totalTokens(after&&after.token); out.gained=add;
     }
     return json(200,out);
   }
@@ -662,10 +676,18 @@ async function handler(req,res){
     const reward=slots.reduce(function(n,x){ return n+((x.kind==='token'?(x.value||0):0)); },0)*mult;
     if(crit>0) slots.forEach(function(x){ if(x.kind==='token') x.value=(x.value||0)*mult; });
 
-    await claims.insertOne({...key,at:Date.now(),reward,slots,passes,crit,rating:ratingNum,critChance,map:MAP});
+    // 以确定性 _id 插入作为原子占坑：并发请求只有第一个能插入成功，其余 E11000 → 409。
+    // 旧的随机 _id 认领记录由上面的 findOne(key) 拦住；不要给它们重复发奖。
+    const claimId='chest:'+MAP+':'+who+':'+chapter+':'+index;
+    try {
+      await claims.insertOne({_id:claimId,...key,at:Date.now(),reward,slots,passes,crit,rating:ratingNum,critChance,map:MAP});
+    } catch(e) {
+      if(e && (e.code===11000 || e.code===11001)) return json(409,{ok:false,error:'ALREADY CLAIMED'});
+      throw e;
+    }
     if(reward>0){
-      const fresh=await db.collection('users').findOne({username:who},{projection:{token:1}});
-      await db.collection('users').updateOne({username:who},{$set:{token:addTokens(fresh&&fresh.token,reward)}});
+      // 原子累加，避免覆盖其他并发/按量扣费写回的 token 字段（totalUsed 等）。
+      await db.collection('users').updateOne({username:who},{$inc:{'token.global':reward}});
     }
     if(passes>0){
       await itemsCol.updateOne({user:who,item:'devilpass'},
