@@ -133,35 +133,31 @@
     const displayEl = document.getElementById('tokenDisplay');
     const dailyExactEl = document.getElementById('tokenDailyExact');
     const globalExactEl = document.getElementById('tokenGlobalExact');
-    
+
     if (displayEl) {
-      const dailyCls = daily < 3000 ? '#d93025' : '#fff';
-      const globalCls = global < 0 ? '#d93025' : '#00ff00';
-      
+      const dailyLow = Number(daily) < 3000 ? ' is-low' : '';
+      const globalLow = Number(global) < 0 ? ' is-low' : '';
       const oldHtml = displayEl.innerHTML;
-      
-      displayEl.innerHTML = `
-        <span style="color:${dailyCls}; font-weight:bold; display: inline-flex; align-items: center; gap: 4px;" title="Daily Tokens: ${daily.toLocaleString()}">
-          ${tokenIcon('daily', 16)} ${formatTokens(daily)}
-        </span>
-        <span style="margin:0 4px; opacity:0.4;">|</span>
-        <span style="color:${globalCls}; font-weight:bold; display: inline-flex; align-items: center; gap: 4px;" title="Global Tokens: ${global.toLocaleString()}">
-          ${tokenIcon('global', 16)} ${formatTokens(global)}
-        </span>
-      `;
-      
+      displayEl.innerHTML =
+        '<span class="token-chip token-chip--daily' + dailyLow + '" title="Daily tokens: ' + Number(daily).toLocaleString() + '">' +
+          tokenIcon('daily', 16) + '<span class="token-value">' + formatTokens(daily) + '</span>' +
+        '</span>' +
+        '<span class="token-sep" aria-hidden="true"></span>' +
+        '<span class="token-chip token-chip--global' + globalLow + '" title="Global tokens: ' + Number(global).toLocaleString() + '">' +
+          tokenIcon('global', 16) + '<span class="token-value">' + formatTokens(global) + '</span>' +
+        '</span>';
+
       if (dailyExactEl) {
-        dailyExactEl.textContent = daily.toLocaleString();
-        dailyExactEl.style.color = daily < 3000 ? '#d93025' : '#fff';
+        dailyExactEl.textContent = Number(daily).toLocaleString();
+        dailyExactEl.style.color = Number(daily) < 3000 ? '#ff9b95' : '#f8fafc';
       }
       if (globalExactEl) {
-        globalExactEl.textContent = global.toLocaleString();
-        globalExactEl.style.color = global < 0 ? '#d93025' : '#00ff00';
+        globalExactEl.textContent = Number(global).toLocaleString();
+        globalExactEl.style.color = Number(global) < 0 ? '#ff9b95' : '#ffe08a';
       }
-      
       if (oldHtml !== '' && oldHtml !== displayEl.innerHTML) {
         displayEl.classList.remove('topbar-token-pop');
-        void displayEl.offsetWidth; 
+        void displayEl.offsetWidth;
         displayEl.classList.add('topbar-token-pop');
       }
     }
@@ -255,8 +251,8 @@
   let topbarHTML = `
     <div class="topbar-left">
       <span class="brand-name">
-        <a href="/" style="display:flex; align-items:center; gap:8px; text-decoration:none; color:#ffffff; font-weight:800; letter-spacing:1px;">
-          <img src="/favicon.svg" alt="Home" style="display:block; width:28px; height:28px; border-radius:50%; flex-shrink:0;" id="brandIcon">
+        <a href="/" class="brand-link">
+          <img src="/favicon.svg" alt="Home" class="brand-logo" id="brandIcon">
           ${isMobile?'':`<span class="brand-text">WYK Maths Team</span>`}
         </a>
       </span>
@@ -291,7 +287,10 @@
         <div class="user-box" id="userBox">
           <!-- 点击左边去 Profile -->
           <div class="user-box-left" id="userBoxLeft">
-            <img id="userAvatar" src="" alt="avatar" class="user-box-avatar">
+            <span class="user-avatar-wrap">
+              <img id="userAvatar" src="" alt="" class="user-box-avatar">
+              <span class="user-avatar-fallback" aria-hidden="true">${escapeHtml(String(displayUsername || '?').trim().charAt(0).toUpperCase() || '?')}</span>
+            </span>
             <span id="currentUsername" class="user-box-name">${escapeHtml(displayUsername)}</span>
           </div>
           <!-- 点击右边开下拉 -->
@@ -632,6 +631,193 @@
       .login-btn-header { font-size: 0.8rem; padding: 0 12px; height: 32px; }
       .user-dropdown { right: 0; left: auto; min-width: 130px; }
     }
+
+    /* ═══════════════════════════════════════════════════════════
+       UI refresh: topbar — glass pills, avatar fallback, calmer tokens,
+       rounded menus and a softer live clock
+       ═══════════════════════════════════════════════════════════ */
+    #topbarContainer.topbar {
+      padding: 0 20px 0 24px !important;
+      background:
+        radial-gradient(640px 120px at 6% -40%, rgba(255,255,255,.075), transparent 72%),
+        linear-gradient(180deg, color-mix(in srgb, var(--topbar-bg) 90%, #ffffff 10%) 0%, var(--topbar-bg) 100%);
+      border-bottom: 1px solid rgba(255,255,255,.075);
+      box-shadow: 0 10px 28px -18px rgba(0,0,0,.55);
+      color: #f1f5f9;
+    }
+    #topbarContainer .brand-link {
+      display: flex; align-items: center; gap: 11px;
+      color: #f8fafc; text-decoration: none;
+      font-size: 1.28rem; font-weight: 800; letter-spacing: -.02em; line-height: 1;
+    }
+    #topbarContainer .brand-logo {
+      display: block; width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 4px 12px rgba(0,0,0,.22);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    #topbarContainer .brand-link:hover .brand-logo { transform: scale(1.06) rotate(-2deg); box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 6px 16px rgba(0,0,0,.28); }
+    #topbarContainer .brand-text { color: #f8fafc; }
+
+    #topbarContainer .topbar-right { align-items: center; gap: 10px; padding-right: 0; height: 100%; }
+    #topbarContainer .topbar-right > .clock,
+    #topbarContainer .topbar-right > .topbar-fullscreen-toggle { align-self: center; }
+    #topbarContainer .topbar-right .user-menu,
+    #topbarContainer .topbar-right #userMenu,
+    #topbarContainer #userMenu:has(.user-box) { height: auto; align-self: center; align-items: center; }
+
+    /* ── Token pill ── */
+    #topbarContainer .token-menu { margin-right: 2px; position: relative; display: flex; align-items: center; }
+    #topbarContainer .token-display-box {
+      display: flex; align-items: center; gap: 9px;
+      height: 36px; padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      font-family: inherit; font-size: .82rem; font-weight: 600; color: #f8fafc;
+      cursor: pointer; user-select: none;
+      transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    #topbarContainer .token-display-box:hover {
+      background: rgba(255,255,255,.12);
+      border-color: rgba(255,255,255,.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 4px 12px -6px rgba(0,0,0,.35);
+    }
+    #topbarContainer .token-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #topbarContainer .token-chip .token-value { font-weight: 700; letter-spacing: .01em; }
+    #topbarContainer .token-chip--daily .token-value { color: #f8fafc; }
+    #topbarContainer .token-chip--global .token-value { color: #ffe08a; }
+    #topbarContainer .token-chip.is-low .token-value { color: #ff9b95 !important; }
+    #topbarContainer .token-chip i, #topbarContainer .token-chip img { width: 16px; height: 16px; flex: none; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+    #topbarContainer .token-sep { width: 1px; height: 14px; flex: none; background: rgba(255,255,255,.18); }
+
+    #topbarContainer .token-dropdown {
+      top: calc(100% + 10px); right: 0; min-width: 206px; padding: 8px;
+      background: rgba(15, 23, 42, .96);
+      border: 1px solid rgba(255,255,255,.11);
+      border-radius: 13px;
+      box-shadow: 0 18px 40px -14px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.22);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      animation: topbarMenuIn .16s ease-out;
+    }
+    #topbarContainer .token-detail-row { padding: 9px 10px; border-radius: 8px; font-size: .79rem; color: rgba(226,232,240,.72); gap: 14px; }
+    #topbarContainer .token-detail-row strong { font-family: inherit; font-variant-numeric: tabular-nums; font-size: .84rem; font-weight: 700; }
+
+    /* ── User pill ── */
+    #topbarContainer .user-box {
+      display: flex; align-items: center; gap: 0;
+      height: 36px; border-radius: 999px;
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      overflow: hidden; user-select: none;
+      transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    #topbarContainer .user-box:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.18); }
+    #topbarContainer .user-box-left { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 5px; min-width: 0; cursor: pointer; background: transparent; }
+    #topbarContainer .user-box-left:hover { background: transparent; }
+    #topbarContainer .user-avatar-wrap { position: relative; width: 26px; height: 26px; flex: none; display: inline-flex; }
+    #topbarContainer .user-box-avatar { position: absolute; inset: 0; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: none; z-index: 1; border: 1px solid rgba(255,255,255,.20); background: #0f172a; }
+    #topbarContainer .user-avatar-fallback {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #4a90d9) 68%, #ffffff 32%), color-mix(in srgb, var(--accent, #4a90d9) 82%, #000000 18%));
+      color: #fff; font-size: .69rem; font-weight: 800; line-height: 1; letter-spacing: 0;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+    }
+    #topbarContainer .user-box-name { font-weight: 600; font-size: .84rem; color: #f1f5f9; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+    #topbarContainer .user-box-right { display: flex; align-items: center; justify-content: center; width: 28px; height: 100%; background: transparent; border-left: none; color: rgba(255,255,255,.58); font-size: .72rem; cursor: pointer; transition: background .15s, color .15s; }
+    #topbarContainer .user-box-right:hover { background: rgba(255,255,255,.10); color: #fff; }
+
+    #topbarContainer .user-dropdown {
+      display: none; position: absolute; top: calc(100% + 10px); right: 0;
+      min-width: 186px; padding: 6px;
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border-color, #e2e8f0);
+      border-radius: 13px;
+      box-shadow: 0 18px 40px -14px rgba(0,0,0,.38), 0 2px 6px rgba(0,0,0,.08);
+      overflow: hidden; z-index: 99999;
+    }
+    #topbarContainer .user-dropdown .dropdown-item,
+    #topbarContainer .user-dropdown .logout-btn {
+      display: flex; align-items: center; gap: 9px; width: 100%;
+      padding: 9px 11px; margin: 0; border-radius: 8px; border: none;
+      background: transparent !important;
+      color: var(--text-primary, #334155) !important;
+      font-family: inherit; font-size: .82rem; font-weight: 600;
+      text-align: left; text-decoration: none; cursor: pointer;
+      transition: background .13s, color .13s;
+    }
+    #topbarContainer .user-dropdown .dropdown-item i,
+    #topbarContainer .user-dropdown .logout-btn i { width: 16px; text-align: center; font-size: .8rem; opacity: .72; }
+    #topbarContainer .user-dropdown .dropdown-item:hover { background: color-mix(in srgb, var(--accent, #4a90d9) 10%, var(--card-bg, #fff)) !important; color: var(--accent, #4a90d9) !important; }
+    #topbarContainer .user-dropdown .dropdown-item:hover i { opacity: 1; }
+    #topbarContainer .user-dropdown .logout-btn { margin-top: 4px; color: var(--danger, #dc2626) !important; position: relative; }
+    #topbarContainer .user-dropdown .logout-btn::before { content: ""; position: absolute; left: 8px; right: 8px; top: -2px; height: 1px; background: var(--border-color, #e2e8f0); opacity: .85; }
+    #topbarContainer .user-dropdown .logout-btn:hover { background: color-mix(in srgb, var(--danger, #dc2626) 10%, var(--card-bg, #fff)) !important; color: var(--danger, #dc2626) !important; }
+
+    /* ── Round controls + live clock ── */
+    #topbarContainer .topbar-fullscreen-toggle,
+    #topbarContainer .topbar-sidebar-toggle {
+      width: 36px; height: 36px; padding: 0; margin: 0;
+      border-radius: 11px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.09);
+      color: rgba(255,255,255,.76);
+      font-size: .88rem; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background .15s, color .15s, border-color .15s, transform .15s;
+    }
+    #topbarContainer .topbar-fullscreen-toggle:hover,
+    #topbarContainer .topbar-sidebar-toggle:hover { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.17); color: #fff; transform: translateY(-1px); }
+    #topbarContainer .topbar-sidebar-toggle { font-size: 1rem; }
+    #topbarContainer .clock {
+      display: flex; align-items: center; gap: 7px;
+      padding: 0 4px 0 6px; border-radius: 0; background: transparent;
+      font-family: inherit; font-variant-numeric: tabular-nums;
+      font-size: .78rem; font-weight: 600; letter-spacing: .03em;
+      color: rgba(255,255,255,.68);
+    }
+    #topbarContainer .clock::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.14); }
+    #topbarContainer .clock-time { font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+    #topbarContainer .login-btn-header {
+      height: 36px; padding: 0 16px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent, #4a90d9), var(--accent-hover, #3a7bc8)) !important;
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 5px 14px -6px rgba(0,0,0,.4);
+      font-family: inherit; font-size: .82rem; font-weight: 700;
+      transition: transform .15s, filter .15s;
+    }
+    #topbarContainer .login-btn-header:hover { transform: translateY(-1px); filter: brightness(1.06); background: linear-gradient(135deg, var(--accent, #4a90d9), var(--accent-hover, #3a7bc8)) !important; }
+
+    @keyframes topbarMenuIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      #topbarContainer .brand-logo, #topbarContainer .topbar-fullscreen-toggle, #topbarContainer .topbar-sidebar-toggle, #topbarContainer .login-btn-header { transition: none !important; }
+      #topbarContainer .token-dropdown, #topbarContainer .user-dropdown { animation: none !important; }
+    }
+
+    @media (max-width: 768px) {
+      #topbarContainer.topbar { padding: 0 12px !important; }
+      #topbarContainer .topbar-right { gap: 7px; padding-right: 0; }
+      #topbarContainer .brand-link { gap: 8px; font-size: .9rem; }
+      #topbarContainer .brand-logo { width: 28px; height: 28px; }
+      #topbarContainer .brand-text { font-size: .9rem !important; }
+      #topbarContainer .token-display-box { height: 32px; padding: 0 9px; gap: 6px; font-size: .76rem; }
+      #topbarContainer .token-menu { margin-right: 0; }
+      #topbarContainer .token-chip { gap: 4px; }
+      #topbarContainer .token-chip i, #topbarContainer .token-chip img { width: 14px; height: 14px; font-size: 12px; }
+      #topbarContainer .token-sep { height: 12px; }
+      #topbarContainer .user-box { height: 32px; }
+      #topbarContainer .user-box-left { padding: 0 3px 0 4px; gap: 6px; }
+      #topbarContainer .user-avatar-wrap, #topbarContainer .user-box-avatar { width: 22px; height: 22px; }
+      #topbarContainer .user-avatar-fallback { font-size: .62rem; }
+      #topbarContainer .user-box-name { font-size: .76rem; max-width: 86px; }
+      #topbarContainer .user-box-right { width: 24px; font-size: .66rem; }
+      #topbarContainer .topbar-fullscreen-toggle, #topbarContainer .topbar-sidebar-toggle { width: 32px; height: 32px; }
+      #topbarContainer .clock { display: none !important; }
+      #topbarContainer .login-btn-header { height: 32px; padding: 0 12px; font-size: .78rem; }
+    }
+
   `;
   document.head.appendChild(style);
 
