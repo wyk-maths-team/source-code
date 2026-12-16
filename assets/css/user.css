@@ -133,6 +133,11 @@
     .profile-stats .passed {
       color: #2e7d32;
     }
+    .profile-stats .posted {
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
     [data-theme="dark"] .profile-stats .passed {
       color: #8fce9f;
     }

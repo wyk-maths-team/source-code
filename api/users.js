@@ -1136,13 +1136,15 @@ if (isPeriodMode) {
       const problemData = isAdminUser ? await getAllProblems(db) : await getPublicProblems(db);
       await ensureDefaultSchool(db);
 
-      const [userStats, user, userdata] = await Promise.all([
+      const [userStats, user, userdata, postedCount] = await Promise.all([
         db.collection('userstats').findOne({ username }, { projection: { states: 1, _id: 0 } }),
         db.collection('users').findOne(
           { username },
           { projection: { pfp: 1, displayName: 1, realName: 1, heartbeatCount: 1, lastSeenAt: 1, schoolId: 1, _id: 0 } }
         ),
-        db.collection('userdata').findOne({ username }, { projection: { theme: 1, _id: 0 } }) //  新增
+        db.collection('userdata').findOne({ username }, { projection: { theme: 1, _id: 0 } }), //  新增
+        // 出题数：postby / pb 别名任一匹配该用户名即计入（同一题只算一次）
+        db.collection('problems').countDocuments({ $or: [{ postby: username }, { pb: username }] })
       ]);
 
       const states = userStats?.states || {};
@@ -1185,6 +1187,7 @@ if (isPeriodMode) {
         displayName: user?.displayName || username,
         realName: user?.realName || '',
         pfp: user?.pfp || '',
+        postedCount,
         schoolId: profileSchoolId,
         school: profileSchool,
         totalPassed,
