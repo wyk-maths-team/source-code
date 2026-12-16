@@ -219,7 +219,7 @@
 
       function renderProfile(data) {
                 const {
-          username, displayName, realName, totalPassed, totalProblems,
+          username, displayName, realName, totalPassed, totalProblems, postedCount,
           attempted, allProblemIds, pfp, school,
           totalOnlineMs, lastSeenAt,theme
         } = data;
@@ -296,6 +296,7 @@
                 </div>
                 <div class="profile-stats">
                   <span>Solved: <span class="passed">${totalPassed}</span> / ${totalProblems}</span>
+                  <span>Posted: <span class="posted">${Number(postedCount) || 0}</span></span>
                   <span>Completion: ${percent}%</span>
                 </div>
                 <div class="profile-online-row">
