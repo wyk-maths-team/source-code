@@ -34,8 +34,22 @@
 
     function fmtScore(n) {
       const v = Number(n);
-      if (!Number.isFinite(v)) return '0.00';
-      return v.toFixed(2);
+      if (!Number.isFinite(v)) return '0';
+      return v.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+    }
+
+    function fmtContestDate(value) {
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString('zh-HK', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    async function loadContest() {
+      try {
+        const data = await apiCall('/api/contests?action=page&id=' + contestId);
+        if (data.success) return data.contest || null;
+      } catch (err) { console.error(err); }
+      return null;
     }
 
     //  判断是否 team（username 纯数字 = team）
@@ -93,116 +107,93 @@
     }
 
     // ═══════════ Render ═══════════
-    function renderResults(stats) {
+    function renderResults(stats, contest) {
+      const contestName = (contest && contest.name) || ('Contest #' + contestId);
+      const status = (contest && contest.status) || '';
+      const statusLabel = { upcoming: 'Upcoming', ongoing: 'Live', ended: 'Ended' }[status] || '';
+      const statusBadge = statusLabel
+        ? '<span class="cs-badge cs-badge--' + status + '"><span class="dot"></span>' + statusLabel + '</span>'
+        : '';
+      const startStr = contest && contest.startTime ? fmtContestDate(contest.startTime) : '';
+      const durMin = contest ? (Number(contest.duration) || 0) : 0;
+      const durStr = durMin >= 60 ? Math.floor(durMin / 60) + 'h ' + (durMin % 60) + 'm' : durMin + 'm';
+      const participantCount = contest && contest.participantCount != null ? contest.participantCount : 0;
+
+      const navTabs = ''
+        + '<nav class="cs-tabs cs-contest-tabs" aria-label="Contest sections">'
+        + '<a class="cs-tab" href="/contest/' + contestId + '"><i class="fa-solid fa-list-check"></i> Problems</a>'
+        + '<a class="cs-tab active" href="/contest/' + contestId + '/results"><i class="fa-solid fa-ranking-star"></i> Results</a>'
+        + '</nav>';
+
+      const heroMeta = []
+        .concat(startStr ? ['<span class="cs-meta-pill"><i class="fa-regular fa-calendar"></i>' + escapeHtml(startStr) + '</span>'] : [])
+        .concat(durMin ? ['<span class="cs-meta-pill"><i class="fa-regular fa-clock"></i>' + escapeHtml(durStr) + '</span>'] : [])
+        .concat(participantCount ? ['<span class="cs-meta-pill"><i class="fa-solid fa-users"></i>' + participantCount + ' participating</span>'] : [])
+        .join('');
+
+      function heroHtml(eyebrow, title) {
+        return '<header class="cs-hero cs-results-hero"><div class="cs-hero-grid"><div class="cs-hero-main">'
+          + '<div class="cs-eyebrow"><i class="fa-solid fa-trophy"></i> ' + eyebrow + '</div>'
+          + '<div class="cs-title-row"><h1>' + escapeHtml(title) + '</h1>' + statusBadge + '</div>'
+          + (heroMeta ? '<div class="cs-hero-meta">' + heroMeta + '</div>' : '')
+          + '</div></div></header>';
+      }
+
       if (!stats || !stats.participants || stats.participants.length === 0) {
-        mainContainer.innerHTML = `
-          <div class="results-wrap">
-            <div class="rs-empty">
-              <i class="fas fa-inbox"></i>
-              <div>No results yet.</div>
-              <div style="margin-top:1rem;">
-                <a href="/contest/${contestId}" class="rs-back"><i class="fas fa-arrow-left"></i> Back to Contest</a>
-              </div>
-            </div>
-          </div>`;
+        mainContainer.innerHTML = '<div class="cs-page cs-results-page">'
+          + heroHtml('Contest results', contestName)
+          + navTabs
+          + '<div class="cs-card cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-chart-simple"></i></span><h2>No results yet</h2><p>Standings will appear here once the contest has started and submissions have been scored.</p><a href="/contest/' + contestId + '" class="cs-btn cs-btn--primary"><i class="fa-solid fa-arrow-left"></i> Back to contest</a></div>'
+          + '</div>';
         return;
       }
 
       const problemIds = stats.problems || [];
       const participants = stats.participants;
       const maxTotal = problemIds.length * 100;
+      const problemNames = {};
+      if (contest && Array.isArray(contest.problems)) {
+        contest.problems.forEach(function (p) { if (p && typeof p === 'object' && p.id) problemNames[p.id] = p.name || ''; });
+      }
 
       const totalParticipants = participants.length;
       const topScore = participants[0]?.total ?? 0;
-
-      const totalAC = participants.reduce((sum, p) => {
+      const totalAC = participants.reduce(function (sum, p) {
         const probs = p.problems || {};
-        return sum + problemIds.filter(pid => {
+        return sum + problemIds.filter(function (pid) {
           const info = probs[pid];
           return info && Number(info.score) >= 100;
         }).length;
       }, 0);
-
-      const myIndex = participants.findIndex(p => p.username === currentUsername);
+      const myIndex = participants.findIndex(function (p) { return p.username === currentUsername; });
       const myRank = myIndex >= 0 ? myIndex + 1 : null;
 
-      let html = `<div class="results-wrap">`;
+      let html = '<div class="cs-page cs-results-page">';
+      html += heroHtml('Contest standings', contestName);
+      html += navTabs;
 
-      html += `
-        <div class="rs-hero">
-          <div class="rs-hero-inner">
-            <h1 class="rs-hero-name">
-              <i class="fas fa-trophy"></i>
-              Contest Results
-            </h1>
-            <p class="rs-hero-sub">Contest #${contestId} · ${totalParticipants} participant${totalParticipants !== 1 ? 's' : ''}</p>
-            <div class="rs-hero-actions">
-              <a href="/contest/${contestId}" class="rs-hero-btn"><i class="fas fa-arrow-left"></i> Back to Contest</a>
-              <a href="/contest" class="rs-hero-btn primary"><i class="fas fa-list"></i> All Contests</a>
-            </div>
-          </div>
-        </div>
-      `;
+      html += '<div class="cs-kpi-grid">'
+        + '<div class="cs-kpi"><span class="cs-kpi-icon"><i class="fa-solid fa-users"></i></span><div class="cs-kpi-info"><span class="cs-kpi-label">Participants</span><strong class="cs-kpi-value">' + totalParticipants + '</strong></div></div>'
+        + '<div class="cs-kpi cs-kpi--gold"><span class="cs-kpi-icon"><i class="fa-solid fa-crown"></i></span><div class="cs-kpi-info"><span class="cs-kpi-label">Top score</span><strong class="cs-kpi-value">' + fmtScore(topScore) + ' <small>/ ' + fmtScore(maxTotal) + '</small></strong></div></div>'
+        + '<div class="cs-kpi cs-kpi--green"><span class="cs-kpi-icon"><i class="fa-solid fa-circle-check"></i></span><div class="cs-kpi-info"><span class="cs-kpi-label">Total AC</span><strong class="cs-kpi-value">' + totalAC + '</strong></div></div>'
+        + (myRank ? '<div class="cs-kpi cs-kpi--violet"><span class="cs-kpi-icon"><i class="fa-solid fa-user-check"></i></span><div class="cs-kpi-info"><span class="cs-kpi-label">Your rank</span><strong class="cs-kpi-value">#' + myRank + '</strong></div></div>' : '')
+        + '</div>';
 
-      html += `
-        <div class="rs-stats">
-          <div class="rs-stat">
-            <div class="rs-stat-icon"><i class="fas fa-users"></i></div>
-            <div class="rs-stat-info">
-              <div class="rs-stat-label">Participants</div>
-              <div class="rs-stat-value">${totalParticipants}</div>
-            </div>
-          </div>
-          <div class="rs-stat">
-            <div class="rs-stat-icon gold"><i class="fas fa-crown"></i></div>
-            <div class="rs-stat-info">
-              <div class="rs-stat-label">Top Score</div>
-              <div class="rs-stat-value">${fmtScore(topScore)} <span class="max">/ ${maxTotal.toFixed(2)}</span></div>
-            </div>
-          </div>
-          <div class="rs-stat">
-            <div class="rs-stat-icon green"><i class="fas fa-circle-check"></i></div>
-            <div class="rs-stat-info">
-              <div class="rs-stat-label">Total AC</div>
-              <div class="rs-stat-value">${totalAC}</div>
-            </div>
-          </div>
-          ${myRank ? `
-          <div class="rs-stat">
-            <div class="rs-stat-icon purple"><i class="fas fa-user"></i></div>
-            <div class="rs-stat-info">
-              <div class="rs-stat-label">Your Rank</div>
-              <div class="rs-stat-value">#${myRank}</div>
-            </div>
-          </div>` : ''}
-        </div>
-      `;
+      html += '<section class="cs-card cs-standings-card">'
+        + '<div class="cs-card-head cs-card-head--between">'
+        + '<div class="cs-card-title-group"><span class="cs-card-icon"><i class="fa-solid fa-ranking-star"></i></span><div><h2>Standings</h2><p>Ranked by total score · ties go to the earliest last submission.</p></div></div>'
+        + '<span class="cs-count-pill">' + totalParticipants + ' contestant' + (totalParticipants !== 1 ? 's' : '') + '</span>'
+        + '</div>'
+        + '<div class="cs-table-wrap cs-results-scroll"><table class="cs-table cs-results-table"><thead><tr>'
+        + '<th class="cs-col-rank">#</th><th class="cs-col-contestant">Contestant</th>';
 
-      html += `
-        <div class="rs-section">
-          <div class="rs-section-header">
-            <h3><i class="fas fa-ranking-star"></i> Leaderboard</h3>
-          </div>
-          <div class="rs-table-scroll">
-            <table class="rs-table">
-              <thead>
-                <tr>
-                  <th class="col-rank">Rank</th>
-                  <th class="col-user" style="text-align:left;">User</th>
-      `;
-
-      problemIds.forEach(pid => {
-        html += `<th class="col-prob">${escapeHtml(pid)}</th>`;
+      problemIds.forEach(function (pid) {
+        const pname = problemNames[pid];
+        html += '<th class="cs-col-problem"><span class="cs-problem-code">' + escapeHtml(pid) + '</span>' + (pname ? '<small>' + escapeHtml(pname) + '</small>' : '') + '</th>';
       });
+      html += '<th class="cs-col-total">Total</th></tr></thead><tbody>';
 
-      html += `
-                  <th class="col-total">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-      `;
-
-      participants.forEach((p, idx) => {
+      participants.forEach(function (p, idx) {
         const rank = idx + 1;
         const rClass = rankClass(rank);
         const isMe = p.username === currentUsername;
@@ -210,114 +201,64 @@
         const display = p.displayName || '';
         const team = isTeamUser(p.username, p);
 
-        // 头像内容
         let avatarContent;
-        if (team) {
-          avatarContent = '<i class="fas fa-users"></i>';
-        } else if (p.pfp) {
-          avatarContent = `<img src="${escapeHtml(p.pfp)}" alt="" loading="lazy" decoding="async">`;
-        } else {
-          avatarContent = escapeHtml((p.username[0] || '?').toUpperCase());
-        }
+        if (team) avatarContent = '<i class="fa-solid fa-users"></i>';
+        else if (p.pfp) avatarContent = '<img src="' + escapeHtml(p.pfp) + '" alt="" loading="lazy" decoding="async">';
+        else avatarContent = escapeHtml((p.username[0] || '?').toUpperCase());
 
-        //  链接：team 跳 /teams/1，普通用户跳 /users/xxx
-        const href = team
-          ? `/teams/${encodeURIComponent(p.username)}`
-          : `/users/${encodeURIComponent(p.username)}`;
-
-        // 主名称显示
-        const mainName = team ? (display || `Team #${p.username}`) : p.username;
-        // 副名称（team 显示 members 数，user 显示 realName）
+        const href = team ? '/teams/' + encodeURIComponent(p.username) : '/users/' + encodeURIComponent(p.username);
+        const mainName = team ? (display || 'Team #' + p.username) : p.username;
         let subText = '';
         if (team) {
           const mc = p.memberCount || 0;
-          subText = `Team #${p.username}${mc ? ' · ' + mc + ' member' + (mc > 1 ? 's' : '') : ''}`;
-        } else if (display && display !== p.username) {
-          subText = display;
-        }
+          subText = 'Team #' + p.username + (mc ? ' · ' + mc + ' member' + (mc > 1 ? 's' : '') : '');
+        } else if (display && display !== p.username) subText = display;
 
-        html += `<tr class="${isMe ? 'me' : ''}">
-          <td class="cell-rank">
-            <span class="rs-rank ${rClass}">${rank}</span>
-          </td>
-          <td class="cell-user" style="text-align:left;">
-            <a class="rs-user user-link"
-               href="${href}"
-               data-username="${escapeHtml(p.username)}">
-              <span class="rs-user-avatar ${rClass} ${team ? 'team' : ''}">${avatarContent}</span>
-              <span class="rs-user-info">
-                <span class="rs-user-name">${escapeHtml(mainName)}</span>
-                ${subText ? `<span class="rs-user-sub">${escapeHtml(subText)}</span>` : ''}
-              </span>
-            </a>
-          </td>`;
+        html += '<tr class="' + (isMe ? 'is-me' : '') + '">'
+          + '<td class="cs-col-rank"><span class="cs-rank-badge' + (rClass ? ' cs-rank-badge--' + rClass : '') + '">' + rank + '</span></td>'
+          + '<td class="cs-col-contestant"><a class="cs-user-link user-link" href="' + href + '" data-username="' + escapeHtml(p.username) + '">'
+          + '<span class="cs-user-avatar' + (rClass ? ' is-' + rClass : '') + (team ? ' is-team' : '') + '">' + avatarContent + '</span>'
+          + '<span class="cs-user-info"><span class="cs-user-name">' + escapeHtml(mainName) + (isMe ? '<span class="cs-you-pill">You</span>' : '') + '</span>'
+          + (subText ? '<span class="cs-user-sub">' + escapeHtml(subText) + '</span>' : '') + '</span></a></td>';
 
-        problemIds.forEach(pid => {
+        problemIds.forEach(function (pid) {
           const info = problems[pid];
-          if (!info) {
-            html += `<td class="cell cell-empty"><span>—</span></td>`;
-            return;
-          }
+          if (!info) { html += '<td class="cs-score-cell is-empty"><span>—</span></td>'; return; }
           const score = Number(info.score) || 0;
           const wrongAttempts = Number(info.wrongAttempts) || 0;
           const solved = info.solved === true || score >= 100;
           const locked = info.locked === true;
-
-          //  WA 锁定：显示红色
-          if (locked) {
-            html += `<td class="cell cell-wa"><span>${fmtScore(score)}</span></td>`;
-            return;
-          }
-
-          if (solved && score >= 100) {
-            if (wrongAttempts === 0) {
-              html += `<td class="cell cell-ac-first"><span>100.00</span></td>`;
-            } else {
-              html += `<td class="cell cell-ac"><span>${fmtScore(score)}</span></td>`;
-            }
-          } else if (score > 0) {
-            html += `<td class="cell cell-partial"><span>${fmtScore(score)}</span></td>`;
-          } else {
-            html += `<td class="cell cell-wa"><span>${fmtScore(score)}</span></td>`;
-          }
+          if (locked) html += '<td class="cs-score-cell is-locked"><span><i class="fa-solid fa-lock"></i>' + fmtScore(score) + '</span></td>';
+          else if (solved && score >= 100 && wrongAttempts === 0) html += '<td class="cs-score-cell is-perfect"><span>' + fmtScore(score) + '</span></td>';
+          else if (solved && score >= 100) html += '<td class="cs-score-cell is-solved"><span>' + fmtScore(score) + '</span></td>';
+          else if (score > 0) html += '<td class="cs-score-cell is-partial"><span>' + fmtScore(score) + '</span></td>';
+          else html += '<td class="cs-score-cell is-wrong"><span>' + fmtScore(score) + '</span></td>';
         });
 
-        html += `
-          <td class="cell-total">${fmtScore(p.total ?? 0)}</td>
-        </tr>`;
+        html += '<td class="cs-col-total"><strong>' + fmtScore(p.total ?? 0) + '</strong></td></tr>';
       });
 
-      html += `
-              </tbody>
-            </table>
-          </div>
-          <div class="rs-legend">
-            <span class="rs-legend-item"><span class="rs-legend-swatch ac-first"></span> First-try AC</span>
-            <span class="rs-legend-item"><span class="rs-legend-swatch ac"></span> AC (after tries)</span>
-            <span class="rs-legend-item"><span class="rs-legend-swatch wa"></span> Wrong Answer</span>
-            <span class="rs-legend-item"><span class="rs-legend-swatch partial"></span> Partial</span>
-            <span class="rs-legend-item"><span class="rs-legend-swatch empty"></span> Not attempted</span>
-          </div>
-        </div>
-      `;
+      html += '</tbody></table></div>'
+        + '<div class="cs-results-foot"><div class="cs-legend">'
+        + '<span class="cs-legend-item"><span class="cs-legend-swatch is-perfect"></span>First-try AC</span>'
+        + '<span class="cs-legend-item"><span class="cs-legend-swatch is-solved"></span>Accepted</span>'
+        + '<span class="cs-legend-item"><span class="cs-legend-swatch is-partial"></span>Partial</span>'
+        + '<span class="cs-legend-item"><span class="cs-legend-swatch is-wrong"></span>Wrong answer</span>'
+        + '<span class="cs-legend-item"><span class="cs-legend-swatch is-empty"></span>Not attempted</span>'
+        + '</div><span class="cs-results-note"><i class="fa-solid fa-circle-info"></i> Score shown is your best contest result.</span></div>'
+        + '</section>';
 
-      html += `
-        <div style="padding-top:.5rem;">
-          <a href="/contest/${contestId}" class="rs-back"><i class="fas fa-arrow-left"></i> Back to Contest</a>
-        </div>
-      `;
-
-      html += `</div>`;
+      html += '<div class="cs-page-foot"><a href="/contest/' + contestId + '" class="cs-back-link"><i class="fa-solid fa-arrow-left"></i> Back to contest</a></div></div>';
       mainContainer.innerHTML = html;
 
-      // Tooltip 绑定
-      const userMap = Object.fromEntries(participants.map(p => [p.username, p]));
-      mainContainer.querySelectorAll('.user-link').forEach(link => {
-        link.addEventListener('mouseenter', (e) => {
-          const u = userMap[link.dataset.username];
-          if (!u) return;
-          // 补充 isTeam 用于 tooltip
+      const userMap = Object.fromEntries(participants.map(function (p) { return [p.username, p]; }));
+      mainContainer.querySelectorAll('.user-link').forEach(function (link) {
+        link.addEventListener('mouseenter', function (e) {
+          const base = userMap[link.dataset.username];
+          if (!base) return;
+          const u = Object.assign({}, base);
           u.isTeam = isTeamUser(u.username, u);
+          u.pfp = u.pfp ? (typeof imgUrl === 'function' ? imgUrl(u.pfp, 'thumb') : u.pfp) : '';
           tooltipTargetEl = link;
           showTooltip(u);
           moveTooltip(e);
@@ -328,7 +269,7 @@
     }
 
     (async function init() {
-      const stats = await loadResults();
-      renderResults(stats);
+      const [stats, contest] = await Promise.all([loadResults(), loadContest()]);
+      renderResults(stats, contest);
     })();
   
