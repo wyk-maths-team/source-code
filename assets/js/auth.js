@@ -166,6 +166,8 @@ async function login(username, password) {
     if (data.success) {
       setToken(data.token);
       currentUser = data.user;
+      // 登录成功的瞬间就开始补齐共享目录缓存；跳转动画／刷新期间即可并行完成。
+      try { if (window.MojCatalog) window.MojCatalog.ensureAll(); } catch (e) {}
       // 封禁状态跟着登录结果一起落地：只有 index 能用，别的页面会被守卫踢回去。
       saveBanInfo(data.banned ? {
         type: data.banType || 'manually',

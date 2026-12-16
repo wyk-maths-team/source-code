@@ -4,6 +4,7 @@
   const mainContainer = document.getElementById('mainContent');
   const currentUser = getCurrentUser() || {};
   const currentUsername = currentUser.username || '';
+  const catalog = window.MojCatalog || null;
   let schoolOptions = [];
   let mySchoolId = currentUser.schoolId || '';
 
@@ -66,8 +67,14 @@
       if (!keyword) { dropdown.style.display = 'none'; return; }
       timer = setTimeout(async () => {
         try {
-          const res = await apiCall(`/api/search?action=${actionType}&keyword=${encodeURIComponent(keyword)}`);
-          if (res.success) renderDropdown(res.data);
+          let data;
+          if (catalog) {
+            data = actionType === 'search_user' ? await catalog.searchUsers(keyword, 6) : await catalog.searchProblems(keyword, 6);
+          } else {
+            const res = await apiCall(`/api/search?action=${actionType}&keyword=${encodeURIComponent(keyword)}`);
+            data = res && res.success ? res.data : [];
+          }
+          if (input.value.trim() === keyword) renderDropdown(data);
         } catch (err) { console.error('Search failed', err); }
       }, 300);
     });
