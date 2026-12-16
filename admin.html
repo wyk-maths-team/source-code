@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-HK" data-native-cursor="1">
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='765b5878';</script>
+<script>window.__BUILD_V='cb193de4';</script>
 
-<script src="/assets/js/arch-render.js?v=765b5878"></script>
+<script src="/assets/js/arch-render.js?v=cb193de4"></script>
 <!-- <script>
 (function(){
   try {
@@ -31,11 +31,9 @@
 <meta name="robots" content="noindex, nofollow, noarchive"> 
   <title>Admin Dashboard - WYK Maths Team</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  
-  <link rel="stylesheet" href="/assets/css/styles.css?v=765b5878" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <!-- 外部 CDN 已停用：图标由本地子集提供，不再预连接或请求第三方资源。 -->
+  <link rel="stylesheet" href="/assets/css/admin-font-awesome.css?v=cb193de4" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=cb193de4" />
   <style>
     /* ═══════════════ 版面 ═══════════════ */
     .admin-dashboard {
@@ -297,115 +295,7 @@
     .danger-zone.unlocked .danger-unlocked-badge { display: inline-flex; }
     .danger-unlocked-badge i { font-size: 1rem; }
 
-    /* ═══════════════ Purge 清單 ═══════════════ */
-    .purge-checklist {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .purge-category {
-      border: 1px solid rgba(220,50,50,.22);
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--card-bg);
-    }
-    .purge-cat-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 14px;
-      background: rgba(220,50,50,.06);
-      border-bottom: 1px solid rgba(220,50,50,.18);
-      gap: 8px;
-    }
-    .purge-cat-name {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: .9rem;
-      color: var(--danger);
-    }
-    .purge-cat-name i { font-size: .95rem; }
-    .purge-cat-name .count {
-      font-weight: 500;
-      font-size: .75rem;
-      color: var(--text-secondary);
-      background: rgba(0,0,0,.06);
-      padding: 1px 7px;
-      border-radius: 10px;
-    }
-    [data-theme="dark"] .purge-cat-name .count { background: rgba(255,255,255,.08); }
-
-    .purge-select-all {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: .78rem;
-      color: var(--text-secondary);
-      cursor: pointer;
-      user-select: none;
-      padding: 2px 8px;
-      border-radius: 4px;
-      transition: background .15s;
-    }
-    .purge-select-all:hover { background: rgba(0,0,0,.04); }
-    [data-theme="dark"] .purge-select-all:hover { background: rgba(255,255,255,.06); }
-
-    .purge-file-list {
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      max-height: 260px;
-      overflow-y: auto;
-    }
-    .purge-file-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 8px;
-      border-radius: 4px;
-      cursor: pointer;
-      user-select: none;
-      font-family: 'Consolas', 'Monaco', monospace;
-      font-size: .82rem;
-      color: var(--text-primary);
-      transition: background .12s;
-      line-height: 1.4;
-    }
-    .purge-file-item:hover { background: rgba(74,144,217,.07); }
-    .purge-file-item input[type="checkbox"] {
-      cursor: pointer;
-      accent-color: var(--danger);
-      flex-shrink: 0;
-      margin: 0;
-    }
-    .purge-file-item .file-path {
-      word-break: break-all;
-      flex: 1;
-      min-width: 0;
-    }
-    .purge-file-item .file-badge {
-      font-size: .68rem;
-      padding: 1px 6px;
-      border-radius: 8px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .purge-file-item .file-badge.wildcard {
-      background: rgba(155,89,182,.15);
-      color: #7d3c98;
-    }
-
-    /* ═══════════════ Purge 按鈕 ═══════════════ */
-    .purge-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-top: 4px;
-    }
+    /* 危險區域連結沿用原本按鈕外觀 */
     .btn-purge {
       display: inline-flex;
       align-items: center;
@@ -434,51 +324,6 @@
       transform: none;
       filter: grayscale(.5);
     }
-    .btn-purge.btn-purge-all {
-      background: transparent;
-      color: var(--danger);
-      border: 1px solid var(--danger);
-      box-shadow: none;
-    }
-    .btn-purge.btn-purge-all:hover:not(:disabled) {
-      background: rgba(220,50,50,.08);
-      box-shadow: none;
-      transform: translateY(-1px);
-    }
-    .btn-purge .btn-icon { font-size: .95em; }
-
-    .purge-cooldown-info {
-      font-size: .82rem;
-      color: var(--text-secondary);
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 1.4em;
-    }
-    .purge-cooldown-info i { color: #f0ad4e; }
-    .purge-cooldown-info.active { color: #f0ad4e; }
-
-    /* ═══════════════ Purge 日誌 ═══════════════ */
-    .purge-log {
-      display: none;
-      background: #1e1e1e;
-      color: #d4d4d4;
-      font-family: 'Consolas', 'Monaco', monospace;
-      font-size: .78rem;
-      line-height: 1.6;
-      border-radius: 6px;
-      padding: 12px 14px;
-      max-height: 260px;
-      overflow-y: auto;
-    }
-    .purge-log.visible { display: block; }
-    .purge-log .log-line { margin: 0; white-space: pre-wrap; word-break: break-all; }
-    .purge-log .log-ok   { color: #8fdf8f; }
-    .purge-log .log-err  { color: #ff9b8f; }
-    .purge-log .log-info { color: #8ec3ff; }
-    .purge-log .log-dim  { color: #888; }
-
     @media (max-width: 600px) {
       .dash-header { padding: 1.2rem; }
       .dash-header h1 { font-size: 1.4rem; }
@@ -487,62 +332,6 @@
       .tile-icon { font-size: 24px; }
       .tile-title { font-size: .92rem; }
       .tile-desc { font-size: .76rem; }
-      .purge-actions { width: 100%; }
-      .btn-purge { flex: 1; justify-content: center; }
-    }
-        /* ═══════════════ Purge 清單工具列 ═══════════════ */
-    .purge-checklist-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      min-height: 26px;
-    }
-    .purge-catalog-status {
-      font-size: .78rem;
-      color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .purge-catalog-status.loading::before {
-      content: '';
-      width: 12px;
-      height: 12px;
-      border: 2px solid rgba(74,144,217,.25);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: purgeSpin .7s linear infinite;
-      display: inline-block;
-    }
-    @keyframes purgeSpin { to { transform: rotate(360deg); } }
-    .purge-reload-btn {
-      padding: 4px 12px;
-      border: 1px solid var(--border-color);
-      border-radius: 5px;
-      background: var(--card-bg);
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: .78rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all .15s;
-      white-space: nowrap;
-    }
-    .purge-reload-btn:hover:not(:disabled) {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .purge-reload-btn:disabled { opacity: .55; cursor: not-allowed; }
-    .purge-reload-btn.spinning i { animation: purgeSpin .8s linear infinite; }
-
-    .purge-cat-name .count.loading {
-      background: rgba(74,144,217,.15);
-      color: var(--accent);
     }
     .danger-block {
   display: flex;
@@ -570,131 +359,6 @@
 @media (max-width: 600px) {
   .danger-block-actions { flex-direction: column; }
   .danger-block-actions .btn-purge { width: 100%; justify-content: center; }
-}
-.backup-restore-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.backup-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-.backup-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--card-bg);
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-.backup-item:hover { border-color: var(--danger); }
-.backup-item.selected {
-  border-color: var(--danger);
-  background: rgba(220,50,50,.06);
-}
-.backup-item input[type="radio"] {
-  margin: 0;
-  accent-color: var(--danger);
-  flex-shrink: 0;
-}
-.backup-item-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.backup-item-title {
-  font-weight: 600;
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: .85rem;
-}
-.backup-item-meta {
-  font-size: .75rem;
-  color: var(--text-secondary);
-}
-  /* ═══════════════ CDN Zone：折叠 + 模糊 ═══════════════ */
-.cdn-zone {
-  position: relative;
-  border: 1px solid rgba(74,144,217,.35);
-  border-radius: 12px;
-  background: rgba(74,144,217,.03);
-  overflow: hidden;
-  transition: max-height .35s ease;
-}
-
-/* 折叠态：高度很小 */
-.cdn-zone.locked {
-  max-height: 68px;
-  cursor: pointer;
-}
-/* 展开态：给足够大的上限，视觉上等于"全部" */
-.cdn-zone.unlocked {
-  max-height: 4000px;
-  cursor: default;
-}
-
-/* body 的模糊切换 */
-.cdn-body {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  transition: filter .35s ease, opacity .35s ease;
-}
-.cdn-zone.locked .cdn-body {
-  filter: blur(7px) saturate(.55);
-  opacity: .55;
-  pointer-events: none;
-  user-select: none;
-}
-.cdn-zone.unlocked .cdn-body {
-  filter: none;
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* 提示遮罩 */
-.cdn-mist {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--text-primary);
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  font-size: .9rem;
-  background: linear-gradient(180deg, rgba(74,144,217,.16) 0%, rgba(74,144,217,.06) 100%);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  transition: opacity .3s ease, visibility .3s;
-  pointer-events: none;      /* 点击交给父级 .cdn-zone.locked */
-}
-.cdn-mist i { color: var(--accent); font-size: 1rem; }
-
-.cdn-zone.unlocked .cdn-mist {
-  opacity: 0;
-  visibility: hidden;
-}
-
-/* 让 locked 状态有个轻微 hover 反馈 */
-.cdn-zone.locked:hover {
-  border-color: var(--accent);
-  background: rgba(74,144,217,.06);
-}
-.cdn-zone.locked:hover .cdn-mist {
-  background: linear-gradient(180deg, rgba(74,144,217,.24) 0%, rgba(74,144,217,.10) 100%);
 }
 /* ═══════════════ Danger Banner（常驻红幅） ═══════════════ */
 .danger-banner {
@@ -733,123 +397,14 @@
 }
 .danger-block-title { color: #ff2b2b !important; }
 
-/* ═══════════════ Re-auth Modal ═══════════════ */
-.reauth-modal {
-  position: fixed; inset: 0; z-index: 9999;
-  display: flex; align-items: center; justify-content: center;
-}
-.reauth-modal[hidden] { display: none; }
-.reauth-backdrop {
-  position: absolute; inset: 0;
-  background: rgba(0,0,0,.78);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-.reauth-card {
-  position: relative; z-index: 1;
-  width: 400px; max-width: calc(100vw - 40px);
-  background: #1a0505;
-  border: 2px solid #ff2b2b;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 0 60px rgba(255,43,43,.55), 0 20px 60px rgba(0,0,0,.7);
-  color: #ffe5e5;
-}
-.reauth-header {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 1.05rem; font-weight: 800;
-  color: #ff2b2b; margin-bottom: 14px;
-  letter-spacing: 1.5px;
-}
-.reauth-warning {
-  margin: 0 0 18px;
-  padding: 10px 12px;
-  background: rgba(255,43,43,.15);
-  border-left: 4px solid #ff2b2b;
-  border-radius: 4px;
-  color: #ff2b2b;
-  font-size: .85rem;
-  line-height: 1.55;
-  font-weight: 600;
-}
-.reauth-card label {
-  display: block;
-  font-size: .75rem; text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: #ff8080;
-  margin: 14px 0 6px;
-  font-weight: 800;
-}
-.reauth-card input {
-  width: 100%; box-sizing: border-box;
-  padding: 10px 12px;
-  background: #2a0808;
-  border: 1px solid #ff2b2b;
-  border-radius: 6px;
-  color: #ffe5e5;
-  font-family: inherit;
-  font-size: .95rem;
-  outline: none;
-  transition: box-shadow .15s;
-}
-.reauth-card input:focus { box-shadow: 0 0 0 3px rgba(255,43,43,.35); }
-.reauth-error {
-  margin-top: 14px;
-  padding: 9px 12px;
-  background: rgba(255,43,43,.22);
-  border: 1px solid #ff2b2b;
-  border-radius: 6px;
-  color: #ff6b6b;
-  font-size: .85rem;
-  font-weight: 700;
-}
-.reauth-error[hidden] { display: none; }
-.reauth-actions { display: flex; gap: 10px; margin-top: 20px; }
-.reauth-actions button {
-  flex: 1; padding: 11px 16px;
-  border-radius: 6px;
-  font-family: inherit; font-size: .9rem; font-weight: 800;
-  cursor: pointer; transition: all .15s;
-  letter-spacing: .5px;
-}
-.reauth-cancel {
-  background: transparent;
-  border: 1px solid #ff2b2b;
-  color: #ff2b2b;
-}
-.reauth-cancel:hover { background: rgba(255,43,43,.12); }
-.reauth-verify {
-  background: #ff2b2b;
-  border: 1px solid #ff2b2b;
-  color: #fff;
-}
-.reauth-verify:hover:not(:disabled) {
-  background: #ff5555;
-  box-shadow: 0 0 20px rgba(255,43,43,.7);
-}
-.reauth-verify:disabled { opacity: .5; cursor: not-allowed; }
-  
-  .dims-block { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border-color, #263244); border-radius: 6px; background: rgba(255,255,255,.02); }
-  .dims-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .82rem; }
-  .dims-head .btn { padding: 3px 10px; font-size: .72rem; }
-  .dims-hint { color: var(--text-secondary, #8a97a8); font-size: .72rem; }
-  .dims-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
-  .dim-cell { display: flex; flex-direction: column; gap: 3px; font-size: .68rem; color: var(--text-secondary, #8a97a8); text-align: center; }
-  .dim-cell input { width: 100%; text-align: center; padding: 3px 0; }
-  .dim-cell input:disabled { opacity: .45; }
 
-  .backup-col-btn { margin-left:auto; flex:0 0 auto; padding:2px 9px; font-size:.7rem; border-radius:5px;
-    border:1px solid rgba(255,255,255,.18); background:transparent; color:var(--text-secondary,#9aa7b8); cursor:pointer; }
-  .backup-col-btn:hover { border-color:var(--danger,#e74c3c); color:var(--danger,#e74c3c); }
-  .backup-col-panel { flex-basis:100%; margin-top:6px; padding:6px 8px; border-left:2px solid rgba(231,76,60,.4);
-    background:rgba(0,0,0,.18); border-radius:4px; }
-  .backup-col-restore { padding:1px 8px; font-size:.68rem; border-radius:4px; cursor:pointer;
-    border:1px solid rgba(231,76,60,.5); background:transparent; color:#e74c3c; }
-  .backup-col-restore:hover { background:rgba(231,76,60,.15); }
-</style>
-  <!--  PWA（必須靜態寫入 <head>
-
-<script src="/assets/js/arch-render.js?v=765b5878"></script>，不能靠 JS 動態注入） -->
+    /* 后台不请求已下线的远程鼠标主题，使用系统光标。 */
+    html[data-native-cursor], html[data-native-cursor] body, html[data-native-cursor] * { cursor: auto; }
+    html[data-native-cursor] a, html[data-native-cursor] button, html[data-native-cursor] [role="button"], html[data-native-cursor] .clickable, html[data-native-cursor] .btn { cursor: pointer; }
+    html[data-native-cursor] input[type="text"], html[data-native-cursor] input[type="password"], html[data-native-cursor] textarea { cursor: text; }
+    html[data-native-cursor] :disabled, html[data-native-cursor] [aria-disabled="true"] { cursor: not-allowed; }
+  </style>
+  <!-- PWA：manifest 與圖示必须靜態寫入 <head> -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#1a1a2e">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -858,22 +413,21 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-<script src="/assets/js/core/ui.js?v=765b5878"></script>
-<script src="/assets/js/core/net.js?v=765b5878"></script>
-<script src="/assets/js/core/ban-guard.js?v=765b5878"></script>
-<script src="/assets/js/core/latex-doc.js?v=765b5878"></script>
-<script src="/assets/js/core/status-badge.js?v=765b5878"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=765b5878">
-  <script src="/assets/js/core/script-panel.js?v=765b5878"></script>
-<script src="/assets/js/core/api.js?v=765b5878"></script>
-  <script src="/assets/js/core/padstore.js?v=765b5878"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=765b5878">
-  <script src="/assets/js/core/radial-menu.js?v=765b5878"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=765b5878">
-  <script src="/assets/js/core/ban-screen.js?v=765b5878"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=765b5878">
-  <script src="/assets/js/core/ban-index.js?v=765b5878"></script>
-<script src="/assets/js/core/page.js?v=765b5878"></script>
+<script src="/assets/js/core/ui.js?v=cb193de4"></script>
+<script src="/assets/js/core/net.js?v=cb193de4"></script>
+<script src="/assets/js/core/ban-guard.js?v=cb193de4"></script>
+<script src="/assets/js/core/latex-doc.js?v=cb193de4"></script>
+<script src="/assets/js/core/status-badge.js?v=cb193de4"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=cb193de4">
+  <script src="/assets/js/core/script-panel.js?v=cb193de4"></script>
+<script src="/assets/js/core/api.js?v=cb193de4"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=cb193de4">
+  <script src="/assets/js/core/radial-menu.js?v=cb193de4"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=cb193de4">
+  <script src="/assets/js/core/ban-screen.js?v=cb193de4"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=cb193de4">
+  <script src="/assets/js/core/ban-index.js?v=cb193de4"></script>
+<script src="/assets/js/core/page.js?v=cb193de4"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -959,7 +513,7 @@
               <div class="tile-title">Paper Layout</div>
             </a>
             <a href="/admin/send-message" class="tile tone-red">
-              <i class=""></i>
+              <i class="fas fa-envelope"></i>
               <div class="tile-title">System messages</div>
             </a>
           </div>
@@ -1013,51 +567,6 @@
         </section>
 
         
-        <!-- ═══════════ CDN Cache ═══════════ -->
-        <section class="dash-section">
-          <h2><i class="fas fa-cloud-arrow-up"></i> CDN Cache</h2>
-
-          <div class="cdn-zone locked" id="cdnZone">
-            <!-- 折叠时的提示遮罩 -->
-            <div class="cdn-mist" id="cdnMist">
-              <i class="fas fa-eye"></i>
-              <span>Click to reveal</span>
-            </div>
-
-            <div class="cdn-body">
-              <p class="danger-desc" style="color: var(--text-secondary);">
-                <i class="fas fa-circle-info" style="color: var(--accent);"></i>
-                <span>
-                  Purge jsDelivr's cached copies of <b>all files except <code>static/</code></b>.
-                  Users will re-download the latest CSS / JS on next visit.
-                </span>
-              </p>
-
-              <div class="purge-checklist-toolbar">
-                <span class="purge-catalog-status loading" id="purgeCatalogStatus">Loading catalog…</span>
-                <button class="purge-reload-btn" id="purgeReloadBtn" type="button" title="Reload from GitHub">
-                  <i class="fas fa-rotate"></i> Reload
-                </button>
-              </div>
-
-              <div class="purge-checklist" id="purgeChecklist"></div>
-
-              <div class="purge-actions">
-                <button class="btn-purge" id="purgeSelectedBtn" disabled>
-                  <i class="fas fa-broom btn-icon"></i>
-                  <span>Cleared(0)</span>
-                </button>
-                <button class="btn-purge btn-purge-all" id="purgeAllBtn">
-                  <i class="fas fa-radiation btn-icon"></i>
-                  <span>Clear all (except static)</span>
-                </button>
-                <span class="purge-cooldown-info" id="purgeCooldownInfo"></span>
-              </div>
-
-              <pre class="purge-log" id="purgeLog"></pre>
-            </div>
-          </div>
-        </section>
         <!-- ═══════════ 危險區域 ═══════════ -->
         <section class="dash-section danger-section">
           <h2><i class="fas fa-triangle-exclamation"></i> Danger Zone</h2>
@@ -1125,32 +634,9 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=765b5878" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=cb193de4" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin.js?v=765b5878"></script>
-  <!-- ═══════════ Re-auth Modal ═══════════ -->
-<div class="reauth-modal" id="reauthModal" hidden>
-  <div class="reauth-backdrop"></div>
-  <div class="reauth-card">
-    <div class="reauth-header">
-      <i class="fas fa-lock"></i>
-      <span>ROOT RE-AUTHENTICATION</span>
-    </div>
-    <p class="reauth-warning">
-      ⚠️ You are about to perform a <b>DESTRUCTIVE</b> operation.
-      Enter your <b>root password</b> to prove you're really you.
-    </p>
-    <label for="reauthUser">Username</label>
-    <input type="text" id="reauthUser" autocomplete="username" spellcheck="false">
-    <label for="reauthPass">Password</label>
-    <input type="password" id="reauthPass" autocomplete="current-password">
-    <div class="reauth-error" id="reauthError" hidden></div>
-    <div class="reauth-actions">
-      <button type="button" class="reauth-cancel" id="reauthCancel">Cancel</button>
-      <button type="button" class="reauth-verify" id="reauthVerify">Verify &amp; Continue</button>
-    </div>
-  </div>
-</div>
+  <script src="/assets/js/pages/admin.js?v=cb193de4"></script>
 </body>
 </html>
