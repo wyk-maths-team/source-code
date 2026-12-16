@@ -81,8 +81,8 @@
 
     function fmtScore(n) {
       const v = Number(n);
-      if (!Number.isFinite(v)) return '0.00';
-      return v.toFixed(2);
+      if (!Number.isFinite(v)) return '0';
+      return v.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
     }
 
     function setupCountdown(contest) {
@@ -140,8 +140,7 @@
       clearCountdown();
 
       if (!contest) {
-        mainContainer.innerHTML =
-          '<div class="cd-empty"><i class="fas fa-circle-question"></i>Contest not found.</div>';
+        mainContainer.innerHTML = '<div class="cs-page"><div class="cs-card cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-circle-question"></i></span><h2>Contest not found</h2><p>The contest may have been removed or is not public.</p><a href="/contest" class="cs-btn cs-btn--primary"><i class="fa-solid fa-arrow-left"></i> Browse contests</a></div></div>';
         return;
       }
 
@@ -150,7 +149,10 @@
       const userStates = contest.userContestStates || {};
       const userScores = contest.userScores || {};
       const userAttempts = contest.userWrongAttempts || {};
+      const userLocked = contest.userLocked || {};
       const globalStates = contest.globalStates || {};
+      const currentUser = (typeof getCurrentUser === 'function' && getCurrentUser()) || {};
+      const myUsername = currentUser.username || '';
 
       const startDate = new Date(contest.startTime);
       const startStr = startDate.toLocaleString('zh-HK', {
@@ -161,7 +163,7 @@
       const durMin = Number(contest.duration) || 0;
       const durH = Math.floor(durMin / 60);
       const durM = durMin % 60;
-      const durStr = durH > 0 ? `${durH}h ${durM}m` : `${durM}m`;
+      const durStr = durH > 0 ? durH + 'h ' + durM + 'm' : durM + 'm';
 
       const endDate = new Date(startDate.getTime() + durMin * 60_000);
       const endStr = endDate.toLocaleString('zh-HK', {
@@ -170,234 +172,199 @@
       });
 
       const statusLabel = { upcoming: 'Upcoming', ongoing: 'Live', ended: 'Ended' }[status] || status;
-      const statusIcon = { upcoming: 'fa-clock', ongoing: 'fa-circle-play', ended: 'fa-flag-checkered' }[status] || 'fa-circle';
-
-      let html = `
-        <div class="contest-detail">
-          <div class="cd-hero">
-            <div class="cd-hero-inner">
-              <div class="cd-hero-top">
-                <h1 class="cd-hero-name">${escapeHtml(contest.name)}</h1>
-                <span class="cd-status ${status}">
-                  <span class="dot"></span>
-                  <i class="fas ${statusIcon}"></i>
-                  ${statusLabel}
-                </span>
-              </div>
-              <div class="cd-hero-meta">
-                <span class="item"><i class="fas fa-play"></i> ${escapeHtml(startStr)}</span>
-                <span class="item"><i class="fas fa-stopwatch"></i> ${escapeHtml(durStr)}</span>
-                <span class="item"><i class="fas fa-users"></i> ${contest.participantCount} participant${contest.participantCount !== 1 ? 's' : ''}</span>
-              </div>
-              <div class="cd-countdown">
-                <div class="cd-countdown-row">
-                  <span class="cd-countdown-label" id="cdCountdownLabel">—</span>
-                  <span class="cd-countdown-val" id="cdCountdownVal">--:--:--</span>
-                </div>
-                <div class="cd-progress">
-                  <div class="cd-progress-fill" id="cdProgressFill" style="width:0%"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-      `;
 
       let actionHtml = '';
       if (status === 'upcoming') {
         actionHtml = isParticipant
-          ? `<button id="quitBtn" class="cd-btn danger"><i class="fas fa-right-from-bracket"></i> Quit Contest</button>`
-          : `<button id="joinBtn" class="cd-btn success"><i class="fas fa-right-to-bracket"></i> Join Contest</button>`;
+          ? '<button id="quitBtn" class="cs-btn cs-btn--danger"><i class="fas fa-right-from-bracket"></i> Quit contest</button>'
+          : '<button id="joinBtn" class="cs-btn cs-btn--primary"><i class="fas fa-right-to-bracket"></i> Join contest</button>';
       } else if (status === 'ongoing') {
         if (isParticipant) {
           actionHtml = contest.hasRetired
-            ? `<button class="cd-btn" disabled title="You already finished this contest"><i class="fas fa-flag-checkered"></i> Finished</button>`
-            : `<button id="retireBtn" class="cd-btn success" title="Only available after you AC every problem"><i class="fas fa-flag-checkered"></i> Finish Early</button>`;
+            ? '<button class="cs-btn cs-btn--ghost" disabled title="You already finished this contest"><i class="fas fa-flag-checkered"></i> Finished</button>'
+            : '<button id="retireBtn" class="cs-btn cs-btn--success" title="Only available after you AC every problem"><i class="fas fa-flag-checkered"></i> Finish early</button>';
         } else {
-          actionHtml = `<button id="joinBtn" class="cd-btn success"><i class="fas fa-right-to-bracket"></i> Join Live Contest</button>`;
+          actionHtml = '<button id="joinBtn" class="cs-btn cs-btn--primary"><i class="fas fa-right-to-bracket"></i> Join live contest</button>';
         }
       }
-      if (status !== 'upcoming') {
-        actionHtml += `<a href="/contest/${contestId}/results" class="cd-btn primary"><i class="fas fa-trophy"></i> ${status === 'ended' ? 'Final Results' : 'Live Results'}</a>`;
-      }
-      if (actionHtml) html += `<div class="cd-actions">${actionHtml}</div>`;
 
-      const shownProblems = (contest.problems || []).length;
+      const shownProblems = Array.isArray(contest.problems) ? contest.problems.length : 0;
+      const parts = Array.isArray(contest.participants) ? contest.participants : [];
+
+      let html = '<div class="cs-page cs-contest-page">';
+
       html += `
-        <div class="cd-stats">
-          <div class="cd-stat">
-            <div class="cd-stat-icon"><i class="fas fa-list-ol"></i></div>
-            <div class="cd-stat-info">
-              <div class="cd-stat-label">Problems</div>
-              <div class="cd-stat-value">${shownProblems || contest.problems?.length || '—'}</div>
+        <header class="cs-hero cs-contest-hero">
+          <div class="cs-hero-grid">
+            <div class="cs-hero-main">
+              <div class="cs-eyebrow"><i class="fa-solid fa-trophy"></i> Contest · #${contestId}</div>
+              <div class="cs-title-row">
+                <h1>${escapeHtml(contest.name || 'Contest')}</h1>
+                <span class="cs-badge cs-badge--${status}"><span class="dot"></span>${statusLabel}</span>
+              </div>
+              <div class="cs-hero-meta">
+                <span class="cs-meta-pill"><i class="fa-regular fa-calendar"></i>${escapeHtml(startStr)}</span>
+                <span class="cs-meta-pill"><i class="fa-regular fa-clock"></i>${escapeHtml(durStr)}</span>
+                <span class="cs-meta-pill"><i class="fa-solid fa-users"></i>${contest.participantCount} participating</span>
+              </div>
+              ${actionHtml ? '<div class="cs-hero-actions">' + actionHtml + '</div>' : ''}
+            </div>
+            <div class="cs-countdown-card">
+              <div class="cs-countdown-head">
+                <span id="cdCountdownLabel">—</span>
+                <span class="cs-countdown-tag">${status === 'ongoing' ? 'Live now' : status === 'upcoming' ? 'Scheduled' : 'Finished'}</span>
+              </div>
+              <div class="cs-countdown-val" id="cdCountdownVal">--:--:--</div>
+              <div class="cs-progress"><div class="cs-progress-fill" id="cdProgressFill" style="width:0%"></div></div>
             </div>
           </div>
-          <div class="cd-stat">
-            <div class="cd-stat-icon green"><i class="fas fa-users"></i></div>
-            <div class="cd-stat-info">
-              <div class="cd-stat-label">Participants</div>
-              <div class="cd-stat-value">${contest.participantCount}</div>
-            </div>
-          </div>
-          <div class="cd-stat">
-            <div class="cd-stat-icon amber"><i class="fas fa-hourglass-half"></i></div>
-            <div class="cd-stat-info">
-              <div class="cd-stat-label">Duration</div>
-              <div class="cd-stat-value">${escapeHtml(durStr)}</div>
-            </div>
-          </div>
-          <div class="cd-stat">
-            <div class="cd-stat-icon purple"><i class="fas fa-flag-checkered"></i></div>
-            <div class="cd-stat-info">
-              <div class="cd-stat-label">Ends</div>
-              <div class="cd-stat-value" style="font-size:.9rem;">${escapeHtml(endStr)}</div>
-            </div>
-          </div>
-        </div>
+        </header>
       `;
 
-      const parts = contest.participants || [];
       html += `
-        <div class="cd-section">
-          <div class="cd-section-header">
-            <h3><i class="fas fa-users"></i> Participants</h3>
-            <span class="count">${parts.length}</span>
-          </div>
-          <div class="cd-section-body">
-            ${
-              parts.length === 0
-                ? '<div style="color:var(--text-secondary);font-size:.9rem;">No participants yet.</div>'
-                : `<div class="cd-participants">${parts.map(p => `
-                    <a class="cd-ptag" href="/users/${encodeURIComponent(p)}" title="@${escapeHtml(p)}">
-                      <span class="avatar">${escapeHtml((p[0] || '?').toUpperCase())}</span>
-                      <span>${escapeHtml(p)}</span>
-                    </a>`).join('')}</div>`
-            }
-          </div>
-        </div>
+        <nav class="cs-tabs cs-contest-tabs" aria-label="Contest sections">
+          <a class="cs-tab active" href="/contest/${contestId}"><i class="fa-solid fa-list-check"></i> Problems</a>
+          ${status !== 'upcoming'
+            ? '<a class="cs-tab" href="/contest/' + contestId + '/results"><i class="fa-solid fa-ranking-star"></i> Results</a>'
+            : '<span class="cs-tab is-disabled" title="Results open after the contest starts"><i class="fa-solid fa-lock"></i> Results</span>'}
+        </nav>
       `;
 
       const canSeeProblems =
         (status === 'ongoing' || status === 'ended') &&
         isParticipant &&
-        Array.isArray(contest.problems) &&
-        contest.problems.length > 0;
+        shownProblems > 0;
 
       if (canSeeProblems) {
         html += `
-          <div class="cd-section">
-            <div class="cd-section-header">
-              <h3><i class="fas fa-list-check"></i> Problems</h3>
-              <span class="count">${contest.problems.length}</span>
+          <section class="cs-card cs-problems-card">
+            <div class="cs-card-head cs-card-head--between">
+              <div class="cs-card-title-group">
+                <span class="cs-card-icon"><i class="fa-solid fa-list-check"></i></span>
+                <div><h2>Problems</h2><p>Open a problem to make a submission. Your latest score is shown below.</p></div>
+              </div>
+              <span class="cs-count-pill">${shownProblems} problem${shownProblems !== 1 ? 's' : ''}</span>
             </div>
-            <div style="overflow-x:auto;">
-              <table class="cd-problem-table">
+            <div class="cs-table-wrap">
+              <table class="cs-table cs-problem-table">
                 <thead>
                   <tr>
-                    <th style="width:80px;">ID</th>
-                    <th>Name</th>
-                    <th class="hide-xs" style="width:100px;">Type</th>
-                    <th class="hide-xs" style="width:90px;">Diff</th>
-                    <th style="width:170px;">Status</th>
+                    <th style="width:116px;">ID</th>
+                    <th>Problem name</th>
+                    <th class="cs-hide-sm" style="width:124px;">Type</th>
+                    <th class="cs-hide-sm" style="width:92px;">Difficulty</th>
+                    <th style="width:176px;">Your result</th>
+                    <th style="width:224px;text-align:right;">Action</th>
                   </tr>
                 </thead>
                 <tbody>
         `;
-
-          contest.problems.forEach(prob => {
+        contest.problems.forEach(prob => {
           const state = userStates[prob.id] || 'not_started';
           const rawScore = userScores[prob.id];
           const hasContestRecord = rawScore !== undefined && rawScore !== null;
           const score = Number(rawScore) || 0;
           const attempts = userAttempts[prob.id] || 0;
           const solved = state === 'passed';
+          const locked = userLocked[prob.id] === true;
           const globalPassed = globalStates[prob.id] === 'passed';
 
-          let rowClass = '';
-          let badgeClass = 'none';
+          let rowClass = 'none';
           let badgeIcon = 'fa-minus';
           let statusDisplay = 'Not attempted';
 
           if (!hasContestRecord && globalPassed) {
-            rowClass = 'finished-before';
-            badgeClass = 'finished-before';
-            badgeIcon = 'fa-circle-check';
-            statusDisplay = 'Finished before';
+            rowClass = 'before'; badgeIcon = 'fa-circle-check'; statusDisplay = 'Finished before';
+          } else if (solved && attempts === 0) {
+            rowClass = 'perfect'; badgeIcon = 'fa-star'; statusDisplay = fmtScore(score) + ' pts';
           } else if (solved) {
-            if (attempts === 0) {
-              rowClass = 'ac-first';
-              badgeClass = 'ac-first';
-              badgeIcon = 'fa-star';
-              statusDisplay = `${fmtScore(score)}`;
-            } else {
-              rowClass = 'ac';
-              badgeClass = 'ac';
-              badgeIcon = 'fa-circle-check';
-              statusDisplay = `${fmtScore(score)}`;
-            }
+            rowClass = 'solved'; badgeIcon = 'fa-circle-check'; statusDisplay = fmtScore(score) + ' pts';
           } else if (score > 0) {
-            rowClass = 'partial';
-            badgeClass = 'partial';
-            badgeIcon = 'fa-circle-half-stroke';
-            statusDisplay = `${fmtScore(score)}`;
+            rowClass = 'partial'; badgeIcon = 'fa-circle-half-stroke'; statusDisplay = fmtScore(score) + ' pts';
           } else if (hasContestRecord) {
-            rowClass = 'failed';
-            badgeClass = 'failed';
-            badgeIcon = 'fa-circle-xmark';
-            statusDisplay = `${fmtScore(score)}`;
+            rowClass = 'failed'; badgeIcon = locked ? 'fa-lock' : 'fa-circle-xmark'; statusDisplay = (locked ? 'Locked · ' : '') + fmtScore(score) + ' pts';
           }
 
-          const typeBadge = prob.evalType === 'image_model'
-            ? '<span class="cd-ptype photo">Photo</span>'
-            : '<span class="cd-ptype numeric">Numeric</span>';
+          const isPhoto = prob.evalType === 'image_model';
+          const typeBadge = isPhoto
+            ? '<span class="cs-type-chip is-photo"><i class="fa-solid fa-camera"></i>Photo</span>'
+            : '<span class="cs-type-chip is-numeric"><i class="fa-solid fa-calculator"></i>Numeric</span>';
           const diffInfo = computeDifficulty(prob.difficulty);
-                    html += `
-            <tr class="${rowClass}" onclick="window.location.href='/problems/${encodeURIComponent(prob.id)}'">
-              <td><span class="cd-pid">${escapeHtml(prob.id)}</span></td>
-              <td><span class="cd-pname">${escapeHtml(prob.name)}</span></td>
-              <td class="hide-xs">${typeBadge}</td>
-              <td class="hide-xs">
-                <span class="cd-diff ${diffInfo.extraClass}" style="${diffInfo.style}">${diffInfo.display}</span>
-              </td>
+          const problemHref = '/problems/' + encodeURIComponent(prob.id);
+          const subHref = '/submissions/problem/' + encodeURIComponent(prob.id) + (myUsername ? '?user=' + encodeURIComponent(myUsername) : '');
+
+          html += `
+            <tr class="cs-problem-row cs-problem-row--${rowClass}" onclick="window.location.href='${problemHref}'">
+              <td><span class="cs-problem-id">${escapeHtml(prob.id)}</span></td>
+              <td><span class="cs-problem-name">${escapeHtml(prob.name || '')}</span></td>
+              <td class="cs-hide-sm">${typeBadge}</td>
+              <td class="cs-hide-sm"><span class="cs-diff cd-diff ${diffInfo.extraClass}" style="${diffInfo.style}">${diffInfo.display}</span></td>
+              <td><span class="cs-state is-${rowClass}"><i class="fas ${badgeIcon}"></i>${escapeHtml(statusDisplay)}</span></td>
               <td>
-                <span class="cd-status-badge ${badgeClass}">
-                  <i class="fas ${badgeIcon}"></i> ${escapeHtml(statusDisplay)}
-                </span>
+                <div class="cs-row-actions">
+                  <a class="cs-btn cs-btn--primary cs-btn--xs" href="${problemHref}" onclick="event.stopPropagation()"><i class="fa-solid fa-arrow-right-to-bracket"></i>${status === 'ongoing' ? 'Open' : 'View'}</a>
+                  <a class="cs-btn cs-btn--soft cs-btn--xs" href="${subHref}" onclick="event.stopPropagation()"><i class="fa-solid fa-paper-plane"></i>Submissions</a>
+                </div>
               </td>
             </tr>
           `;
         });
-
-        html += `</tbody></table></div></div>`;
-      } else if (!isParticipant && status === 'ended') {
-        html += `
-          <div class="cd-section">
-            <div class="cd-section-body">
-              <div style="color:var(--text-secondary);text-align:center;padding:1.5rem 0;">
-                <i class="fas fa-user-slash" style="font-size:1.8rem;opacity:.5;display:block;margin-bottom:.6rem;"></i>
-                You were not a participant of this contest.
-              </div>
-            </div>
-          </div>
-        `;
+        html += '</tbody></table></div></section>';
       } else if (status === 'upcoming') {
-        html += `
-          <div class="cd-section">
-            <div class="cd-section-body">
-              <div style="color:var(--text-secondary);text-align:center;padding:1.5rem 0;">
-                <i class="fas fa-hourglass-start" style="font-size:1.8rem;opacity:.5;display:block;margin-bottom:.6rem;"></i>
-                Problems will be revealed when the contest starts.
-              </div>
-            </div>
-          </div>
-        `;
+        html += '<section class="cs-card"><div class="cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-hourglass-start"></i></span><h2>Problems unlock at the start time</h2><p>The problem set will appear here when the contest begins.</p></div></section>';
+      } else if (!isParticipant && status === 'ended') {
+        html += '<section class="cs-card"><div class="cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-user-slash"></i></span><h2>Not a contestant</h2><p>You were not registered as a participant in this contest.</p></div></section>';
+      } else if (!isParticipant) {
+        html += '<section class="cs-card"><div class="cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-right-to-bracket"></i></span><h2>Join the live contest</h2><p>Register as a contestant to unlock the problem set.</p></div></section>';
+      } else {
+        html += '<section class="cs-card"><div class="cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-list-check"></i></span><h2>No problems configured</h2><p>There are no problems in this contest yet.</p></div></section>';
       }
 
+      const participationLabel = isParticipant ? (contest.hasRetired ? 'Finished early' : 'Joined') : 'Not joined';
       html += `
-        <div style="padding-top:.5rem;">
-          <a href="/contest" class="cd-back"><i class="fas fa-arrow-left"></i> Back to Contest List</a>
-        </div>
+        <div class="cs-info-grid">
+          <section class="cs-card cs-info-card">
+            <div class="cs-card-head">
+              <span class="cs-card-icon"><i class="fa-solid fa-sliders"></i></span>
+              <div class="cs-card-title-group"><h2>Configuration</h2></div>
+            </div>
+            <div class="cs-kv-list">
+              <div class="cs-kv"><span>Format</span><strong>${contest.special === true ? 'Team contest' : 'Individual contest'}</strong></div>
+              <div class="cs-kv"><span>Visibility</span><strong>${contest.public !== false ? 'Public' : 'Invite only'}</strong></div>
+              <div class="cs-kv"><span>Problems</span><strong>${(status === 'upcoming' && shownProblems === 0) ? 'Revealed at start' : shownProblems}</strong></div>
+              <div class="cs-kv"><span>Your entry</span><strong>${participationLabel}</strong></div>
+            </div>
+          </section>
+          <section class="cs-card cs-info-card">
+            <div class="cs-card-head">
+              <span class="cs-card-icon"><i class="fa-regular fa-calendar-alt"></i></span>
+              <div class="cs-card-title-group"><h2>Schedule</h2></div>
+            </div>
+            <div class="cs-kv-list">
+              <div class="cs-kv"><span>Contest starts</span><strong>${escapeHtml(startStr)}</strong></div>
+              <div class="cs-kv"><span>Contest ends</span><strong>${escapeHtml(endStr)}</strong></div>
+              <div class="cs-kv"><span>Duration</span><strong>${escapeHtml(durStr)}</strong></div>
+            </div>
+          </section>
         </div>
       `;
+
+      html += `
+        <section class="cs-card cs-participants-card">
+          <div class="cs-card-head cs-card-head--between">
+            <div class="cs-card-title-group">
+              <span class="cs-card-icon"><i class="fa-solid fa-users"></i></span>
+              <div><h2>Contestants</h2><p>${isParticipant ? 'You are registered for this contest.' : 'Participants registered for this contest.'}</p></div>
+            </div>
+            <span class="cs-count-pill">${parts.length} registered</span>
+          </div>
+          ${parts.length
+            ? '<div class="cs-contestant-grid">' + parts.map(p => '<a class="cs-contestant" href="/users/' + encodeURIComponent(p) + '" title="@' + escapeHtml(p) + '"><span class="cs-contestant-avatar">' + escapeHtml((p[0] || '?').toUpperCase()) + '</span><span class="cs-contestant-name">' + escapeHtml(p) + '</span></a>').join('') + '</div>'
+            : '<div class="cs-empty-inline"><i class="fa-solid fa-user-group"></i> No participants yet.</div>'}
+        </section>
+      `;
+
+      html += '<div class="cs-page-foot"><a href="/contest" class="cs-back-link"><i class="fa-solid fa-arrow-left"></i> Back to all contests</a></div></div>';
 
       mainContainer.innerHTML = html;
 
@@ -412,6 +379,7 @@
     }
 
     async function reload() {
+
       const fresh = await loadPage();
       renderContest(fresh);
     }
