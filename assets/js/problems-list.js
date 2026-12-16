@@ -1,5 +1,6 @@
 (function() {
     "use strict";
+    const catalog = window.MojCatalog || null;
 
     if (!isLoggedIn()) window.location.href = '/index.html';
 
@@ -295,41 +296,36 @@
 
     // ========== 题目列表缓存 ==========
     function loadProblemsFromCache() {
-      const cacheKey = 'problemListCache_full';
-      const cached = localStorage.getItem(cacheKey);
-      if (!cached) return false;
-      try {
-        const data = JSON.parse(cached);
-        if (data.timestamp && (Date.now() - data.timestamp > 24 * 60 * 60 * 1000)) return false;
-        if (!data.problems || !data.allTags) return false;
-        allProblems = data.problems;
-        allTags = data.allTags;
-        return true;
-      } catch { return false; }
+      // 共用全站目录缓存：避免本页和登录后的全局预取重复维护/重复请求。
+      if (!catalog) return false;
+      // 强缓存不按24h过期；进入列表页时仍由 checkVersionAndRefresh 按题目版本校验。
+      const data = catalog.getProblemsCache({ allowStale: true });
+      if (!data) return false;
+      allProblems = data.problems;
+      allTags = data.allTags || [];
+      return true;
     }
 
-    function saveProblemsToCache(problems, tags) {
-      localStorage.setItem('problemListCache_full', JSON.stringify({
-        problems: problems,
-        allTags: tags,
-        timestamp: Date.now()
-      }));
+    function saveProblemsToCache(problems, tags, version) {
+      if (catalog) return catalog.saveProblemsCache(problems, tags, version);
+      try {
+        localStorage.setItem('problemListCache_full', JSON.stringify({ problems, allTags: tags || [], timestamp: Date.now() }));
+        if (version !== undefined && version !== null) localStorage.setItem('problemListVersion', String(version));
+        return true;
+      } catch (e) { return false; }
     }
 
     // ========== 从服务器获取数据 ==========
     async function fetchAllProblems(knownVersion) {
       try {
-        const data = await apiCall('/api/problem?all=1');
+        // 走共享模块：若登录初始化已在对同一个 URL 拉取，会直接复用同一个 Promise。
+        const data = catalog ? await catalog.refreshProblems() : await apiCall('/api/problem?all=1');
+        if (!data) return false;
         if (data.success && data.problems) {
           allProblems = data.problems;
           allTags = data.allTags || [];
-          saveProblemsToCache(allProblems, allTags);
-          //  服務器已經返回 version，省掉一次往返
-          if (data.version !== undefined) {
-            localStorage.setItem('problemListVersion', String(data.version));
-          } else if (knownVersion !== undefined) {
-            localStorage.setItem('problemListVersion', String(knownVersion));
-          }
+          // 共享模块已在拉取成功时保存；无模块的降级路径和缺 version 的旧响应在此补存。
+          if (!catalog || data.version === undefined) saveProblemsToCache(allProblems, allTags, data.version === undefined ? knownVersion : data.version);
           return true;
         }
       } catch (e) { console.error(e); }
