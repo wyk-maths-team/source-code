@@ -379,6 +379,7 @@ async function handler(req, res) {
       rawUsername,
       effectiveUsername,
       role,
+      schoolId: decoded.schoolId || 'wyk',
       pid, answer, type, image,
       teamContext, teamMeta,
       pageDwellMs,   
@@ -394,7 +395,7 @@ async function handler(req, res) {
 async function handleSingleSubmit(ctx) {
   const {
     db, res, now, submitTime,
-    rawUsername, effectiveUsername, role,
+    rawUsername, effectiveUsername, role, schoolId,
     pid, answer, type, image,
     teamContext, teamMeta,
     pageDwellMs,
@@ -481,7 +482,8 @@ async function handleSingleSubmit(ctx) {
     answer: type === 'text' ? String(answer) : '',
     image: imageUrl,
     // 提交时快照提交者当时的学校；将来转校不改写这条历史记录。
-    schoolId: decoded.schoolId || 'wyk',
+    // 注意：schoolId 由外层 handler 通过 ctx 传入（handleSingleSubmit 作用域里没有 decoded）。
+    schoolId: schoolId || 'wyk',
   };
   if (teamMeta) {
     submissionData.submittedBy = teamMeta.submittedBy;

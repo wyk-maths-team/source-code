@@ -177,13 +177,13 @@
       '</div>';
     }
     return '<div class="org-member-row" data-member="' + esc(m.username) + '">' +
-      '<div class="org-member-main">' + avatar +
+      '<a class="org-member-main org-member-link" href="/users/' + encodeURIComponent(m.username) + '" title="View ' + esc(m.username) + ' profile">' + avatar +
         '<div class="org-member-text"><div class="org-member-name">' + esc(m.displayName || m.username) +
           '<span class="org-role-badge org-role-badge--' + role + '">' + roleLabel + '</span>' +
           (m.banned ? '<span class="org-role-badge org-role-badge--banned">Banned</span>' : '') +
           '<span class="org-member-username">@' + esc(m.username) + '</span>' +
         '</div>' + (m.realName ? '<div class="org-member-sub">' + esc(m.realName) + '</div>' : '') + '</div>' +
-      '</div>' + actions +
+      '</a>' + actions +
     '</div>';
   }
 
@@ -196,9 +196,9 @@
     const adminsHtml = d.admins && d.admins.length
       ? d.admins.map(function (a) {
           const av = avatarUrl(a.pfp);
-          return '<span class="org-person-chip" title="' + esc('@' + a.username) + '">' +
+          return '<a class="org-person-chip org-person-link" href="/users/' + encodeURIComponent(a.username) + '" title="View ' + esc('@' + a.username) + ' profile">' +
             '<span class="org-avatar">' + (av ? '<img src="' + esc(av) + '" alt="" loading="lazy">' : '<span>' + esc(String(a.displayName || a.username || '?').charAt(0).toUpperCase()) + '</span>') + '</span>' +
-            '<span>' + esc(a.displayName || a.username) + '</span><span class="org-chip-username">@' + esc(a.username) + '</span></span>';
+            '<span>' + esc(a.displayName || a.username) + '</span><span class="org-chip-username">@' + esc(a.username) + '</span></a>';
         }).join('')
       : '<span class="org-empty-note">No school admins yet.</span>';
     const usersHtml = d.users && d.users.length
