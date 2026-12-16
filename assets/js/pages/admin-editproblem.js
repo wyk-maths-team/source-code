@@ -243,6 +243,8 @@
 
     function renderSolutionList(box, list) {
       if (!box) return;
+      const countEl = document.getElementById('solutionCount');
+      if (countEl) countEl.textContent = String(list.length);
       if (!list.length) {
         box.innerHTML = '<p style="color:var(--text-secondary);">No solutions yet.</p>';
         return;
@@ -429,202 +431,230 @@
       }
       const rawStatement = problem.statement || '';
       const html = `
-        <div class="admin-container">
-          <h2>Edit Problem: ${escapeHtml(problem.id)}</h2>
-          <form id="editForm">
-            <div class="form-group"><label>ID: <input type="text" value="${escapeHtml(problem.id)}" /></label><small style="color:#666;">ID cannot be changed</small></div>
-            <div class="form-group"><label>Name: <input type="text" id="editName" value="${escapeHtml(problem.name)}" required /></label></div>
-            <div class="form-group">
-              <label>Posted by (author username): <input type="text" id="editPostby" value="${escapeHtml(problem.postby || problem.pb || '')}" maxlength="80" placeholder="Username shown after Posted by" autocomplete="off" /></label>
-              <small style="color:#666;">Filled automatically for new problems. Editing other fields keeps the original creator; change this only to correct the credit.</small>
+        <div class="pe-shell">
+          <header class="pe-head">
+            <div class="pe-head-main">
+              <a href="/admin/problems" class="pe-back"><i class="fa-solid fa-arrow-left"></i> All problems</a>
+              <div class="pe-crumb"><span>Problem editor</span><span class="pe-dot">·</span><span class="pe-id">#${escapeHtml(problem.id)}</span></div>
+              <h1>Edit Problem</h1>
+              <p class="pe-head-sub">Statement, grading and metadata for <strong>${escapeHtml(problem.name)}</strong>.</p>
             </div>
-            <div class="form-group">
-              <label>Statement (HTML / LaTeX):</label>
-              <div class="code-editor-wrapper">
-                <div class="code-editor-toolbar" id="editToolbar">
-                  <button type="button" data-insert="$...$">$...$</button>
-                  <button type="button" data-insert="$$...$$">$$...$$</button>
-                  <button type="button" data-insert="\\begin{}...\\end{}">\\begin{}...\\end{}</button>
-                  <button type="button" data-insert="\\frac{}{}">\\frac{}{}</button>
-                  <button type="button" data-insert="\\sqrt{}">\\sqrt{}</button>
-                  <button type="button" data-insert="\\sum_{}^{}">\\sum_{}^{}</button>
-                  <button type="button" data-insert="\\int_{}^{}">\\int_{}^{}</button>
-                  <button type="button" data-insert="\\text{}">\\text{}</button>
-                </div>
-                <div class="editor-area">
-                  <div class="line-numbers" id="lineNumbers"></div>
-                  <pre id="editHighlight"></pre>
-                  <textarea id="editStatement" rows="10" required></textarea>
-                </div>
-              </div>
-              <div class="stmt-preview-wrap">
-                <div class="stmt-preview-head">
-                  <i class="fas fa-eye"></i> Preview
-                  <span class="pv-note">HTML + KaTeX, updates as you type</span>
-                </div>
-                <div class="stmt-preview" id="stmtPreview"><span class="stmt-preview-empty">Nothing to preview yet.</span></div>
-              </div>
-              <div class="img-up-panel" id="imgUpPanel" style="margin-top:1rem;">
-                <div class="img-up-bar">
-                  <input type="file" id="imgUpInput" accept="image/*" style="display:none">
-                  <button type="button" class="btn btn-primary" id="imgUpPickBtn">
-                    <i class="fas fa-upload"></i> Upload Image
-                  </button>
-                  <span class="img-up-hint">Max 2 MB · JPG / PNG / GIF / WebP · 自動壓縮到 1920px</span>
-                </div>
-                <textarea class="img-up-paste-input" id="imgUpPasteInput" readonly
-                  placeholder="Click here and paste images"></textarea>
-                <div class="img-up-progress" id="imgUpProgress" style="display:none;">
-                  <span class="spinner"></span>
-                  <span id="imgUpProgressText">Uploading...</span>
-                </div>
-                <div class="img-up-result" id="imgUpResult" style="display:none;">
-                  <img id="imgUpPreview" class="img-up-preview" alt="preview">
-                  <div class="img-up-meta">
-                    <div class="img-up-field">
-                      <span class="lbl">URL</span>
-                      <input type="text" id="imgUpUrl" readonly>
-                      <button type="button" class="img-up-copy" id="imgUpCopyUrl"><i class="fas fa-copy"></i> Copy</button>
-                    </div>
-                    <div class="img-up-field">
-                      <span class="lbl">HTML</span>
-                      <input type="text" id="imgUpHtml" readonly>
-                      <button type="button" class="img-up-copy" id="imgUpCopyHtml"><i class="fas fa-copy"></i> Copy</button>
-                    </div>
-                    <div class="img-up-field">
-                      <span class="lbl">Width</span>
-                      <input type="number" id="imgUpWidth" min="40" max="1600" step="10" placeholder="auto">
-                      <span class="img-up-hint" style="margin-left:0;">px(Empty=66.67%)</span>
-                    </div>
-                    <div class="img-up-actions">
-                      <button type="button" class="btn btn-primary" id="imgUpInsertBtn">
-                        <i class="fas fa-arrow-down"></i> Insert into Statement
-                      </button>
-                      <button type="button" class="btn btn-secondary" id="imgUpClearBtn">
-                        <i class="fas fa-times"></i> Clear
-                      </button>
+            <div class="pe-head-actions">
+              <a href="/problems/${encodeURIComponent(problemId)}" class="pe-btn pe-btn--ghost" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> View live</a>
+            </div>
+          </header>
+
+          <form id="editForm">
+            <div class="pe-layout">
+              <div class="pe-main">
+                <section class="pe-card">
+                  <div class="pe-card-head">
+                    <span class="pe-card-icon"><i class="fa-solid fa-circle-info"></i></span>
+                    <div><h2>General</h2><p>Identity and credit shown to students.</p></div>
+                  </div>
+                  <div class="pe-card-body">
+                    <div class="pe-grid pe-grid--2">
+                      <div class="form-group pe-field">
+                        <label for="editName">Problem name <span class="pe-req">*</span></label>
+                        <input type="text" id="editName" value="${escapeHtml(problem.name)}" required />
+                      </div>
+                      <div class="form-group pe-field">
+                        <label for="editPostby">Posted by <span class="pe-label-note">username</span></label>
+                        <div class="pe-input-affix"><span>@</span><input type="text" id="editPostby" value="${escapeHtml(problem.postby || problem.pb || '')}" maxlength="80" placeholder="author username" autocomplete="off" /></div>
+                        <small class="pe-help">Set automatically when the problem is created. Editing other fields keeps the original creator; change this only to correct the credit. Leave blank to hide the credit.</small>
+                      </div>
+                      <div class="pe-field pe-field--readonly">
+                        <label>Problem ID</label>
+                        <div class="pe-readonly-id"><i class="fa-solid fa-hashtag"></i><span>${escapeHtml(problem.id)}</span><em>read-only</em></div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </section>
+
+                <section class="pe-card pe-card--statement">
+                  <div class="pe-card-head">
+                    <span class="pe-card-icon"><i class="fa-solid fa-code"></i></span>
+                    <div><h2>Statement</h2><p>Write HTML and LaTeX. The preview updates as you type.</p></div>
+                  </div>
+                  <div class="pe-card-body">
+                    <div class="form-group pe-stmt-group">
+                      <div class="code-editor-wrapper">
+                        <div class="code-editor-toolbar" id="editToolbar">
+                          <button type="button" data-insert="$...$">$...$</button>
+                          <button type="button" data-insert="$$...$$">$$...$$</button>
+                          <button type="button" data-insert="\\begin{}...\\end{}">\\begin{}...\\end{}</button>
+                          <button type="button" data-insert="\\frac{}{}">\\frac{}{}</button>
+                          <button type="button" data-insert="\\sqrt{}">\\sqrt{}</button>
+                          <button type="button" data-insert="\\sum_{}^{}">\\sum_{}^{}</button>
+                          <button type="button" data-insert="\\int_{}^{}">\\int_{}^{}</button>
+                          <button type="button" data-insert="\\text{}">\\text{}</button>
+                        </div>
+                        <div class="editor-area">
+                          <div class="line-numbers" id="lineNumbers"></div>
+                          <pre id="editHighlight"></pre>
+                          <textarea id="editStatement" rows="10" required spellcheck="false" aria-label="Problem statement HTML"></textarea>
+                        </div>
+                      </div>
+                      <div class="stmt-preview-wrap">
+                        <div class="stmt-preview-head">
+                          <i class="fas fa-eye"></i> Live preview
+                          <span class="pv-note">HTML + KaTeX, updates as you type</span>
+                        </div>
+                        <div class="stmt-preview" id="stmtPreview"><span class="stmt-preview-empty">Nothing to preview yet.</span></div>
+                      </div>
+                      <div class="img-up-panel" id="imgUpPanel" style="margin-top:1rem;">
+                        <div class="img-up-bar">
+                          <input type="file" id="imgUpInput" accept="image/*" style="display:none">
+                          <button type="button" class="btn btn-primary" id="imgUpPickBtn"><i class="fas fa-upload"></i> Upload Image</button>
+                          <span class="img-up-hint">Max 2 MB · JPG / PNG / GIF / WebP · automatically resized to 1920px</span>
+                        </div>
+                        <textarea class="img-up-paste-input" id="imgUpPasteInput" readonly placeholder="Click here and paste images"></textarea>
+                        <div class="img-up-progress" id="imgUpProgress" style="display:none;"><span class="spinner"></span><span id="imgUpProgressText">Uploading...</span></div>
+                        <div class="img-up-result" id="imgUpResult" style="display:none;">
+                          <img id="imgUpPreview" class="img-up-preview" alt="preview">
+                          <div class="img-up-meta">
+                            <div class="img-up-field"><span class="lbl">URL</span><input type="text" id="imgUpUrl" readonly><button type="button" class="img-up-copy" id="imgUpCopyUrl"><i class="fas fa-copy"></i> Copy</button></div>
+                            <div class="img-up-field"><span class="lbl">HTML</span><input type="text" id="imgUpHtml" readonly><button type="button" class="img-up-copy" id="imgUpCopyHtml"><i class="fas fa-copy"></i> Copy</button></div>
+                            <div class="img-up-field"><span class="lbl">Width</span><input type="number" id="imgUpWidth" min="40" max="1600" step="10" placeholder="auto"><span class="img-up-hint" style="margin-left:0;">px (empty = 66.67%)</span></div>
+                            <div class="img-up-actions"><button type="button" class="btn btn-primary" id="imgUpInsertBtn"><i class="fas fa-arrow-down"></i> Insert into Statement</button><button type="button" class="btn btn-secondary" id="imgUpClearBtn"><i class="fas fa-times"></i> Clear</button></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="pe-card">
+                  <div class="pe-card-head">
+                    <span class="pe-card-icon"><i class="fa-solid fa-square-root-variable"></i></span>
+                    <div><h2>Answer &amp; grading</h2><p>Set the accepted answer and optional custom grading logic.</p></div>
+                  </div>
+                  <div class="pe-card-body">
+                    <div class="pe-grid pe-grid--2">
+                      <div class="form-group pe-field">
+                        <label for="editAns">Answer <span class="pe-req">*</span></label>
+                        <input type="text" id="editAns" value="${escapeHtml(problem.ans)}" required />
+                      </div>
+                      <div class="form-group pe-field">
+                        <label for="editExact">Exact answer <span class="pe-label-note">optional</span></label>
+                        <input type="text" id="editExact" value="${escapeHtml(problem.exact || '')}" placeholder="24*sqrt(3) · 1/128 · 5" autocomplete="off" />
+                        <small class="pe-help">Simplified form in mathjs syntax. When filled, Answer is computed live from this expression. <span id="editExactNote"></span></small>
+                      </div>
+                    </div>
+                    <div class="form-group pe-field pe-logic-field">
+                      <label for="editLogic">Custom grading logic <span class="pe-label-note">JavaScript · optional</span></label>
+                      <textarea id="editLogic" rows="4" class="pe-code-textarea" spellcheck="false"></textarea>
+                      <small class="pe-help">Function receiving <code>(ans, uans)</code> and returning <code>{ score, comment }</code>. Example: <code>(ans, uans) =&gt; ({ score: uans === ans ? 100 : 0, comment: uans === ans ? 'Correct' : 'Wrong' })</code></small>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="pe-card">
+                  <div class="pe-card-head">
+                    <span class="pe-card-icon"><i class="fa-solid fa-lightbulb"></i></span>
+                    <div><h2>Hints</h2><p>Shown under the statement. Students spend tokens to unlock them.</p></div>
+                  </div>
+                  <div class="pe-card-body">
+                    <div class="form-group pe-field">
+                      <div id="hintsEditor" class="pe-hints-editor"></div>
+                      <div class="pe-hints-actions"><button type="button" id="addHintBtn" class="pe-btn pe-btn--soft"><i class="fa-solid fa-plus"></i> Add hint</button><small class="pe-help">Leave the text empty to drop a hint. Price 0 = free.</small></div>
+                    </div>
+                  </div>
+                </section>
               </div>
-            </div>
-            <div class="form-group"><label>Answer: <input type="text" id="editAns" value="${escapeHtml(problem.ans)}" required /></label></div>
-            <div class="form-group">
-              <label>Exact answer (optional):
-                <input type="text" id="editExact" value="${escapeHtml(problem.exact || '')}" placeholder="24*sqrt(3) · 1/128 · 5" autocomplete="off" />
-              </label>
-              <small style="color:#666;display:block;margin-top:.3rem;">
-                最简形式（mathjs 语法）。填了之后上面的 Answer 会随输入实时算出来；留空则继续用手填的数值。
-                <span id="editExactNote"></span>
-              </small>
-            </div>
-            <div class="form-group">
-              <label>Logic (JavaScript function body, returns {score, comment}):</label>
-              <textarea id="editLogic" rows="4" style="width:100%; padding:0.5rem; border:1px solid var(--border-color); border-radius:4px; font-family:monospace;"></textarea>
-              <small style="color:#666;">Example: <code>(ans, uans) => { let score = (uans === ans) ? 100 : 0; return { score, comment: uans === ans ? 'Correct' : 'Wrong' }; }</code></small>
-            </div>
-            <div class="form-group">
-              <label>Difficulty: <input type="number" id="editDifficulty" step="0.01" value="${problem.difficulty || 0}" /></label>
-            <div class="dims-block">
-              <div class="dims-head">
-                <span>Dimensions</span>
-                <button type="button" class="btn" id="dimCalc">CALCULATE</button>
-                <span class="dims-hint" id="dimHint">editing a dimension recomputes the difficulty</span>
-              </div>
-              <div class="dims-grid" id="dimsGrid">${['I','P','K','S','C','E','N','T'].map(function (k) {
+
+              <aside class="pe-side">
+                <section class="pe-card pe-card--difficulty">
+                  <div class="pe-card-head">
+                    <span class="pe-card-icon"><i class="fa-solid fa-gauge-high"></i></span>
+                    <div><h2>Difficulty</h2><p>Rate difficulty manually or with the eight dimensions.</p></div>
+                  </div>
+                  <div class="pe-card-body">
+                    <div class="form-group pe-field pe-diff-field">
+                      <label for="editDifficulty">Difficulty</label>
+                      <input type="number" id="editDifficulty" step="0.01" value="${problem.difficulty || 0}" />
+                    </div>
+                    <div class="dims-block">
+                      <div class="dims-head">
+                        <span>Dimensions</span>
+                        <div class="pe-dims-actions">
+                          <button type="button" id="dimToggle" class="pe-mini-btn">DIMENSIONS ▾</button>
+                          <button type="button" class="pe-mini-btn pe-mini-btn--accent" id="dimCalc"><i class="fa-solid fa-calculator"></i> CALCULATE</button>
+                        </div>
+                      </div>
+                      <span class="dims-hint" id="dimHint">editing a dimension recomputes the difficulty</span>
+                      <div class="dims-grid" id="dimsGrid">${['I','P','K','S','C','E','N','T'].map(function (k) {
                 const d = (problem.dimensions && problem.dimensions[k]) || '';
-                return '<label class="dim-cell">' + k + '<input type="number" min="1" max="9" step="1" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
+                return '<label class="dim-cell"><span>' + k + '</span><input type="number" min="1" max="9" step="1" class="dim-input" data-dim="' + k + '" value="' + d + '" /></label>';
               }).join('')}</div>
+                    </div>
+                    <div class="pe-auto-row">
+                      <button type="button" id="autoDifficultyBtn" class="pe-btn pe-btn--soft pe-btn--sm"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto estimate</button>
+                      <span id="autoDifficultyNote"></span>
+                    </div>
+                    <div class="dt-wrap" id="dtWrap" hidden>
+                      <div class="dt-head" id="dtHead"><i class="fa-solid fa-chevron-right dt-arrow"></i><span class="dt-title">Thinking</span><div class="dt-peek" id="dtPeek"></div></div>
+                      <div class="dt-body" id="dtBody" hidden></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="pe-card">
+                  <div class="pe-card-head">
+                    <span class="pe-card-icon"><i class="fa-solid fa-sliders"></i></span>
+                    <div><h2>Visibility &amp; format</h2><p>Control who sees the problem and how it can be answered.</p></div>
+                  </div>
+                  <div class="pe-card-body">
+                    <div class="form-group pe-field">
+                      <label for="editTags">Tags <span class="pe-label-note">comma-separated</span></label>
+                      <input type="text" id="editTags" value="${(problem.tags || []).join(', ')}" placeholder="e.g. Algebra, Number Theory" />
+                    </div>
+                    <div class="pe-toggle-list">
+                      <label class="pe-toggle-row" for="editPublic">
+                        <input type="checkbox" id="editPublic" ${problem.public !== false ? 'checked' : ''} />
+                        <span class="pe-toggle-text"><strong>Public</strong><small>Visible to students in the problem list.</small></span>
+                      </label>
+                      <label class="pe-toggle-row" for="editFS">
+                        <input type="checkbox" id="editFS" ${problem.FS === true ? 'checked' : ''} />
+                        <span class="pe-toggle-text"><strong>Force Steps mode</strong><small>Reject text submissions. For proof problems.</small></span>
+                      </label>
+                      <label class="pe-toggle-row pe-toggle-row--warn" for="editAllowScript">
+                        <input type="checkbox" id="editAllowScript" ${problem.allowScript === true ? 'checked' : ''} />
+                        <span class="pe-toggle-text"><strong>Run scripts in statement</strong><small>Off by default. When on, &lt;script&gt; in the statement executes in the student's page. Use only for problems that genuinely need to change the submit flow.</small></span>
+                      </label>
+                    </div>
+                  </div>
+                </section>
+              </aside>
             </div>
-              <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
-                <button type="button" id="autoDifficultyBtn" class="btn btn-secondary" style="padding:4px 10px;font-size:.78rem;">
-                  <i class="fas fa-wand-magic-sparkles"></i> Auto
-                </button>
-                <span id="autoDifficultyNote" style="font-size:.76rem;color:var(--text-secondary);"></span>
+
+            <div id="message" class="message pe-message" role="status" aria-live="polite"></div>
+
+            <div class="pe-actionbar">
+              <div class="pe-actionbar-main">
+                <button type="submit" class="pe-btn pe-btn--primary pe-btn--save"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                <a href="/admin/problems" class="pe-btn pe-btn--ghost">Cancel</a>
+                <button type="button" class="pe-btn pe-btn--soft" id="rejudgeAllBtn" title="Run every submission on this problem through its grader again"><i class="fa-solid fa-rotate"></i> Rejudge all</button>
               </div>
-              <div class="dt-wrap" id="dtWrap" hidden>
-                <div class="dt-head" id="dtHead">
-                  <i class="fas fa-chevron-right dt-arrow"></i>
-                  <span class="dt-title">Thinking</span>
-                  <div class="dt-peek" id="dtPeek"></div>
-                </div>
-                <div class="dt-body" id="dtBody" hidden></div>
-              </div>
-            </div>
-            <div class="form-group">
-            <div class="form-group"><label>Tags (comma-separated): <input type="text" id="editTags" value="${(problem.tags || []).join(', ')}" /></label></div>
-            <div class="form-group"><label><input type="checkbox" id="editPublic" ${problem.public !== false ? 'checked' : ''}> Public (visible to students)</label></div>
-            <div class="form-group">
-              <label>
-                <input type="checkbox" id="editFS" ${problem.FS === true ? 'checked' : ''}>
-                Force Steps mode (reject text submissions)
-              </label>
-              <small style="color:#666;display:block;margin-top:.3rem;">
-                Proof problems: Text submit banned.
-              </small>
-            </div>
-            <div class="form-group">
-              <label>
-                <input type="checkbox" id="editAllowScript" ${problem.allowScript === true ? 'checked' : ''}>
-                Let students run scripts in the statement
-              </label>
-              <small style="color:#666;display:block;margin-top:.3rem;">
-                Off by default. When on, &lt;script&gt; inside the statement executes in the student's page —
-                use it only for problems that genuinely need to change the submit flow.
-                Scripts have full access to the session, so read them before ticking this.
-              </small>
-            </div>
-            <div class="form-group">
-              <label>Hints (shown under the statement; students pay tokens to unlock)</label>
-              <div id="hintsEditor" style="display:flex;flex-direction:column;gap:8px;"></div>
-              <button type="button" id="addHintBtn" class="btn btn-secondary" style="margin-top:8px;">+ Add hint</button>
-              <small style="color:#666;display:block;margin-top:.3rem;">
-                Leave the text empty to drop a hint. Price 0 = free.
-              </small>
-            </div>
-            <div style="margin-top:1.5rem;">
-              <button type="submit" class="btn btn-primary">Save Changes</button>
-              <a href="/admin/problems" class="btn btn-secondary">Cancel</a>
-              <button type="button" class="btn btn-danger" id="deleteProblemBtn">Delete Problem</button>
-              <button type="button" class="btn btn-secondary" id="rejudgeAllBtn"
-                title="Run every submission on this problem through its grader again (text, steps and images)">
-                <i class="fas fa-rotate"></i> REJUDGE ALL</button>
-              <a href="/problems/${encodeURIComponent(problemId)}" class="btn btn-secondary" style="margin-left:0.5rem;" title="View as student">👁️</a>
+              <button type="button" class="pe-btn pe-btn--danger" id="deleteProblemBtn"><i class="fa-solid fa-trash"></i> Delete problem</button>
             </div>
           </form>
-          <div id="solutionManage" style="margin-top:2rem; border-top:1px solid var(--border-color); padding-top:1rem;">
-            <style>
-              .sol-admin-row { border: 1px solid var(--border-color); border-radius: 8px; padding: .75rem; margin-bottom: .6rem; background: var(--card-bg); }
-              .sol-admin-row.is-hidden { opacity: .65; border-style: dashed; background: var(--bg-color); }
-              .sol-admin-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
-              .sol-admin-meta { color: var(--text-secondary); font-size: .82rem; margin-left: .5rem; }
-              .sol-admin-likes { color: #e74c3c; margin-left: .5rem; font-size: .85rem; }
-              .sol-admin-badge { background: #e74c3c; color: #fff; font-size: .68rem; padding: 1px 7px; border-radius: 999px; margin-left: .5rem; letter-spacing: .04em; }
-              .sol-admin-body { margin: .55rem 0 0; font-size: .88rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); max-height: 9rem; overflow: auto; }
 
-              /* Hints 編輯器 */
-              .hint-row { border: 1px solid var(--border-color); border-radius: 8px; padding: .75rem; background: var(--card-bg); display: flex; flex-direction: column; gap: .5rem; }
-              .hint-row-head { display: flex; justify-content: space-between; align-items: center; }
-              .hint-row-title { font-weight: 600; font-size: .85rem; color: var(--text-primary); }
-              .hint-row-remove { background: transparent; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); cursor: pointer; padding: 2px 9px; line-height: 1.2; }
-              .hint-row-remove:hover { color: var(--danger); border-color: var(--danger); }
-              .hint-content-input { width: 100%; min-height: 80px; resize: vertical; padding: .6rem .7rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-color); color: var(--text-primary); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86rem; line-height: 1.55; box-sizing: border-box; }
-              .hint-content-input:focus { outline: none; border-color: #3498db; box-shadow: 0 0 0 2px rgba(52,152,219,.15); }
-              .hint-price-wrap { display: flex; align-items: center; gap: .45rem; font-size: .82rem; color: var(--text-secondary); }
-              .hint-price-input { width: 110px; flex: 0 0 110px; padding: .35rem .5rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-color); color: var(--text-primary); }
-              .hint-price-input:focus { outline: none; border-color: #3498db; }
-            </style>
-            <h3 style="margin-top:0;">Manage Solutions</h3>
-            <p style="color: var(--text-secondary); font-size: .85rem; margin-top: -.4rem;">
-              Hiding removes a solution from students without deleting it. Likes already settled stay with the author.
-            </p>
-            <div id="solutionListAdmin"><p style="color: var(--text-secondary);">Loading solutions…</p></div>
-          </div>
-          <div id="discussionManage" style="margin-top:2rem; border-top:1px solid var(--border-color); padding-top:1rem;">
-            <h3>Manage Discussions</h3>
-            <div id="discussionListAdmin"></div>
-          </div>
-          <div id="message" class="message"></div>
+          <section id="solutionManage" class="pe-card pe-manage-card">
+            <div class="pe-card-head">
+              <span class="pe-card-icon"><i class="fa-solid fa-lightbulb"></i></span>
+              <div><div class="pe-card-head-row"><h2>Manage solutions</h2><span class="pe-count" id="solutionCount"></span></div><p>Hiding removes a solution from students without deleting it. Likes already settled stay with the author.</p></div>
+            </div>
+            <div class="pe-card-body"><div id="solutionListAdmin"><p class="pe-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading solutions…</p></div></div>
+          </section>
+
+          <section id="discussionManage" class="pe-card pe-manage-card">
+            <div class="pe-card-head">
+              <span class="pe-card-icon"><i class="fa-solid fa-comments"></i></span>
+              <div><h2>Manage discussions</h2><p>Moderate comments posted on this problem.</p></div>
+            </div>
+            <div class="pe-card-body"><div id="discussionListAdmin"></div></div>
+          </section>
         </div>
       `;
       mainContainer.innerHTML = html;
