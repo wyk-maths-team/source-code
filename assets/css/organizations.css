@@ -99,6 +99,12 @@
 .org-member-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: .58rem .75rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-bg); transition: border-color .15s, background .15s; }
 .org-member-row:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--border-color)); background: color-mix(in srgb, var(--accent) 3%, var(--card-bg)); }
 .org-member-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 240px; }
+.org-member-link { color: inherit; text-decoration: none; border-radius: 9px; cursor: pointer; }
+.org-member-link:hover .org-member-name, .org-member-link:focus-visible .org-member-name { color: var(--accent); }
+.org-member-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.org-person-link { text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s; }
+.org-person-link:hover, .org-person-link:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card-bg)); outline: none; }
+.org-person-link:hover > span:nth-child(2) { color: var(--accent); }
 .org-member-text { min-width: 0; }
 .org-member-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--text-primary); font-size: .84rem; font-weight: 650; }
 .org-member-name .org-member-username { color: var(--text-secondary); font-weight: 500; font-size: .76rem; overflow-wrap: anywhere; }
