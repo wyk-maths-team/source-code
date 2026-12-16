@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='906f532d';</script>
+<script>window.__BUILD_V='6c9d525c';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=906f532d" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=6c9d525c" data-part="head"></script>
 <!-- moj-core-head:end -->  
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=906f532d" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=6c9d525c" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <style>
     /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
@@ -71,7 +71,7 @@
     .form-group input[type="number"] { width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; }
     .code-editor-wrapper {
       position: relative; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden;
-      background: #1e1e1e; font-family: 'Fira Code', 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+      background: #1e1e1e; font-family: inherit;
     }
     .code-editor-toolbar { display: flex; gap: 0.3rem; padding: 0.4rem 0.6rem; background: #2d2d2d; border-bottom: 1px solid #3e3e3e; flex-wrap: wrap; }
     .code-editor-toolbar button {
@@ -115,7 +115,7 @@
     .shapes-list { width: 100%; border-collapse: collapse; margin-bottom: 0.8rem; }
     .shapes-list th, .shapes-list td { padding: 0.3rem; border: 1px solid var(--border-color); font-size: 0.85rem; }
     .code-output { display: flex; gap: 0.5rem; align-items: flex-end; }
-    .code-output textarea { flex: 1; height: 80px; padding: 0.4rem; border: 1px solid var(--border-color); border-radius: 4px; font-family: monospace; font-size: 0.8rem; }
+    .code-output textarea { flex: 1; height: 80px; padding: 0.4rem; border: 1px solid var(--border-color); border-radius: 4px; font-family: inherit; font-size: 0.8rem; }
     :root[data-theme="dark"] .toolbar button { color: var(--text-primary); }
     /* Difficulty Calculator */
     .dc-panel { border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem 1.1rem; background: var(--card-bg); }
@@ -154,7 +154,7 @@
       min-width: 0;
       max-height: 3.2em;
       overflow: hidden;
-      font-family: ui-monospace, Consolas, monospace;
+      font-family: inherit;
       font-size: .72rem;
       line-height: 1.6;
       color: var(--text-secondary);
@@ -167,7 +167,7 @@
       overflow: auto;
       padding: 10px 12px;
       border-top: 1px solid var(--border-color);
-      font-family: ui-monospace, Consolas, monospace;
+      font-family: inherit;
       font-size: .74rem;
       line-height: 1.65;
       color: var(--text-primary);
@@ -182,11 +182,11 @@
     .dc-result { margin-top: 0.8rem; padding: 0.85rem 1rem; background: rgba(74,144,217,.08); border: 1px solid rgba(74,144,217,.3); border-radius: 6px; display: flex; flex-direction: column; gap: 0.45rem; }
     .dc-result-row { display: flex; justify-content: space-between; align-items: center; }
     .dc-result-row span { font-size: 0.85rem; color: var(--text-secondary); }
-    .dc-result-row strong { font-family: 'Consolas', monospace; font-size: 0.95rem; }
+    .dc-result-row strong { font-family: inherit; font-size: 0.95rem; }
     .dc-result-divider { height: 1px; background: rgba(74,144,217,.2); margin: 0.2rem 0; }
     .dc-slider-wrap { display: flex; align-items: center; gap: 0.6rem; width: 100%; max-width: 400px; }
     .dc-slider-wrap input[type="range"] { flex: 1; accent-color: var(--accent); }
-    .dc-slider-val { font-family: 'Consolas', monospace; font-size: 0.9rem; font-weight: 700; min-width: 52px; text-align: right; color: var(--accent); }
+    .dc-slider-val { font-family: inherit; font-size: 0.9rem; font-weight: 700; min-width: 52px; text-align: right; color: var(--accent); }
     .dc-cheat-btns { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .dc-cheat-btn { padding: 0.35rem 0.8rem; border: 1px solid var(--border-color); border-radius: 4px; background: var(--card-bg); cursor: pointer; font-family: inherit; font-size: 0.8rem; font-weight: 600; color: var(--text-primary); transition: all .15s; }
     .dc-cheat-btn:hover { border-color: var(--accent); }
@@ -204,7 +204,7 @@
     .img-up-meta { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }
     .img-up-field { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
     .img-up-field > span.lbl { color: var(--text-secondary); font-weight: 600; width: 42px; flex-shrink: 0; text-align: right; }
-    .img-up-field input[type="text"] { flex: 1; padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: rgba(0, 0, 0, 0.03); color: var(--text-primary); font-family: 'Consolas', monospace; font-size: 0.78rem; outline: none; min-width: 0; }
+    .img-up-field input[type="text"] { flex: 1; padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: rgba(0, 0, 0, 0.03); color: var(--text-primary); font-family: inherit; font-size: 0.78rem; outline: none; min-width: 0; }
     [data-theme="dark"] .img-up-field input[type="text"] { background: #0d1117; }
     .img-up-field input[type="text"]:focus { border-color: var(--accent); }
     .img-up-field input[type="number"] { width: 70px; padding: 4px 6px; border: 1px solid var(--border-color); border-radius: 4px; font-family: inherit; font-size: 0.8rem; text-align: center; background: var(--card-bg); color: var(--text-primary); }
@@ -266,11 +266,11 @@
     .stmt-preview-empty { color: var(--text-secondary); font-style: italic; }
 
   </style>
-  <link rel="stylesheet" href="/assets/css/editproblem.css?v=906f532d" />
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=906f532d">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=906f532d">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=906f532d">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=906f532d">
+  <link rel="stylesheet" href="/assets/css/editproblem.css?v=6c9d525c" />
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=6c9d525c">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=6c9d525c">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=6c9d525c">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=6c9d525c">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" />
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
@@ -287,9 +287,9 @@
   <!-- mathjs：编辑页把 exact 实时算成数值答案，避免每敲一个字符发一次请求 -->
   <script src="https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.js" defer></script>
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=906f532d" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=6c9d525c" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin-editproblem.js?v=906f532d"></script>
+  <script src="/assets/js/pages/admin-editproblem.js?v=6c9d525c"></script>
 </body>
 </html>

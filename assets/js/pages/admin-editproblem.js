@@ -440,6 +440,7 @@
               <p class="pe-head-sub">Statement, grading and metadata for <strong>${escapeHtml(problem.name)}</strong>.</p>
             </div>
             <div class="pe-head-actions">
+              <button type="submit" form="editForm" class="pe-btn pe-btn--primary pe-btn--save pe-top-save"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
               <a href="/problems/${encodeURIComponent(problemId)}" class="pe-btn pe-btn--ghost" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> View live</a>
             </div>
           </header>
