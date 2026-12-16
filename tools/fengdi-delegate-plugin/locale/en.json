@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Fengdi delegate",
+    "description": "Adds DeepSeek 4.1 Flash Local and Local Ultra through Fengdi Chat Completions SSE (with observable reasoning) and enables them for native subagents."
+  }
+}
