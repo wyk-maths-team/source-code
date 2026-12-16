@@ -10,7 +10,7 @@
 //                    ban-index, page
 //                    这些是基础设施，不碰 DOM，在 body 解析前跑没问题。
 //
-//   <body> 里 8 个：  auth, app, topbar, sidebar, polling, heartbeat,
+//   <body> 里 9 个：  auth, catalog-cache, app, topbar, sidebar, polling, heartbeat,
 //                    pk-invite, pk-notify
 //                    app.js 的 initApp() 直接读 document.body.classList，
 //                    topbar/sidebar 也都是往 DOM 里填内容 —— 它们必须在
@@ -41,7 +41,7 @@ const PARTS = {
     'core/radial-menu.js', 'core/ban-screen.js', 'core/ban-index.js', 'core/page.js',
   ],
   body: [
-    'auth.js', 'app.js', 'topbar.js', 'sidebar.js',
+    'auth.js', 'core/catalog-cache.js', 'app.js', 'topbar.js', 'sidebar.js',
     'core/polling.js', 'heartbeat.js', 'pk-invite-widget.js', 'pk-notify.js',
   ],
 };

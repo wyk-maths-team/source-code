@@ -19,7 +19,7 @@
 
 (function () {
   var BUNDLE_HEAD = 'bundle.head.9c0914a2ae.js';   // 由构建脚本改写
-  var BUNDLE_BODY = 'bundle.body.192b73a3f5.js';   // 由构建脚本改写
+  var BUNDLE_BODY = 'bundle.body.0876297d11.js';   // 由构建脚本改写
 
   var self = document.currentScript;
   var part = (self && self.getAttribute('data-part')) || 'body';
@@ -41,7 +41,7 @@
     body: {
       bundle: BUNDLE_BODY,
       files: [
-        'auth.js', 'app.js', 'topbar.js', 'sidebar.js',
+        'auth.js', 'core/catalog-cache.js', 'app.js', 'topbar.js', 'sidebar.js',
         'core/polling.js', 'heartbeat.js', 'pk-invite-widget.js', 'pk-notify.js',
       ],
     },

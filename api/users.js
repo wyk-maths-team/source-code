@@ -452,6 +452,31 @@ async function handler(req, res) {
 
   // ═══════════════ 以下為非 admin action ═══════════════
   try {
+    // ---------- 已登录用户的轻量目录（强缓存用，绝不返回凭据或个人设置） ----------
+    if (action === 'directory') {
+      if (req.method !== 'GET') return res.status(405).json({ success: false, message: 'Method not allowed' });
+      await ensureDefaultSchool(db);
+      const [userDocs, schoolDocs] = await Promise.all([
+        db.collection('users').find({}, {
+          projection: { username: 1, displayName: 1, realName: 1, role: 1, schoolId: 1, _id: 0 },
+        }).sort({ username: 1 }).toArray(),
+        db.collection('schools').find({}, {
+          projection: { _id: 1, name: 1, nameZh: 1, logo: 1 },
+        }).sort({ createdAt: 1, _id: 1 }).toArray(),
+      ]);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).json({
+        success: true,
+        users: userDocs.map((u) => ({
+          username: u.username,
+          displayName: u.displayName || u.username || '',
+          realName: u.realName || '',
+          schoolId: effectiveSchoolId(u),
+        })),
+        schools: schoolDocs.map((s) => serializeSchool(s)),
+      });
+    }
+
     // ---------- 用户状态 ----------
     if (action === 'stats') {
       const stats = await db.collection('userstats').findOne({ username: decoded.username });
@@ -677,7 +702,7 @@ async function handler(req, res) {
         const [steleDocs, progDocs, userDocs] = await Promise.all([
           db.collection('game_steles').find({}, { projection: { _id: 0, id: 1, map: 1, problems: 1 } }).toArray(),
           db.collection('game_progress').find({}, { projection: { _id: 0, user: 1, steleId: 1, map: 1, cleared: 1 } }).toArray(),
-          db.collection('users').find({}, { projection: { username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1, schoolId: 1 } }).toArray(),
+          db.collection('users').find({}, { projection: { username: 1, pfp: 1, role: 1, banned: 1, schoolId: 1 } }).toArray(),
         ]);
 
         const totals = new Map();
@@ -702,10 +727,7 @@ async function handler(req, res) {
             const a = acc.get(u.username);
             return {
               username: u.username,
-              displayName: u.displayName || u.username,
-              realName: u.realName || '',
               pfp: u.pfp || '',
-              schoolId: effectiveSchoolId(u),
               stars: a.stars, solved: a.solved, solves: a.solved, steles: a.steles,
             };
           })
@@ -739,7 +761,7 @@ if (String(req.query.sort || '').toLowerCase() === 'tokens') {
     {},
     {
       projection: {
-        username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1,
+        username: 1, pfp: 1, role: 1, banned: 1,
         lastSeenAt: 1, explicitlyOffline: 1, token: 1, schoolId: 1,
       },
     }
@@ -753,10 +775,7 @@ if (String(req.query.sort || '').toLowerCase() === 'tokens') {
       const lastSeenMs = u.lastSeenAt ? new Date(u.lastSeenAt).getTime() : 0;
       return {
         username: u.username,
-        displayName: u.displayName || u.username,
-        realName: u.realName || '',
         pfp: u.pfp || '',
-        schoolId: effectiveSchoolId(u),
         daily,
         global,
         total: daily + global,
@@ -829,7 +848,7 @@ if (isPeriodMode && String(req.query.sort || '').toLowerCase() === 'rating') {
       .toArray(),
     db.collection('users').find({}, {
       projection: {
-        username: 1, displayName: 1, realName: 1, pfp: 1, role: 1, banned: 1,
+        username: 1, pfp: 1, role: 1, banned: 1,
         lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1,
       },
     }).toArray(),
@@ -856,10 +875,7 @@ if (isPeriodMode && String(req.query.sort || '').toLowerCase() === 'rating') {
 
     rows.push({
       username: st.username,
-      displayName: u.displayName || st.username,
-      realName: u.realName || '',
       pfp: u.pfp || '',
-      schoolId: effectiveSchoolId(u),
       rating: current,          // 涨完之后的 rating
       gain,                     // 这段时间涨了多少
       tierColor: tier.color,
@@ -928,7 +944,7 @@ if (isPeriodMode) {
   const users = await db.collection('users')
     .find(
       { username: { $in: usernames } },
-      { projection: { username: 1, pfp: 1, displayName: 1, realName: 1,
+      { projection: { username: 1, pfp: 1,
                       banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1 } }
     )
     .toArray();
@@ -954,11 +970,8 @@ if (isPeriodMode) {
       return {
         rank: idx + 1,
         username: r._id,
-        displayName: u.displayName || r._id,
         solves: r.solves,
         pfp: u.pfp || '',
-        schoolId: u ? effectiveSchoolId(u) : undefined,
-        realName: u.realName || '',
         online,
         lastSeenAt: u.lastSeenAt || null,
         explicitlyOffline: !!u.explicitlyOffline,
@@ -995,7 +1008,7 @@ if (isPeriodMode) {
       const users = await db.collection('users')
         .find(
           { username: { $in: usernames } },
-          { projection: { username: 1, pfp: 1, displayName: 1, realName: 1, banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1 } }
+          { projection: { username: 1, pfp: 1, banned: 1, role: 1, lastSeenAt: 1, explicitlyOffline: 1, schoolId: 1 } }
         )
         .toArray();
 
@@ -1021,11 +1034,8 @@ if (isPeriodMode) {
           return {
             rank: idx + 1,
             username: entry.username,
-            displayName: entry.displayName || u.displayName || entry.username,
             solves: entry.solves,
             pfp: u.pfp || '',
-            schoolId: u.username ? effectiveSchoolId(u) : undefined,
-            realName: u.realName || '',
             online,
             lastSeenAt: u.lastSeenAt || null,
             explicitlyOffline: !!u.explicitlyOffline,   //  新增

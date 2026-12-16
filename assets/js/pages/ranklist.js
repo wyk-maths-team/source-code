@@ -3,6 +3,7 @@
 
     const mainContainer = document.getElementById('mainContent');
     const currentUsername = getCurrentUser()?.username || '';
+    const catalog = window.MojCatalog || null;
     let schoolMap = {};
     let mySchoolId = '';
     let scopeMode = 'all';   // 'all' | 'school'（登录用户自己的学校）
@@ -351,7 +352,8 @@
       }
 
       leaderboardUserMap = {};
-      const entries = sortedEntries(data.leaderboard);
+      // 排行榜 API 只回用户名＋动态名次/分数；显示名、真名、学校由每日用户目录补全。
+      const entries = sortedEntries(data.leaderboard).map(e => catalog ? catalog.hydrateUser(e) : e);
       updateMyRankCard(entries);
       let html = '';
       let rendered = 0;
@@ -597,12 +599,22 @@
     updateSortButtons();
     (async () => {
       try {
-        const opts = await apiCall('/api/organizations?action=options');
-        if (opts && opts.success) {
-          mySchoolId = opts.mySchoolId || '';
-          schoolMap = Object.fromEntries((opts.schools || []).map((s) => [s.id, s]));
+        if (catalog) {
+          const dir = await catalog.ensureDirectory();
+          if (dir) {
+            schoolMap = dir.schools || {};
+            const me = catalog.getUser(currentUsername);
+            mySchoolId = (me && me.schoolId) || '';
+          }
+        }
+        // 保底：极端情况下共享模块未加载时，仍能显示本校范围与学校名称。
+        if (!Object.keys(schoolMap).length) {
+          const opts = await apiCall('/api/organizations?action=options');
+          if (opts && opts.success) {
+            mySchoolId = opts.mySchoolId || '';
+            schoolMap = Object.fromEntries((opts.schools || []).map((s) => [s.id, s]));
+          }
         }
       } catch (e) { console.error('Failed to load schools', e); }
       loadLeaderboard();
     })();
-
