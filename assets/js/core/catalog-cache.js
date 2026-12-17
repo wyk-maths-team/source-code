@@ -11,7 +11,7 @@
   var PROBLEM_KEY = 'problemListCache_full';
   var PROBLEM_VERSION_KEY = 'problemListVersion';
   var DIRECTORY_PREFIX = 'userDirectoryCache_v1:';
-  var inflight = { problems: null, directory: null };
+  var inflight = { problems: null, directory: null, directoryEnsure: null };
   var problemsMemory = null;
   var directoryMemory = { key: '', data: null };
 
@@ -113,7 +113,7 @@
       var s = list[j];
       if (Array.isArray(s) && s[0]) schools[String(s[0])] = { id: String(s[0]), name: String(s[1] || s[0]), nameZh: String(s[2] || ''), logo: String(s[3] || '') };
     }
-    return { date: String(payload.date || ''), savedAt: Number(payload.savedAt) || 0, users: users, byName: byName, schools: schools, schoolsById: schools };
+    return { date: String(payload.date || ''), savedAt: Number(payload.savedAt) || 0, revision: String(payload.revision || ''), users: users, byName: byName, schools: schools, schoolsById: schools };
   }
   function loadDirectoryKey(key) {
     var p = readJSON(key);
@@ -152,6 +152,9 @@
       users: (data.users || []).map(function (u) { return [String(u.username), String(u.displayName || u.username), String(u.realName || ''), String(u.schoolId || 'wyk')]; }),
       schools: (data.schools || []).map(function (s) { return [String(s.id), String(s.name || s.id || ''), String(s.nameZh || ''), String(s.logo || '')]; }),
     };
+    if (data.revision !== undefined && data.revision !== null && String(data.revision) !== '') {
+      payload.revision = String(data.revision);
+    }
     var key = directoryKey(day);
     try { localStorage.setItem(key, JSON.stringify(payload)); } catch (e) {
       console.warn('[catalog] user directory write failed:', e && e.message);
@@ -163,26 +166,51 @@
     emit('moj:catalog:directory-updated', { date: day, count: parsed.users.length });
     return parsed;
   }
+  // 共享一次网络请求；ensureDirectory(true) 与 revalidateDirectory 可同时复用。
+  function requestDirectory() {
+    if (inflight.directory) return inflight.directory;
+    inflight.directory = (async function () {
+      try {
+        var data = await authFetchJSON('/api/users?action=directory');
+        if (!data || !data.success || !Array.isArray(data.users) || !data.users.length) throw new Error('Invalid user directory');
+        return data;
+      } catch (e) {
+        console.warn('[catalog] user directory refresh failed:', e && e.message);
+        return null;
+      } finally { inflight.directory = null; }
+    })();
+    return inflight.directory;
+  }
   function ensureDirectory(force) {
     var key = directoryKey();
     if (!force) {
       var hit = directoryMemory.key === key && directoryMemory.data ? directoryMemory.data : loadDirectoryKey(key);
       if (hit) { directoryMemory = { key: key, data: hit }; return Promise.resolve(hit); }
     }
-    if (inflight.directory) return inflight.directory;
-    inflight.directory = (async function () {
-      try {
-        var data = await authFetchJSON('/api/users?action=directory');
-        if (!data || !data.success || !Array.isArray(data.users) || !data.users.length) throw new Error('Invalid user directory');
-        var saved = saveDirectory(data);
-        if (!saved) throw new Error('Cache write failed');
-        return saved;
-      } catch (e) {
-        console.warn('[catalog] user directory refresh failed:', e && e.message);
-        return getDirectory();
-      } finally { inflight.directory = null; }
-    })();
-    return inflight.directory;
+    if (inflight.directoryEnsure) return inflight.directoryEnsure;
+    var pending = requestDirectory().then(function (data) {
+      if (!data) return getDirectory();
+      var saved = saveDirectory(data);
+      if (!saved) console.warn('[catalog] user directory refresh failed:', 'Cache write failed');
+      return saved || getDirectory();
+    });
+    inflight.directoryEnsure = pending;
+    pending.then(function (res) {
+      if (inflight.directoryEnsure === pending) inflight.directoryEnsure = null;
+      return res;
+    }, function () { if (inflight.directoryEnsure === pending) inflight.directoryEnsure = null; });
+    return pending;
+  }
+  // 先返回本地快照，再由调用方在后台校验服务端内容指纹；revision 相同不写盘、不广播。
+  function revalidateDirectory() {
+    var key = directoryKey();
+    var current = directoryMemory.key === key && directoryMemory.data ? directoryMemory.data : loadDirectoryKey(key);
+    return requestDirectory().then(function (data) {
+      if (!data) return current || getDirectory();
+      var nextRevision = String(data.revision || '');
+      if (current && nextRevision && current.date === hkDate() && current.revision === nextRevision) return current;
+      return saveDirectory(data) || current || getDirectory();
+    });
   }
 
   // ─────────────── 本地搜索：前缀优先，包含兜底 ───────────────
@@ -257,7 +285,7 @@
   window.MojCatalog = {
     PROBLEM_KEY: PROBLEM_KEY, PROBLEM_VERSION_KEY: PROBLEM_VERSION_KEY, DIRECTORY_PREFIX: DIRECTORY_PREFIX,
     hkDate: hkDate, directoryKey: directoryKey,
-    ensureAll: ensureAll, ensureProblems: ensureProblems, ensureDirectory: ensureDirectory,
+    ensureAll: ensureAll, ensureProblems: ensureProblems, ensureDirectory: ensureDirectory, revalidateDirectory: revalidateDirectory,
     getProblemsCache: getProblemsCache, saveProblemsCache: saveProblemsCache, refreshProblems: function () { return ensureProblems(true); },
     getDirectory: getDirectory, saveDirectory: saveDirectory,
     getUser: getUser, hydrateUser: hydrateUser,

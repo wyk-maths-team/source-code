@@ -294,6 +294,15 @@ async function apiCall(endpoint, method = 'GET', body = null) {
   const options = { method, headers };
   if (body) options.body = JSON.stringify(body);
 
+  // 旧客户端仍被大量页面使用：为 GET 增加 20 秒超时，写请求保持原行为。
+  const isRead = String(method || 'GET').toUpperCase() === 'GET';
+  const controller = isRead && typeof AbortController === 'function' ? new AbortController() : null;
+  let timeoutId = null, timedOut = false;
+  if (controller) {
+    options.signal = controller.signal;
+    timeoutId = setTimeout(() => { timedOut = true; try { controller.abort(); } catch (e) {} }, 20000);
+  }
+  try {
   const res = await fetch(url, options);
   if (res.status === 429) {
     // alert('Too many requests!');
@@ -352,6 +361,14 @@ async function apiCall(endpoint, method = 'GET', body = null) {
   }
 
   return out;
+  } catch (e) {
+    if (timedOut) {
+      const err = new Error('Request timed out'); err.code = 'TIMEOUT'; throw err;
+    }
+    throw e;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 // 监听 storage 事件（其他标签页修改 localStorage 时触发）

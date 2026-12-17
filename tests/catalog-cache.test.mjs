@@ -695,3 +695,47 @@ test('19. storage 事件：题目/版本与目录内存缓存分别失效并在�
   assert.equal(h.storage.getItem(VERSION_KEY), '3');
   assert.equal(h.fetchCalls.length, 0);
 });
+
+test('20. 目录 revalidate：服务端 revision 未变时不写盘、不广播，变了才替换并广播', async () => {
+  const oldStored = { ...directoryPayload({ users: [['alice', 'Alice Old', '旧', 'hk1']] }), revision: 'rev-1' };
+  let serverRevision = 'rev-1';
+  let serverUsers = [{ username: 'alice', displayName: 'Alice Old', realName: '旧', schoolId: 'hk1' }];
+  const fetchImpl = (url) => {
+    if (url === '/api/users?action=directory') return Promise.resolve(jsonResponse({ success: true, revision: serverRevision, users: serverUsers, schools: SCHOOLS }));
+    return Promise.reject(new Error('Unexpected fetch ' + url));
+  };
+  const h = createHarness({ token: 'tok-revalidate', entries: { [dirKey(TODAY)]: JSON.stringify(oldStored) }, fetchImpl });
+  const updatedEvents = () => h.events.filter(e => e.type === 'moj:catalog:directory-updated').length;
+  const same = await h.api.revalidateDirectory();
+  assert.equal(h.fetchCalls.length, 1); assert.equal(same.revision, 'rev-1'); assert.equal(same.users[0].displayName, 'Alice Old');
+  assert.equal(raw(h.storage, dirKey(TODAY)).savedAt, oldStored.savedAt, 'revision 相同时不改写 savedAt');
+  assert.equal(updatedEvents(), 0);
+  serverRevision = 'rev-2'; serverUsers = [{ username: 'alice', displayName: 'Alice New', realName: '新', schoolId: 'hk2' }];
+  const changed = await h.api.revalidateDirectory();
+  assert.equal(h.fetchCalls.length, 2); assert.equal(changed.revision, 'rev-2'); assert.equal(changed.users[0].displayName, 'Alice New');
+  assert.equal(changed.byName.alice.schoolId, 'hk2');
+  assert.equal(raw(h.storage, dirKey(TODAY)).revision, 'rev-2'); assert.equal(updatedEvents(), 1);
+  const again = await h.api.revalidateDirectory(); assert.equal(again.revision, 'rev-2'); assert.equal(updatedEvents(), 1); assert.equal(h.fetchCalls.length, 3);
+});
+
+test('21. 目录 revalidate 失败保留当前快照；首次无缓存时仍返回 null', async () => {
+  const stored = { ...directoryPayload({ users: [['alice', 'Alice Local', '本地', 'hk1']] }), revision: 'rev-old' };
+  const h = createHarness({ token: 'tok-revalidate', entries: { [dirKey(TODAY)]: JSON.stringify(stored) }, fetchImpl: () => Promise.reject(new Error('offline')) });
+  const kept = await h.api.revalidateDirectory();
+  assert.equal(kept.users[0].displayName, 'Alice Local'); assert.equal(kept.revision, 'rev-old'); assert.equal(h.fetchCalls.length, 1);
+  assert.equal(h.warnings.some(w => w.includes('user directory refresh failed')), true);
+  const cold = createHarness({ token: 'tok-cold', fetchImpl: () => Promise.reject(new Error('offline')) });
+  assert.equal(await cold.api.revalidateDirectory(), null);
+});
+
+test('22. revalidate 与 ensureDirectory 同时触发只发一次网络请求，并共享同一 inflight', async () => {
+  const gate = deferred(); let calls = 0;
+  const fetchImpl = (url) => { calls++; return gate.promise; };
+  const h = createHarness({ token: 'tok', fetchImpl });
+  const a = h.api.ensureDirectory(); const b = h.api.revalidateDirectory(); const c = h.api.ensureDirectory();
+  assert.equal(calls, 1);
+  gate.resolve(jsonResponse({ success: true, revision: 'rev-x', users: USERS, schools: SCHOOLS }));
+  const [first, second, third] = await Promise.all([a, b, c]);
+  assert.equal(first.revision, 'rev-x'); assert.equal(second.revision, 'rev-x'); assert.equal(third.revision, 'rev-x'); assert.equal(calls, 1);
+  assert.equal(raw(h.storage, dirKey(TODAY)).revision, 'rev-x');
+});

@@ -588,6 +588,12 @@ function applyGradeResponse(res, checkBtn) {
     }
     return;
   }
+  // 模型结果已保存，但收尾（写提交/扣费）遇到短暂故障：继续查询同一 taskId，不能提示学生重试导致新建任务。
+  if (res.status === 'processing' && res.taskId) {
+    setWorkbenchStatus('Result graded — finishing save…', 'busy');
+    pollGradeResult({ endpoint: '/api/steps-grade', taskId: res.taskId, checkBtn });
+    return;
+  }
   if (res.status === 'error') {
     setWorkbenchStatus('AI error: ' + (res.message || 'unknown'), 'err');
     S.cooldown = false;
