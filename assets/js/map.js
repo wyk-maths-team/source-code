@@ -2068,6 +2068,26 @@ function setCardMode(m) {
   updatePreview();
 }
 
+function pollStepsGrade(taskId) {
+  return new Promise(function (resolve, reject) {
+    var tries = 0;
+    function next() {
+      if (++tries > 60) return reject(new Error('Grading is taking too long'));
+      setTimeout(function () {
+        fetch('/api/steps-grade?taskId=' + encodeURIComponent(taskId), { headers: tokenHeader() })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!d || !d.success) return next();
+            if (d.status === 'done') return resolve(d);
+            if (d.status === 'error') return reject(new Error(d.message || 'GRADING FAILED'));
+            next();
+          }).catch(next);
+      }, 2000);
+    }
+    next();
+  });
+}
+
 function doSubmitSteps(btn) {
   if (!currentProblem) return Promise.resolve();
   // if (currentProblem.cleared) { toast('ALREADY CLEARED'); return Promise.resolve(); }
@@ -2090,6 +2110,10 @@ function doSubmitSteps(btn) {
     .then(function (res) {
       clearInterval(tick);
       var d = res.d || {};
+      if (d.success && d.status === 'processing' && d.taskId) {
+        msg.textContent = 'SAVING RESULT…';
+        return pollStepsGrade(d.taskId).then(function (done) { d = done; });
+      }
       if (!d.success || d.status === 'error') {
         msg.textContent = d.message || 'GRADING FAILED';
         return;

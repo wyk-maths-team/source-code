@@ -594,27 +594,58 @@
       }
     });
 
+    function applyDirectory(dir) {
+      schoolMap = (dir && dir.schools) || {};
+      const me = catalog ? catalog.getUser(currentUsername) : null;
+      mySchoolId = (me && me.schoolId) || '';
+    }
+
+    function refreshBoardAfterDirectory() {
+      if (lastData && !isLoadingLeaderboard) renderLeaderboardBody(lastData);
+    }
+
     renderSkeleton();
     updatePeriodButtons();
     updateSortButtons();
+
+    // 排名/分数不依赖用户目录：排行榜请求立即发出，与目录缓存/网络并行；
+    // 目录到达后再补全显示名与学校并重绘，避免辅助目录慢导致整张榜空白。
+    loadLeaderboard();
     (async () => {
+      let hadTodayCache = false;
       try {
         if (catalog) {
+          const cached = catalog.getDirectory();
+          if (cached) {
+            applyDirectory(cached);
+            hadTodayCache = cached.date === catalog.hkDate();
+            refreshBoardAfterDirectory();
+          }
           const dir = await catalog.ensureDirectory();
           if (dir) {
-            schoolMap = dir.schools || {};
-            const me = catalog.getUser(currentUsername);
-            mySchoolId = (me && me.schoolId) || '';
+            applyDirectory(dir);
+            refreshBoardAfterDirectory();
+          }
+          // 当天缓存先秒开；同时在后台向服务端校验内容指纹，资料/学校当天变更也会自动刷新。
+          if (hadTodayCache) {
+            catalog.revalidateDirectory().then(function (fresh) {
+              if (!fresh) return;
+              applyDirectory(fresh);
+              refreshBoardAfterDirectory();
+            }).catch(function (e) { console.warn('[ranklist] directory revalidate failed:', e && e.message); });
           }
         }
-        // 保底：极端情况下共享模块未加载时，仍能显示本校范围与学校名称。
-        if (!Object.keys(schoolMap).length) {
+      } catch (e) { console.error('Failed to load schools', e); }
+
+      // 保底：共享模块缺失或目录读取失败时，仍尽力显示学校名称。
+      if (!Object.keys(schoolMap).length) {
+        try {
           const opts = await apiCall('/api/organizations?action=options');
           if (opts && opts.success) {
             mySchoolId = opts.mySchoolId || '';
             schoolMap = Object.fromEntries((opts.schools || []).map((s) => [s.id, s]));
+            refreshBoardAfterDirectory();
           }
-        }
-      } catch (e) { console.error('Failed to load schools', e); }
-      loadLeaderboard();
+        } catch (e) { console.error('Failed to load schools', e); }
+      }
     })();

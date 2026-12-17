@@ -1,4 +1,5 @@
 // api/users.js
+import crypto from 'node:crypto';
 import { connectToDatabase } from './_db.js';
 import { verifyToken, invalidateUserCache } from '../lib/auth.js';
 import bcrypt from 'bcrypt';
@@ -464,17 +465,19 @@ async function handler(req, res) {
           projection: { _id: 1, name: 1, nameZh: 1, logo: 1 },
         }).sort({ createdAt: 1, _id: 1 }).toArray(),
       ]);
+      const users = userDocs.map((u) => ({
+        username: u.username,
+        displayName: u.displayName || u.username || '',
+        realName: u.realName || '',
+        schoolId: effectiveSchoolId(u),
+      }));
+      const schools = schoolDocs.map((s) => serializeSchool(s));
+      // 目录内容指纹：显示名/真名/学校归属/学校资料任一变化都会换版本，客户端无需等跨天。
+      const revision = crypto.createHash('sha256')
+        .update(JSON.stringify({ users, schools }))
+        .digest('hex').slice(0, 20);
       res.setHeader('Cache-Control', 'private, no-store');
-      return res.status(200).json({
-        success: true,
-        users: userDocs.map((u) => ({
-          username: u.username,
-          displayName: u.displayName || u.username || '',
-          realName: u.realName || '',
-          schoolId: effectiveSchoolId(u),
-        })),
-        schools: schoolDocs.map((s) => serializeSchool(s)),
-      });
+      return res.status(200).json({ success: true, revision, users, schools });
     }
 
     // ---------- 用户状态 ----------
