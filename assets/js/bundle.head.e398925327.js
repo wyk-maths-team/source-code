@@ -879,6 +879,8 @@
 (function () {
   'use strict';
   if (window.API) return;
+  var inflightGet = Object.create(null);
+  var DEFAULT_GET_TIMEOUT_MS = 20000;
   function getToken() {
     try {
       if (typeof window.getToken === 'function') return window.getToken();
@@ -911,14 +913,29 @@
   }
   async function call(path, opts) {
     opts = opts || {};
+    var method = String(opts.method || 'GET').toUpperCase();
     var headers = Object.assign({}, opts.headers || {});
     var token = getToken();
     if (token) headers['Authorization'] = 'Bearer ' + token;
     var init = {
-      method: opts.method || 'GET',
+      method: method,
       headers: headers,
       credentials: opts.credentials || 'same-origin'
     };
+    // 只读请求默认 20 秒超时，防止数据库/上游卡死时调用方永久等待；写请求默认不限时。
+    // opts.timeoutMs 可覆盖（0 表示关闭），opts.signal 可用于页面切换/输入取消。
+    var timeoutMs = opts.timeoutMs === undefined ? (method === 'GET' ? DEFAULT_GET_TIMEOUT_MS : 0) : Number(opts.timeoutMs);
+    if (!Number.isFinite(timeoutMs) || timeoutMs < 0) timeoutMs = 0;
+    var controller = null, timer = null, timedOut = false, external = opts.signal || null, onAbort = null;
+    if (typeof AbortController === 'function' && (timeoutMs > 0 || external)) {
+      controller = new AbortController();
+      if (timeoutMs > 0) timer = setTimeout(function () { timedOut = true; controller.abort(); }, timeoutMs);
+      if (external) {
+        onAbort = function () { try { controller.abort(); } catch (e) {} };
+        if (external.aborted) onAbort(); else if (external.addEventListener) external.addEventListener('abort', onAbort, { once: true });
+      }
+      init.signal = controller.signal;
+    }
     if (opts.body !== undefined && opts.body !== null) {
       if (opts.raw) {
         init.body = opts.body;
@@ -929,18 +946,25 @@
     }
     var res;
     try {
-      res = await fetch(path, init);
-    } catch (e) {
-      throw new ApiError({
-        status: 'NETWORK',
-        code: 'NETWORK',
-        message: '网络请求失败',
-        detail: String(e && e.message || e),
-        url: path
-      });
-    }
+      try {
+        res = await fetch(path, init);
+      } catch (e) {
+        var aborted = !!(e && e.name === 'AbortError');
+        var code = timedOut ? 'TIMEOUT' : (aborted ? 'ABORTED' : 'NETWORK');
+        throw new ApiError({
+          status: code, code: code,
+          message: timedOut ? '请求超时，请稍后重试' : (aborted ? '请求已取消' : '网络请求失败'),
+          detail: String(e && e.message || e), url: path
+        });
+      }
     var text = '';
-    try { text = await res.text(); } catch (e) { /* ignore */ }
+    try { text = await res.text(); } catch (e) {
+      if (timedOut || (external && external.aborted)) {
+        var readCode = timedOut ? 'TIMEOUT' : 'ABORTED';
+        throw new ApiError({ status: readCode, code: readCode, message: timedOut ? '请求超时，请稍后重试' : '请求已取消', detail: String(e && e.message || e), url: path });
+      }
+      /* 读取失败但未超时：保留旧行为，交给上层按空响应处理 */
+    }
     var body = null;
     if (text) { try { body = JSON.parse(text); } catch (e) { body = null; } }
     if (!res.ok) throw buildError(res, body, path);
@@ -961,12 +985,28 @@
         setTimeout(function () { window.location.href = go; }, 900);
       } catch (e) { /* 跳转失败就让调用方自己去处理 */ }
     }
-    return body;
+      return body;
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (external && onAbort && external.removeEventListener) external.removeEventListener('abort', onAbort);
+    }
+  }
+  function get(path, opts) {
+    opts = opts || {};
+    if (opts.dedupe === false || opts.signal || opts.raw) return call(path, Object.assign({}, opts, { method: 'GET' }));
+    var token = getToken();
+    var key = (token ? token.slice(-12) : 'anon') + '|' + path;
+    if (inflightGet[key]) return inflightGet[key];
+    var pending = call(path, Object.assign({}, opts, { method: 'GET' }));
+    inflightGet[key] = pending;
+    var clear = function () { if (inflightGet[key] === pending) delete inflightGet[key]; };
+    pending.then(clear, clear);
+    return pending;
   }
   window.API = {
     ApiError: ApiError,
     call: call,
-    get: function (p, o) { return call(p, Object.assign({ method: 'GET' }, o || {})); },
+    get: get,
     post: function (p, body, o) { return call(p, Object.assign({ method: 'POST', body: body }, o || {})); },
     put: function (p, body, o) { return call(p, Object.assign({ method: 'PUT', body: body }, o || {})); },
     del: function (p, o) { return call(p, Object.assign({ method: 'DELETE' }, o || {})); },

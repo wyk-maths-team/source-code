@@ -1,7 +1,6 @@
 // api/steps-grade.js
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
-import { schoolIdOfUser } from '../lib/schools.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { auditLog } from '../lib/audit.js';
 import { askDeepSeekAPI } from '../lib/deepseek-api.js';
@@ -9,17 +8,14 @@ import { askDeepSeekAPI } from '../lib/deepseek-api.js';
 import { buildStepsPrompt, buildM0Prompt, snapM0Score, formatReferenceAnswer } from '../lib/grade-prompt.js';
 import { getModelChain, getModelInfo, pickThinkingEffort, pickEffortForProblem } from '../lib/model-router.js';
 import { effortForDifficulty, effortForLegacyDifficulty } from '../lib/thinking.js';
-import { consumeTokens } from '../lib/token.js';
 import crypto from 'crypto';
 import { wrapHandler } from '../lib/errors.js';
-import { encodeStatus } from '../lib/submission-status.js';
 import {
-  updateUserStats,
-  rewardFirstAC,
-  runPostSubmit,
-  findActiveContestForProblem,
-  applyContestScore,
-} from '../lib/submission.js';
+  saveStepsModelResult,
+  finalizeStepsGradingTask,
+  stepsSubidForTask,
+  computeStepsCharge,
+} from '../lib/steps-grading-finalizer.js';
 import {
   GIVE_UP_MESSAGE,
   AUTH_FAIL_MESSAGE,
@@ -36,7 +32,6 @@ const MAX_STEPS_LEN = 10000;
 const TASK_TTL_MS   = 30 * 60_000;
 const MAX_TOKEN_CONSUMPTION=120000;
 function genTaskId() { return 'SGT' + crypto.randomBytes(8).toString('hex'); }
-function genSubid() { return 'SGS' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
 
 // ══════════ 预期耗时 ══════════
 // 前端用它把进度条按真实节奏推进。这是全站共享的统计值，与具体某次批改无关，
@@ -288,6 +283,7 @@ async function handleCreate(req, res, db, decoded) {
     taskId, username: decoded.username, problemId: String(problemId), steps: steps.trim(),
     status: 'pending', handledBy: null, difficulty: Number(problem.difficulty) || 0,
     createdAt: now, expiresAt: new Date(now.getTime() + TASK_TTL_MS),
+    schoolId: decoded.schoolId || 'wyk',
   });
 
   // Root 用户跳过后端 API，交给你本地的 Bridge
@@ -347,74 +343,62 @@ async function handleCreate(req, res, db, decoded) {
         // 给写库/扣费留 8 秒，剩下的才是模型可用的时间
         const result = await tryOneModel({ modelKey, prompt, effort, budgetMs: Math.max(MIN_ATTEMPT_MS, budget - 8_000) });
         if (isM0) result.score = snapM0Score(result.score);
-        const subid = genSubid();
+        const finalScore = result.score;
+        const subid = stepsSubidForTask(taskId);
+        const { charged, peak } = computeStepsCharge(result, tokenCost);
 
-      // 成功：更新任务状态
-      await db.collection('steps_grading_tasks').updateOne(
-        { taskId },
-        { $set: { status: 'done', handledBy: 'api', usedModel: modelKey, result: { score: result.score, comment: result.comment }, rawReply: result.rawReply.slice(0, 4000), elapsedMs: result.elapsed, completedAt: new Date(), subid } }
-      );
+        // 只把模型调用/解析放在重试 try 内。结果落库失败只重试保存同一份结果，
+        // 绝不重新调用模型；后续收尾由幂等 finalizer 独立负责。
+        let saved = false;
+        let saveError = null;
+        for (let saveAttempt = 0; saveAttempt < 3 && !saved; saveAttempt++) {
+          try {
+            await saveStepsModelResult(db, taskId, {
+              result, modelKey, elapsedMs: result.elapsed, rawReply: result.rawReply,
+              subid, charge: charged, peak,
+            });
+            saved = true;
+          } catch (err) {
+            saveError = err;
+            if (saveAttempt < 2) await sleep(150 * (saveAttempt + 1));
+          }
+        }
+        if (!saved) {
+          const msg = String((saveError && saveError.message) || saveError || 'result save failed').slice(0, 200);
+          console.error('[steps-grade] result save failed for', taskId, msg);
+          await markTaskFailed(db, taskId, [...errors, 'result save: ' + msg], { apiAttempts: ATTEMPTS });
+          return respond(200, {
+            success: false, status: 'error', code: 'RESULT_SAVE_FAILED',
+            message: 'Grading finished, but the result could not be saved. Please try again.',
+            taskId,
+          });
+        }
 
-      // 写入 submissions
-      const finalScore = result.score;
-      stage('save', 'Recording your result…');
-      await db.collection('submissions').insertOne({
-        subid, username: decoded.username, problemId: String(problemId), type: 'steps',
-        timestamp: new Date(), status: encodeStatus({ score: finalScore }),
-        comment: result.comment, answer: steps.trim(), markedAt: new Date(),
-        aiGraded: true, handledBy: 'api', usedModel: modelKey, taskId,
-        judgingMs: result.elapsed, judgingModel: modelKey, tokenUsage: result.tokenUsage || tokenCost,
-        schoolId: decoded.schoolId || 'wyk',
-      });
+        stage('save', 'Recording your result…');
+        let finalized;
+        try {
+          finalized = await finalizeStepsGradingTask(db, taskId);
+        } catch (err) {
+          // 模型结果已经持久化，下一轮轮询（或租约过期后的重试）会继续收尾，不再重算。
+          console.error('[steps-grade] finalize deferred for', taskId, String((err && err.message) || err).slice(0, 200));
+          return respond(200, {
+            success: true, status: 'processing', taskId,
+            message: 'Grading finished; saving your result is still in progress.',
+          });
+        }
 
-      // 更新 userstats（统一管线：todayAC / firstTryCount / rating 缓存）
-      const isFirstAC = await updateUserStats(db, decoded.username, String(problemId), finalScore === 100);
-      if (isFirstAC) {
-        await rewardFirstAC(db, { username: decoded.username, rawUsername: decoded.username, problem });
-      }
-
-      // 竞赛里也用 steps 作答时，一样计入竞赛成绩
-      let contestScore = null;
-      const contest = await findActiveContestForProblem(db, decoded.username, String(problemId), new Date());
-      if (contest) {
-        const applied = await applyContestScore(db, {
-          contestId: contest.id,
-          username: decoded.username,
-          problemId: String(problemId),
-          correct: finalScore === 100,
-          score: finalScore,
-          isSpecial: !!contest.special,
-          now: new Date(),
+        if (finalized && finalized.kind === 'done' && finalized.status === 'done') {
+          auditLog(db, 'steps_grade', { problemId, score: finalScore, taskId, model: modelKey, handledBy: 'api', warnings: finalized.warnings || [] }, decoded.username, 'info').catch(() => {});
+          return respond(200, {
+            success: true, status: 'done', result: finalized.result, subid: finalized.subid || subid,
+            tokens: finalized.tokens, charged: finalized.charged ?? charged, peak: finalized.peak ?? peak,
+            contestScore: finalized.contestScore ?? null, warnings: finalized.warnings || [],
+          });
+        }
+        return respond(200, {
+          success: true, status: 'processing', taskId,
+          message: 'Grading finished; saving your result is still in progress.',
         });
-        contestScore = applied.score;
-      }
-
-      await runPostSubmit(db, decoded.username, { justAC: finalScore === 100, problemId: String(problemId) });
-
-      // 扣除 Token：按加权用量折算（缓存命中 1 / 未缓存 50 / 输出 200，再除以常数）
-      // 高峰时段（北京时间工作日 9-12 / 14-18）成本翻倍，收费同步翻倍
-      const { computeAiCharge } = await import('../lib/submission.js');
-      const { billingMultiplier, isPeakHour } = await import('../lib/pricing.js');
-      const byUsage = computeAiCharge(result.usage);
-      const base = byUsage > 0 ? byUsage : tokenCost;
-      const peak = isPeakHour();
-      const charged = peak ? base * 2 : base;
-      const newTokens = await consumeTokens(db, decoded.username, charged);
-      await addAiUsage(db, decoded.username, charged).catch(() => {});
-
-      auditLog(db, 'steps_grade', { problemId, score: finalScore, taskId, model: modelKey, handledBy: 'api' }, decoded.username, 'info').catch(() => {});
-
-      //  同步返回完成结果
-      return respond(200, {
-        success: true,
-        status: 'done',
-        result: { score: finalScore, comment: result.comment },
-        subid,
-        tokens: newTokens,
-        charged,
-        peak,
-        contestScore,
-      });
 
     } catch (err) {
       const msg = String(err.message || err).slice(0, 200);
@@ -454,7 +438,8 @@ async function handleCreate(req, res, db, decoded) {
   });
 }
 
-// handlePoll 保持完全不变（给 root 和 bridge 兜底用的）
+// handlePoll：给 root / bridge / 旧客户端兜底。
+// done 任务统一交给幂等 finalizer；同步路径与轮询路径不会重复结算。
 async function handlePoll(req, res, db, decoded) {
   const { taskId } = req.query;
   if (!taskId) return res.status(400).json({ success: false, message: 'Missing taskId' });
@@ -469,88 +454,27 @@ async function handlePoll(req, res, db, decoded) {
   if (task.status === 'error') return res.status(200).json({ success: true, status: 'error', message: task.error || 'Grading failed' });
 
   if (task.status === 'done') {
-    if (task.consumed === true) return res.status(200).json({ success: true, status: 'done', result: task.result, subid: task.subid });
-
-    const lockResult = await db.collection('steps_grading_tasks').updateOne({ taskId, status: 'done', consumed: { $ne: true } }, { $set: { consumed: true, consumedAt: new Date() } });
-    if (lockResult.modifiedCount === 0) {
-      await new Promise(r => setTimeout(r, 300));
-      const fresh = await db.collection('steps_grading_tasks').findOne({ taskId });
-      return res.status(200).json({ success: true, status: 'done', result: fresh?.result, subid: fresh?.subid || null });
+    let outcome;
+    try {
+      outcome = await finalizeStepsGradingTask(db, taskId);
+    } catch (err) {
+      console.error('[steps-grade] poll finalize deferred for', taskId, String((err && err.message) || err).slice(0, 200));
+      return res.status(200).json({ success: true, status: 'processing', taskId });
     }
-
-    const claimed = await db.collection('steps_grading_tasks').findOne({ taskId });
-    const rawScoreRaw = claimed.result?.score;
-    const comment = String(claimed.result?.comment || '').slice(0, 3000);
-    const isAIError = rawScoreRaw === -100 || typeof rawScoreRaw !== 'number' || !Number.isFinite(rawScoreRaw);
-    let subid = claimed.subid || null;
-
-    let contestScore = null;
-    if (!isAIError) {
-      let finalScore = Math.max(0, Math.min(100, Math.round(rawScoreRaw)));
-
-      // M0 题只允许 0 / 50 / 100
-      const m0Problem = await db.collection('problems').findOne(
-        { id: String(claimed.problemId), tags: 'M0' }, { projection: { _id: 1 } }
-      );
-      if (m0Problem) finalScore = snapM0Score(finalScore);
-
-      if (!subid) subid = genSubid();
-      const tokenCost = Math.max(3000, Math.round((Number(claimed.difficulty) || 1) * 1000));
-
-      try {
-        await db.collection('submissions').insertOne({
-          subid, username: claimed.username, problemId: claimed.problemId, type: 'steps',
-          timestamp: new Date(), status: encodeStatus({ score: finalScore }), comment,
-          answer: claimed.steps, markedAt: new Date(), aiGraded: true, handledBy: claimed.handledBy || 'bridge',
-          usedModel: claimed.usedModel || null, taskId, judgingMs: claimed.elapsedMs || null, tokenUsage: claimed.result?.tokenUsage || tokenCost,
-          schoolId: claimed.username === decoded.username ? (decoded.schoolId || 'wyk') : await schoolIdOfUser(db, claimed.username)
-        });
-        const pid = String(claimed.problemId);
-        const isFirstAC = await updateUserStats(db, claimed.username, pid, finalScore === 100);
-        if (isFirstAC) {
-          const prob = await db.collection('problems').findOne({ id: pid }, { projection: { id: 1, difficulty: 1 } });
-          await rewardFirstAC(db, { username: claimed.username, rawUsername: claimed.username, problem: prob });
-        }
-
-        // 競賽成績
-        const contest = await findActiveContestForProblem(db, claimed.username, pid, new Date());
-        if (contest) {
-          const applied = await applyContestScore(db, {
-            contestId: contest.id,
-            username: claimed.username,
-            problemId: pid,
-            correct: finalScore === 100,
-            score: finalScore,
-            isSpecial: !!contest.special,
-            now: new Date(),
-          });
-          contestScore = applied.score;
-        }
-
-        await runPostSubmit(db, claimed.username, { justAC: finalScore === 100, problemId: pid });
-
-        const realUsage = Number(claimed.result?.tokenUsage) || 0;
-        const { isPeakHour } = await import('../lib/pricing.js');
-        const baseCharge = realUsage > 0 ? realUsage : tokenCost;
-        const pollCharge = isPeakHour() ? baseCharge * 2 : baseCharge;
-        await consumeTokens(db, claimed.username, pollCharge);
-        await addAiUsagePoll(db, claimed.username, pollCharge).catch(() => {});
-      } catch (e) { console.error('[steps-grade] poll write failed:', e); }
-
-      if (subid) await db.collection('steps_grading_tasks').updateOne({ taskId }, { $set: { subid } });
-      return res.status(200).json({ success: true, status: 'done', result: { score: finalScore, comment }, subid, contestScore });
+    if (outcome && outcome.kind === 'done') {
+      return res.status(200).json({
+        success: true, status: 'done', result: outcome.result, subid: outcome.subid || null,
+        tokens: outcome.tokens, charged: outcome.charged, peak: outcome.peak,
+        contestScore: outcome.contestScore ?? null, warnings: outcome.warnings || [],
+      });
     }
-    return res.status(200).json({ success: true, status: 'done', result: { score: -100, comment: 'AI error' }, subid: null });
+    if (outcome && outcome.kind === 'error') return res.status(200).json({ success: true, status: 'error', message: task.error || 'Grading failed' });
+    return res.status(200).json({ success: true, status: 'processing', taskId });
   }
   return res.status(200).json({ success: true, status: 'unknown' });
 }
 
 export const config = { maxDuration: 300, regions: ['hkg1'] };
-// bridge 回传路径的用量累加（handlePoll 里没有 handleCreate 的闭包）
-async function addAiUsagePoll(db, username, amount) {
-  const { addAiUsage } = await import('../lib/aiQuota.js');
-  return addAiUsage(db, username, amount);
-}
 
 // AI 批改可能跑几十秒：不参与并发闸门，否则会占着槽位饿死普通请求。
 // 连接池上限（lib/mongo.js）仍然管着它的连接数，这里只是不排队。
