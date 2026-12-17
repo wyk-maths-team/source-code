@@ -615,7 +615,19 @@
       overflow: auto;
       background: var(--card-bg);
     }
-    .leaderboard-container .submissions-table { width: 100%; border-collapse: collapse; margin-top: 0; font-size: .88rem; }
+    /* Fixed layout keeps all four columns inside the card when the viewport is narrow
+       (e.g. iPad with the fixed sidebar still visible). Auto layout sizes columns from
+       the longest username and pushes School / metric beyond the scroll container. */
+    .leaderboard-container .submissions-table {
+      width: 100%; min-width: 0; table-layout: fixed;
+      border-collapse: collapse; margin-top: 0; font-size: .88rem;
+    }
+    /* Override the skeleton's inline percentage hints with widths that leave the
+       rank pill and metric enough room at every breakpoint. */
+    .leaderboard-container .submissions-table th:nth-child(1) { width: 9% !important; }
+    .leaderboard-container .submissions-table th:nth-child(2) { width: 49% !important; }
+    .leaderboard-container .submissions-table th:nth-child(3) { width: 29% !important; }
+    .leaderboard-container .submissions-table th:nth-child(4) { width: 13% !important; }
     .leaderboard-container .submissions-table th,
     .leaderboard-container .submissions-table td { padding: .64rem .85rem; vertical-align: middle; }
     .leaderboard-container .submissions-table th {
@@ -638,6 +650,10 @@
     }
     .leaderboard-container .user-link { font-weight: 600; color: var(--text-primary); }
     .leaderboard-container .user-link .user-avatar-wrap { margin-right: 2px; }
+    /* The name is the only flexible item in a row link: never squeeze avatars,
+       rating badges or the PK eye below their intrinsic width. */
+    .leaderboard-container .user-link > .user-avatar-wrap,
+    .leaderboard-container .user-link > .user-rating { flex: 0 0 auto; }
 
     .rank-cell { width: 72px; }
     .rank-pill {
@@ -684,6 +700,16 @@
     }
     .leaderboard-container .lb-school-none { color: var(--text-secondary); }
 
+    /* With the sidebar visible, viewports up to ~1024px can leave the board only
+       ~450–600px wide. Give the rank pill and metric column a little more room there. */
+    @media (max-width: 960px) {
+      .leaderboard-container .submissions-table th:nth-child(1) { width: 12% !important; }
+      .leaderboard-container .submissions-table th:nth-child(2) { width: 44% !important; }
+      .leaderboard-container .submissions-table th:nth-child(3) { width: 31% !important; }
+      .leaderboard-container .submissions-table th:nth-child(4) { width: 13% !important; }
+      .leaderboard-container .rank-pill { padding-left: 6px; padding-right: 6px; }
+    }
+
     @media (max-width: 760px) {
       .leaderboard-container { padding: 1rem .85rem .85rem; border-radius: 16px; }
       .leaderboard-container .lb-school-cell { max-width: 150px; }
@@ -694,6 +720,20 @@
       .lb-me-link { margin-left: auto; }
       .leaderboard-container .submissions-table th,
       .leaderboard-container .submissions-table td { padding: .55rem .6rem; }
+    }
+
+    /* Phones: trim padding and badge chrome so rank, school and the metric stay
+       readable without horizontal scrolling. Long names/schools still ellipsize. */
+    @media (max-width: 480px) {
+      .leaderboard-container .submissions-table { font-size: .8rem; }
+      .leaderboard-container .submissions-table th,
+      .leaderboard-container .submissions-table td { padding-left: .35rem; padding-right: .35rem; }
+      .leaderboard-container .submissions-table th:nth-child(1) { width: 14% !important; }
+      .leaderboard-container .submissions-table th:nth-child(2) { width: 40% !important; }
+      .leaderboard-container .submissions-table th:nth-child(3) { width: 31% !important; }
+      .leaderboard-container .submissions-table th:nth-child(4) { width: 15% !important; }
+      .leaderboard-container .user-rating { padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
+      .leaderboard-container .submissions-table th { letter-spacing: .03em; }
     }
   </style>
 
