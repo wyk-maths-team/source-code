@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta charset="UTF-8" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Edit Paper - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <style>
   .ep-bar {
@@ -21,7 +21,7 @@
     padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
     font-weight: 700; font-size: .86rem; font-family: inherit;
   }
-  #epSave { background: #4a90d9; color: #fff; }
+  #epSave { background: var(--color-primary); color: var(--color-text-inverse); }
   #epReset { background: var(--bg-color); color: var(--text-primary); border: 1px solid var(--border-color); }
   #epStatus { font-size: .82rem; }
   .ep-hint { font-size: .78rem; color: var(--text-secondary); width: 100%; }
@@ -32,23 +32,23 @@
     border-radius: 12px; padding: 14px 16px;
   }
   .ep-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .ep-no { font-weight: 800; color: #4a90d9; }
+  .ep-no { font-weight: 800; color: var(--color-primary); }
   .ep-id { font-family: monospace; font-size: .74rem; color: var(--text-secondary); }
   .ep-size { font-size: .78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
   .ep-stmt { font-size: .86rem; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.5; }
 
   .ep-board {
-    background-color: #fff; border: 1px solid var(--border-color); border-radius: 8px;
+    background-color: var(--color-text-inverse); border: 1px solid var(--border-color); border-radius: 8px;
     transition: height .06s linear;
   }
-  :root[data-theme="dark"] .ep-board { background-color: #1b2029; }
+  :root[data-theme="dark"] .ep-board { background-color: var(--color-surface-raised); }
 
   .ep-handle {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     height: 22px; justify-content: center; cursor: ns-resize; touch-action: none;
     margin-top: 6px; border-radius: 6px;
   }
-  .ep-handle:hover { background: rgba(74,144,217,.12); }
+  .ep-handle:hover { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
   .ep-handle span { display: block; width: 46px; height: 3px; border-radius: 2px; background: var(--text-secondary); opacity: .45; }
   .ep-handle:hover span { opacity: .9; }
   .ep-link { padding: 8px 16px; border-radius: 8px; background: var(--bg-color); color: var(--text-primary); border: 1px solid var(--border-color); font-weight: 700; font-size: .86rem; text-decoration: none; }
@@ -59,25 +59,25 @@
     background: var(--bg-color); color: var(--text-secondary); cursor: pointer;
     font-size: .72rem; font-weight: 700; font-family: inherit; line-height: 1.4;
   }
-  .ep-a4-btn:hover { border-color: #4a90d9; color: #4a90d9; background: rgba(74,144,217,.08); }
+  .ep-a4-btn:hover { border-color: var(--color-primary); color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
   .ep-a4-btn:active { transform: translateY(1px); }
 </style>
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 </head>
 <body class="index-body">
 <div id="appContainer">
@@ -95,13 +95,13 @@
     <div id="epList"></div>
   </main>
 </div>
-<script src="/assets/js/auth.js?v=fa21308b"></script>
-<script src="/assets/js/app.js?v=fa21308b"></script>
-<script src="/assets/js/topbar.js?v=fa21308b"></script>
-<script src="/assets/js/sidebar.js?v=fa21308b"></script>
-<script src="/assets/js/core/polling.js?v=fa21308b"></script>
-<script src="/assets/js/heartbeat.js?v=fa21308b"></script>
-<script src="/assets/js/pk-invite-widget.js?v=fa21308b"></script>
-<script src="/assets/js/pages/admin-editpaper.js?v=fa21308b"></script>
+<script src="/assets/js/auth.js?v=ba972f7e"></script>
+<script src="/assets/js/app.js?v=ba972f7e"></script>
+<script src="/assets/js/topbar.js?v=ba972f7e"></script>
+<script src="/assets/js/sidebar.js?v=ba972f7e"></script>
+<script src="/assets/js/core/polling.js?v=ba972f7e"></script>
+<script src="/assets/js/heartbeat.js?v=ba972f7e"></script>
+<script src="/assets/js/pk-invite-widget.js?v=ba972f7e"></script>
+<script src="/assets/js/pages/admin-editpaper.js?v=ba972f7e"></script>
 </body>
 </html>
