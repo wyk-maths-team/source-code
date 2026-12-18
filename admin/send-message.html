@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -16,25 +16,25 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 
 <style>
   .msg-form { max-width: 600px; margin: 20px auto; background: var(--card-bg); padding: 24px; border-radius: 12px; border: 1px solid var(--border-color); }
@@ -48,7 +48,7 @@
   }
   .form-group textarea { resize: vertical; min-height: 100px; }
   .btn-submit {
-    width: 100%; padding: 12px; background: var(--accent); color: white;
+    width: 100%; padding: 12px; background: var(--color-primary); color: white;
     border: none; border-radius: 6px; font-size: 1rem; font-weight: 600;
     cursor: pointer; transition: opacity 0.2s;
   }
@@ -58,12 +58,12 @@
   .ac-dropdown {
     position: absolute; top: 100%; left: 0; right: 0; z-index: 50;
     background: var(--card-bg); border: 1px solid var(--border-color);
-    border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.15);
+    border-radius: 6px; box-shadow: var(--shadow-md);
     max-height: 240px; overflow-y: auto; margin-top: 2px;
   }
   .ac-item { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border-color); font-size: .85rem; }
   .ac-item:last-child { border-bottom: none; }
-  .ac-item:hover, .ac-item.active { background: var(--sidebar-hover-bg, rgba(127,127,127,.12)); }
+  .ac-item:hover, .ac-item.active { background: var(--sidebar-hover-bg); }
   .ac-name { font-weight: 600; color: var(--text-primary); }
   .ac-sub { color: var(--text-secondary); font-size: .78rem; }
   .ac-empty { padding: 8px 10px; color: var(--text-secondary); font-size: .82rem; }
@@ -71,7 +71,7 @@
 
   .preview-box {
     margin-top: 20px; padding: 16px; border-radius: 8px;
-    background: rgba(74,144,217,0.08); border-left: 4px solid var(--accent);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent); border-left: 4px solid var(--color-primary);
     font-size: 0.95rem; line-height: 1.5; color: var(--text-primary);
   }
 
@@ -83,7 +83,7 @@
   }
   .broadcast-label input[type="checkbox"] { width: 18px; height: 18px; margin-top: 1px; cursor: pointer; flex: none; }
   .broadcast-hint { display: block; font-size: .78rem; color: var(--text-secondary); margin-top: 3px; }
-  .broadcast-label.checked { border-color: #ef4444; background: rgba(239,68,68,.08); }
+  .broadcast-label.checked { border-color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 8%, transparent); }
   #targetGroup.disabled { opacity: .45; pointer-events: none; }
 </style>
 </head>
@@ -132,7 +132,7 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->            
   <script>
     Page.boot({ title: 'Send Message', requireAuth: true, skeleton: true });
