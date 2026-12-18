@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
     .us-container { max-width: 1000px; margin: 0 auto; padding: 1rem; }
 
@@ -48,8 +48,8 @@
       transition: background .12s ease;
     }
     .us-user:last-child { border-bottom: none; }
-    .us-user:hover { background: rgba(127,127,127,.06); }
-    .us-user.open { background: rgba(74,144,217,.08); }
+    .us-user:hover { background: color-mix(in srgb, var(--color-text-muted) 6%, transparent); }
+    .us-user.open { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
     .us-user .caret { width: 14px; color: var(--text-secondary); transition: transform .15s ease; }
     .us-user.open .caret { transform: rotate(90deg); }
     .us-user .uname { font-weight: 700; flex: 0 0 auto; }
@@ -57,17 +57,17 @@
                       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .us-user .urole {
       font-size: .68rem; padding: 1px 7px; border-radius: 8px;
-      background: rgba(127,127,127,.18); color: var(--text-secondary);
+      background: color-mix(in srgb, var(--color-text-muted) 18%, transparent); color: var(--text-secondary);
       text-transform: uppercase; letter-spacing: .03em;
     }
-    .us-user .urole.root { background: rgba(231,76,60,.18); color: #e74c3c; }
-    .us-user .urole.admin { background: rgba(74,144,217,.18); color: var(--accent); }
+    .us-user .urole.root { background: color-mix(in srgb, var(--color-danger) 18%, transparent); color: var(--color-danger); }
+    .us-user .urole.admin { background: color-mix(in srgb, var(--color-primary) 18%, transparent); color: var(--accent); }
     .us-user .ucount { font-size: .78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
     /* ── 展开区 ── */
     .us-panel {
       border-bottom: 1px solid var(--border-color);
-      background: rgba(127,127,127,.03);
+      background: color-mix(in srgb, var(--color-text-muted) 3%, transparent);
       padding: .9rem 1rem 1rem;
     }
     .us-panel:last-child { border-bottom: none; }
@@ -88,20 +88,20 @@
       transition: transform .1s ease, box-shadow .1s ease;
       position: relative;
     }
-    .us-cell:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+    .us-cell:hover { transform: translateY(-1px); box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 12%, transparent); }
     .us-cell .pid { font-weight: 700; display: block; }
     .us-cell .st { font-size: .66rem; text-transform: uppercase; letter-spacing: .03em; opacity: .9; }
 
-    .us-cell.passed { background: rgba(46,204,113,.18); border-color: #2ecc71; }
-    .us-cell.failed { background: rgba(231,76,60,.15); border-color: #e74c3c; }
-    .us-cell.not_started { background: rgba(127,127,127,.12); border-color: rgba(127,127,127,.3); }
+    .us-cell.passed { background: color-mix(in srgb, var(--color-success) 18%, transparent); border-color: var(--color-success-solid); }
+    .us-cell.failed { background: color-mix(in srgb, var(--color-danger) 15%, transparent); border-color: var(--color-danger); }
+    .us-cell.not_started { background: color-mix(in srgb, var(--color-text-muted) 12%, transparent); border-color: color-mix(in srgb, var(--color-text-muted) 30%, transparent); }
     .us-cell.dirty { outline: 2px solid var(--accent); outline-offset: 1px; }
 
     /* 点击后弹出的三选一 */
     .us-picker {
       position: fixed; z-index: 9999;
       background: var(--card-bg); border: 1px solid var(--border-color);
-      border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.28);
+      border-radius: 8px; box-shadow: 0 8px 24px color-mix(in srgb, var(--color-ink) 28%, transparent);
       padding: 6px; min-width: 156px;
     }
     .us-picker button {
@@ -110,7 +110,7 @@
       background: none; color: var(--text-primary); cursor: pointer;
       font-family: inherit; font-size: .8rem;
     }
-    .us-picker button:hover { background: rgba(127,127,127,.14); }
+    .us-picker button:hover { background: color-mix(in srgb, var(--color-text-muted) 14%, transparent); }
     .us-picker button.cur { font-weight: 700; }
 
     .us-footer {
@@ -120,11 +120,11 @@
     .us-save {
       padding: .5rem 1.3rem; border-radius: 6px; font-weight: 700;
       border: none; cursor: pointer; font-size: .85rem;
-      background: var(--accent); color: #fff;
+      background: var(--accent); color: var(--color-text-inverse);
     }
     .us-save:disabled { opacity: .45; cursor: not-allowed; }
     .us-hint { font-size: .78rem; color: var(--text-secondary); }
-    .us-dirty { font-size: .78rem; color: #e3a008; font-weight: 600; }
+    .us-dirty { font-size: .78rem; color: var(--color-warning); font-weight: 600; }
 
     .us-add {
       display: flex; gap: .5rem; margin-top: .7rem; flex-wrap: wrap;
@@ -142,8 +142,8 @@
     }
 
     .us-err {
-      background: rgba(231,76,60,.08); border: 1px solid rgba(231,76,60,.4);
-      border-radius: 10px; padding: 1rem; color: #e74c3c; font-size: .88rem;
+      background: color-mix(in srgb, var(--color-danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+      border-radius: 10px; padding: 1rem; color: var(--color-danger); font-size: .88rem;
     }
     .us-empty { padding: 2rem; text-align: center; color: var(--text-secondary); }
 
@@ -153,9 +153,9 @@
       content: ''; display: inline-block; width: 9px; height: 9px;
       border-radius: 2px; margin-right: 4px; vertical-align: middle;
     }
-    .us-legend .l-passed::before { background: #2ecc71; }
-    .us-legend .l-failed::before { background: #e74c3c; }
-    .us-legend .l-not_started::before { background: rgba(127,127,127,.5); }
+    .us-legend .l-passed::before { background: var(--color-success-solid); }
+    .us-legend .l-failed::before { background: var(--color-danger); }
+    .us-legend .l-not_started::before { background: color-mix(in srgb, var(--color-text-muted) 50%, transparent); }
   </style>
 </head>
 <body class="index-body">
@@ -169,12 +169,12 @@
     </main>
   </div>
 
-            <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+            <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
       <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->              <script src="/assets/js/pages/admin-user-states.js?v=fa21308b"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->              <script src="/assets/js/pages/admin-user-states.js?v=ba972f7e"></script>
   </body>
 </html>

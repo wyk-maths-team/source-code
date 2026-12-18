@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -20,13 +20,13 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1a1a2e">
@@ -64,8 +64,8 @@
     font-family: inherit; font-size: .82rem; font-weight: 600; transition: all .15s;
   }
   .gr-tab:hover { border-color: var(--accent); color: var(--accent); }
-  .gr-tab.active { border-color: var(--accent); color: var(--accent); background: rgba(74,144,217,.10); }
-  :root[data-theme="scifi"] .gr-tab.active { background: rgba(0,229,255,.10); }
+  .gr-tab.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+  :root[data-theme="scifi"] .gr-tab.active { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
 
   /* ── 按难度 ── */
   .gr-diff-head {
@@ -83,12 +83,12 @@
     border-radius: 8px; border: 1px solid var(--border-color);
     background: var(--content-bg); color: var(--text-secondary);
   }
-  .gr-recalc-msg.ok { border-color: rgba(46,160,67,.35); color: #2e7d32; }
-  .gr-recalc-msg.warn { border-color: rgba(230,140,30,.35); color: #b45309; }
-  :root[data-theme="dark"] .gr-recalc-msg.ok { color: #8fdf8f; }
-  :root[data-theme="dark"] .gr-recalc-msg.warn { color: #ffb86c; }
-  :root[data-theme="scifi"] .gr-recalc-msg.ok { color: #78ffb0; border-color: rgba(120,255,176,.32); }
-  :root[data-theme="scifi"] .gr-recalc-msg.warn { color: #ffd166; border-color: rgba(255,209,102,.32); }
+  .gr-recalc-msg.ok { border-color: color-mix(in srgb, var(--color-success) 35%, transparent); color: var(--color-success); }
+  .gr-recalc-msg.warn { border-color: color-mix(in srgb, var(--color-warning-solid) 35%, transparent); color: var(--color-warning); }
+  :root[data-theme="dark"] .gr-recalc-msg.ok { color: var(--color-success); }
+  :root[data-theme="dark"] .gr-recalc-msg.warn { color: var(--color-warning); }
+  :root[data-theme="scifi"] .gr-recalc-msg.ok { color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 32%, transparent); }
+  :root[data-theme="scifi"] .gr-recalc-msg.warn { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 32%, transparent); }
   .gr-diff .gr-stat .k { text-transform: none; letter-spacing: 0; }
   .gr-diff .gr-stat .v { font-size: 1.15rem; }
 
@@ -101,13 +101,13 @@
   .gr-stat .k { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); }
   .gr-stat .v { font-size: 1.35rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1.25; }
   .gr-stat .s { font-size: .72rem; color: var(--text-secondary); }
-  .gr-stat.ok .v { color: #2e7d32; }
+  .gr-stat.ok .v { color: var(--color-success); }
   .gr-stat.err .v { color: var(--danger); }
-  .gr-stat.warn .v { color: #b45309; }
-  :root[data-theme="dark"] .gr-stat.ok .v { color: #8fdf8f; }
-  :root[data-theme="dark"] .gr-stat.warn .v { color: #ffb86c; }
-  :root[data-theme="scifi"] .gr-stat.ok .v { color: #78ffb0; }
-  :root[data-theme="scifi"] .gr-stat.warn .v { color: #ffd166; }
+  .gr-stat.warn .v { color: var(--color-warning); }
+  :root[data-theme="dark"] .gr-stat.ok .v { color: var(--color-success); }
+  :root[data-theme="dark"] .gr-stat.warn .v { color: var(--color-warning); }
+  :root[data-theme="scifi"] .gr-stat.ok .v { color: var(--color-success); }
+  :root[data-theme="scifi"] .gr-stat.warn .v { color: var(--color-warning); }
 
   /* ── 筛选 ── */
   .gr-filters { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -143,18 +143,18 @@
     display: inline-block; padding: 2px 8px; border-radius: 7px;
     font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
   }
-  .gr-badge.done    { background: rgba(46,160,67,.16); color: #2e7d32; }
-  .gr-badge.error   { background: rgba(231,76,60,.16); color: var(--danger); }
-  .gr-badge.pending { background: rgba(230,140,30,.16); color: #b45309; }
-  .gr-badge.processing { background: rgba(31,111,235,.16); color: #1565c0; }
-  :root[data-theme="dark"] .gr-badge.done  { background: #1b4d2e; color: #8fdf8f; }
-  :root[data-theme="dark"] .gr-badge.error { background: #4d1f1f; color: #ff8f8f; }
-  :root[data-theme="dark"] .gr-badge.pending { background: #4d2e0d; color: #ffb86c; }
-  :root[data-theme="dark"] .gr-badge.processing { background: #14395e; color: #8ec3ff; }
-  :root[data-theme="scifi"] .gr-badge.done  { background: rgba(120,255,176,.10); color: #78ffb0; border: 1px solid rgba(120,255,176,.32); }
-  :root[data-theme="scifi"] .gr-badge.error { background: rgba(255,61,113,.10); color: #ff8fab; border: 1px solid rgba(255,61,113,.32); }
-  :root[data-theme="scifi"] .gr-badge.pending { background: rgba(255,209,102,.10); color: #ffd166; border: 1px solid rgba(255,209,102,.32); }
-  :root[data-theme="scifi"] .gr-badge.processing { background: rgba(0,229,255,.10); color: #8ff0ff; border: 1px solid rgba(0,229,255,.32); }
+  .gr-badge.done    { background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success); }
+  .gr-badge.error   { background: color-mix(in srgb, var(--color-danger) 16%, transparent); color: var(--danger); }
+  .gr-badge.pending { background: color-mix(in srgb, var(--color-warning-solid) 16%, transparent); color: var(--color-warning); }
+  .gr-badge.processing { background: color-mix(in srgb, var(--color-primary) 16%, transparent); color: var(--color-primary-hover); }
+  :root[data-theme="dark"] .gr-badge.done  { background: var(--color-success-soft); color: var(--color-success); }
+  :root[data-theme="dark"] .gr-badge.error { background: var(--color-danger-soft); color: var(--color-danger); }
+  :root[data-theme="dark"] .gr-badge.pending { background: var(--color-warning-soft); color: var(--color-warning); }
+  :root[data-theme="dark"] .gr-badge.processing { background: var(--color-primary-soft); color: var(--color-primary); }
+  :root[data-theme="scifi"] .gr-badge.done  { background: color-mix(in srgb, var(--color-success) 10%, transparent); color: var(--color-success); border: 1px solid color-mix(in srgb, var(--color-success) 32%, transparent); }
+  :root[data-theme="scifi"] .gr-badge.error { background: color-mix(in srgb, var(--color-danger) 10%, transparent); color: var(--color-danger); border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent); }
+  :root[data-theme="scifi"] .gr-badge.pending { background: color-mix(in srgb, var(--color-warning) 10%, transparent); color: var(--color-warning); border: 1px solid color-mix(in srgb, var(--color-warning) 32%, transparent); }
+  :root[data-theme="scifi"] .gr-badge.processing { background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); border: 1px solid color-mix(in srgb, var(--color-primary) 32%, transparent); }
 
   .gr-err {
     max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -252,14 +252,14 @@
     </main>
   </div>
 
-  <script src="/assets/js/auth.js?v=fa21308b"></script>
-  <script src="/assets/js/app.js?v=fa21308b"></script>
-  <script src="/assets/js/topbar.js?v=fa21308b"></script>
-  <script src="/assets/js/sidebar.js?v=fa21308b"></script>
-  <script src="/assets/js/core/polling.js?v=fa21308b"></script>
-  <script src="/assets/js/heartbeat.js?v=fa21308b"></script>
-  <script src="/assets/js/pk-invite-widget.js?v=fa21308b"></script>
+  <script src="/assets/js/auth.js?v=ba972f7e"></script>
+  <script src="/assets/js/app.js?v=ba972f7e"></script>
+  <script src="/assets/js/topbar.js?v=ba972f7e"></script>
+  <script src="/assets/js/sidebar.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/polling.js?v=ba972f7e"></script>
+  <script src="/assets/js/heartbeat.js?v=ba972f7e"></script>
+  <script src="/assets/js/pk-invite-widget.js?v=ba972f7e"></script>
 
-  <script src="/assets/js/pages/admin-grading.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/admin-grading.js?v=ba972f7e"></script>
 </body>
 </html>
