@@ -1,29 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
   <meta charset="UTF-8">
   <title>Reports · WYK Maths</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <script src="/assets/js/core/ui.js?v=fa21308b"></script>
-  <script src="/assets/js/core/net.js?v=fa21308b"></script>
-  <script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-  <script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-  <script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-  <script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-  <script src="/assets/js/core/page.js?v=fa21308b"></script>
+  <script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/net.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/page.js?v=ba972f7e"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     .rp-wrap { max-width: 780px; margin: 0 auto; }
@@ -49,7 +49,7 @@
     .rp-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .rp-shot button {
       position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%;
-      border: none; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; font-size: .62rem; line-height: 1;
+      border: none; background: color-mix(in srgb, var(--color-ink) 60%, transparent); color: var(--color-primary-contrast); cursor: pointer; font-size: .62rem; line-height: 1;
     }
     .rp-add {
       width: 96px; height: 96px; border-radius: 8px; border: 1px dashed var(--border-color);
@@ -61,7 +61,7 @@
     .rp-actions { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
     .rp-submit {
       padding: 9px 22px; border-radius: 8px; border: none; cursor: pointer;
-      background: var(--accent); color: #fff; font: inherit; font-weight: 600; font-size: .88rem;
+      background: var(--accent); color: var(--color-primary-contrast); font: inherit; font-weight: 600; font-size: .88rem;
     }
     .rp-submit:disabled { opacity: .6; cursor: default; }
     .rp-note { font-size: .8rem; color: var(--text-secondary); }
@@ -73,17 +73,17 @@
     .rp-hist-head { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
     .rp-badge {
       font-size: .68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-      background: #fff3cd; color: #856404;
+      background: var(--color-warning-soft); color: var(--color-warning);
     }
-    .rp-badge.handled { background: #d4edda; color: #155724; }
+    .rp-badge.handled { background: var(--color-success-soft); color: var(--color-success); }
     .rp-hist-time { font-size: .74rem; color: var(--text-secondary); margin-left: auto; }
     .rp-hist-body { white-space: pre-wrap; color: var(--text-primary); }
     .rp-hist-imgs { display: flex; gap: 6px; margin-top: 6px; }
     .rp-hist-imgs img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color); }
-    [data-theme="dark"] .rp-badge { background: #4d3e1b; color: #dfc88f; }
-    [data-theme="dark"] .rp-badge.handled { background: #1b4d2e; color: #8fdf8f; }
-    [data-theme="scifi"] .rp-badge { background: #2e2410; color: #ffd166; }
-    [data-theme="scifi"] .rp-badge.handled { background: #0b2a24; color: #7ef2c8; }
+    [data-theme="dark"] .rp-badge { background: var(--color-warning-soft); color: var(--color-warning); }
+    [data-theme="dark"] .rp-badge.handled { background: var(--color-success-soft); color: var(--color-success); }
+    [data-theme="scifi"] .rp-badge { background: var(--color-warning-soft); color: var(--color-warning); }
+    [data-theme="scifi"] .rp-badge.handled { background: var(--color-success-soft); color: var(--color-success); }
   </style>
 </head>
 <body class="index-body">
@@ -121,7 +121,7 @@
     </div>
   </main>
     <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->              <script>
     Page.boot({ title: 'Reports', requireAuth: true, skeleton: true });
 
