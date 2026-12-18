@@ -28,12 +28,12 @@
 .problem-row:hover{transform:translateY(-2px) scale(1.002);box-shadow:var(--shadow-md);z-index:1}
 .problem-row:active{transform:scale(.995);transition-duration:.05s}
 .problem-row.state-not_started{border-left-color:var(--color-primary-border)}
-.problem-row.state-passed{border-left-color:var(--color-success-solid)}
+.problem-row.state-passed{border-left-color:var(--color-accepted-border)}
 .problem-row.state-failed{border-left-color:var(--color-danger)}
-#appContainer .problems-table .problem-row.state-passed td:not(.difficulty-cell){background-color:var(--color-success-soft)!important}
+#appContainer .problems-table .problem-row.state-passed td:not(.difficulty-cell){background-color:var(--color-accepted-row-bg)!important}
 #appContainer .problems-table .problem-row.state-failed td:not(.difficulty-cell){background-color:var(--color-danger-soft)!important}
 #appContainer .problems-table .problem-row:hover td:not(.difficulty-cell){background-color:var(--color-surface-raised)!important}
-#appContainer .problems-table .problem-row.state-passed:hover td:not(.difficulty-cell){background-color:var(--color-success-soft-hover)!important}
+#appContainer .problems-table .problem-row.state-passed:hover td:not(.difficulty-cell){background-color:var(--color-accepted-row-bg-hover)!important}
 #appContainer .problems-table .problem-row.state-failed:hover td:not(.difficulty-cell){background-color:var(--color-danger-soft-hover)!important}
 .problem-name{font-weight:600}
 .tags-container{display:flex;gap:.4rem;flex-wrap:nowrap;overflow:hidden;min-height:1.5em;align-items:center;padding:0}
@@ -47,7 +47,7 @@
 .pagination .disabled{opacity:.5;pointer-events:none;cursor:default}
 .fa-star{color:var(--color-favorite)}
 .fa-star.far{color:var(--color-favorite-off)}
-.fa-green{color:var(--color-success)}
+.fa-green{color:var(--color-accepted-icon)}
 .fa-red{color:var(--color-danger)}
 #randomUnsolvedBtn,a[href="/problems/bookmarked"]{font-weight:600;border-radius:20px;padding:.4rem 1.2rem;transition:all .2s ease;box-shadow:0 2px 4px var(--shadow-sm)}
 #randomUnsolvedBtn:hover,a[href="/problems/bookmarked"]:hover{transform:translateY(-1px);box-shadow:0 4px 12px var(--shadow-md)}
@@ -154,7 +154,8 @@ body.hide-difficulty .col-level,body.hide-difficulty .difficulty-cell{display:no
 .tag.tag-clickable.active::before{content:'✓ ';font-weight:700}
 /* ── 科幻主题：题目行的状态底色与 hover ────────────────────────────
    dark 已有一套覆盖，scifi 需要自己的取值，否则会落回浅色
-   （var(--color-success-soft) / var(--color-danger-soft) / var(--color-surface-raised)）。色相沿用青系以配合整体皮肤。 */
+   （var(--color-accepted-row-bg) / var(--color-danger-soft) / var(--color-surface-raised)）。
+   AC 底色独立成主题令牌，保留原来的亮薄荷绿、深绿与青绿深度。 */
 
 /* ── tag 与表头的主题适配 ─────────────────────────────────────────
    .tag 的浅灰 var(--color-surface-raised) 与 .problems-table th 的 var(--color-surface-muted) 都是硬编码。
