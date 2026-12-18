@@ -3,12 +3,12 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Calendar — WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <style>
   /* ═══ 主容器 ═══ */
@@ -59,17 +59,17 @@
     border-radius: 50%;
     border: none;
     background: var(--accent);
-    color: #fff;
+    color: var(--color-primary-contrast);
     font-size: 1.4rem;
     line-height: 1;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 2px 8px rgba(74,144,217,.3);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-primary) 30%, transparent);
     transition: transform .15s, box-shadow .15s;
   }
   .cal-add-btn:hover {
     transform: scale(1.08);
-    box-shadow: 0 4px 14px rgba(74,144,217,.4);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary) 40%, transparent);
   }
 
   /* ═══ 可滚动区域 ═══ */
@@ -156,7 +156,7 @@
   .cal-task {
     font-size: .72rem;
     padding: 3px 6px;
-    background: rgba(74,144,217,.14);
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
     border-left: 2px solid var(--accent);
     border-radius: 3px;
     color: var(--accent);
@@ -167,12 +167,12 @@
     transition: background .12s;
     user-select: none;
   }
-  .cal-task:hover { background: rgba(74,144,217,.28); }
+  .cal-task:hover { background: color-mix(in srgb, var(--color-primary) 28%, transparent); }
   .cal-task.done {
     text-decoration: line-through;
     opacity: .55;
-    border-left-color: #888;
-    color: #888;
+    border-left-color: var(--color-text-subtle);
+    color: var(--color-text-subtle);
   }
 
   /* ═══ 空白区（点击新建）═══ */
@@ -183,12 +183,12 @@
     border-radius: 4px;
     transition: background .12s;
   }
-  .cal-day-empty:hover { background: rgba(74,144,217,.07); }
+  .cal-day-empty:hover { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
 
   /* ═══ 创建/编辑模态框 ═══ */
   .cal-modal-overlay {
     position: fixed; inset: 0;
-    background: rgba(0,0,0,.55);
+    background: color-mix(in srgb, var(--color-ink) 55%, transparent);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     display: none;
@@ -204,7 +204,7 @@
     border-radius: 12px;
     width: 100%;
     max-width: 480px;
-    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+    box-shadow: 0 20px 60px color-mix(in srgb, var(--color-ink) 40%, transparent);
     animation: calModalIn .2s ease;
   }
   @keyframes calModalIn {
@@ -263,7 +263,7 @@
   .cal-modal-body textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(74,144,217,.15);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
   }
 
   .cal-modal-foot {
@@ -280,7 +280,7 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .cal-btn-primary { background: var(--accent); color: #fff; }
+  .cal-btn-primary { background: var(--accent); color: var(--color-primary-contrast); }
   .cal-btn-primary:hover { filter: brightness(1.1); }
   .cal-btn-secondary {
     background: var(--card-bg);
@@ -289,7 +289,7 @@
   }
   .cal-btn-secondary:hover { background: var(--hover-bg); }
   .cal-btn-danger {
-    background: #e74c3c; color: #fff;
+    background: var(--color-danger); color: var(--color-primary-contrast);
     margin-right: auto;   /* 推到左边 */
   }
   .cal-btn-danger:hover { filter: brightness(1.1); }
@@ -302,7 +302,7 @@
     border-radius: 10px;
     padding: 12px 14px;
     max-width: 260px;
-    box-shadow: 0 8px 28px rgba(0,0,0,.22);
+    box-shadow: var(--shadow-lg);
     z-index: 999;
     animation: calTipIn .12s ease;
   }
@@ -372,22 +372,22 @@
     .cal-month-header { font-size: 1.1rem; }
   }
 </style>
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -447,8 +447,8 @@
 
   <!-- 依赖 -->
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->            
-<script src="/assets/js/pages/calendar.js?v=fa21308b"></script>
+<script src="/assets/js/pages/calendar.js?v=ba972f7e"></script>
 </body>
 </html>
