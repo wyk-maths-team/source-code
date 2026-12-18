@@ -3,9 +3,9 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8">
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -17,15 +17,16 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b">
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e">
 <style>
   /* 树的配色变量收拢到 #ktRoot —— 原来写在 :root 上会和系统的
      --accent / --line / --text-* 等同名变量互相覆盖，顶栏颜色会跟着变。 */
   #ktRoot {
-    --bg-0:#0b1220; --bg-1:#0f172a; --bg-2:#1e293b; --bg-3:#334155;
-    --line:#334155; --text-0:#f1f5f9; --text-1:#cbd5e1; --text-2:#94a3b8;
-    --text-3:#64748b; --accent:#38bdf8; --success:#22c55e;
-    --critical:#f97316; --ready:#38bdf8; --done:#22c55e;
+    /* Palette tokens live in styles.css (--color-kt-*). */
+    --bg-0:var(--color-kt-bg-0); --bg-1:var(--color-kt-bg-1); --bg-2:var(--color-kt-bg-2); --bg-3:var(--color-kt-bg-3);
+    --line:var(--color-kt-line); --text-0:var(--color-kt-text-0); --text-1:var(--color-kt-text-1); --text-2:var(--color-kt-text-2);
+    --text-3:var(--color-kt-text-3); --accent:var(--color-kt-accent); --success:var(--color-kt-success);
+    --critical:var(--color-kt-critical); --ready:var(--color-kt-ready); --done:var(--color-kt-done);
 
     /* 铺满 mainContent，由它负责外部布局 */
     height: 100%;
@@ -45,9 +46,9 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   #error-banner {
-    display:none; background:#7f1d1d; color:#fecaca;
+    display:none; background:var(--color-banned-red); color:var(--color-banned-soft);
     padding:10px 16px; font-size:13px; font-family:ui-monospace, monospace;
-    border-bottom:1px solid #b91c1c; white-space:pre-wrap; z-index:100;
+    border-bottom:1px solid var(--color-danger); white-space:pre-wrap; z-index:100;
   }
   header {
     background:linear-gradient(180deg,var(--bg-1),var(--bg-0));
@@ -71,15 +72,15 @@
   button:hover:not(:disabled) { background:var(--bg-3); color:var(--text-0); }
   button:active:not(:disabled) { transform: scale(0.97); }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  button.primary { background:var(--accent); color:#0b1220; border-color:var(--accent); font-weight:600; }
-  button.primary:hover:not(:disabled) { background:#7dd3fc; }
+  button.primary { background:var(--accent); color:var(--color-kt-bg-0); border-color:var(--accent); font-weight:600; }
+  button.primary:hover:not(:disabled) { background:var(--color-kt-accent-hover); }
 
   .main { flex:1; display:flex; min-height:0; position:relative; }
 
   .viewport {
     flex:1; position:relative; overflow:hidden; cursor:grab;
     background-image:
-      radial-gradient(circle at 1px 1px, rgba(148,163,184,0.06) 1px, transparent 0);
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-kt-text-2) 6%, transparent) 1px, transparent 0);
     background-size: 28px 28px;
     touch-action: none;
     user-select: none;
@@ -97,14 +98,14 @@
   }
   svg.edges { position:absolute; top:0; left:0; width:1700px; height:1700px; pointer-events:none; overflow:visible; }
   .edge {
-    fill:none; stroke:rgba(100,116,139,0.16); stroke-width:1.2;
+    fill:none; stroke:color-mix(in srgb, var(--color-kt-text-3) 16%, transparent); stroke-width:1.2;
     transition: stroke .18s, stroke-width .18s, opacity .18s;
   }
-  .edge.group { stroke:rgba(109,91,168,0.22); stroke-dasharray: 5 4; }
+  .edge.group { stroke:color-mix(in srgb, var(--color-violet) 22%, transparent); stroke-dasharray: 5 4; }
   .edge.hl { stroke:var(--accent); stroke-width:2; opacity:1; }
-  .edge.group.hl { stroke:#a78bfa; }
+  .edge.group.hl { stroke:var(--color-violet); }
 
-  .ring { fill:none; stroke:rgba(148,163,184,0.06); stroke-width:1; }
+  .ring { fill:none; stroke:color-mix(in srgb, var(--color-kt-text-2) 6%, transparent); stroke-width:1; }
 
   /* 缩放 / 拖拽进行中：关掉阴影和过渡。
      这两样在连续变换时每帧都要重算，而画面上根本看不出来。
@@ -140,18 +141,18 @@
   .node.locked:hover { opacity:0.75; }
   .node.available { opacity:1; box-shadow: 0 0 0 1px var(--cat-color), 0 0 18px var(--cat-color); }
   .node.completed {
-    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.15), transparent 60%),
+    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--color-text-inverse) 15%, transparent), transparent 60%),
                 var(--cat-color, var(--success));
-    color:#0b1220;
-    border-color: rgba(255,255,255,0.4);
-    box-shadow: 0 0 0 2px rgba(34,197,94,0.35), 0 0 22px rgba(34,197,94,0.35);
+    color:var(--color-kt-bg-0);
+    border-color: color-mix(in srgb, var(--color-text-inverse) 40%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-kt-success) 35%, transparent), 0 0 22px color-mix(in srgb, var(--color-kt-success) 35%, transparent);
   }
 
   .node.hl-selected {
     outline: 3px solid var(--accent);
     outline-offset: 5px;
     z-index: 20;
-    box-shadow: 0 0 0 1px var(--accent), 0 0 40px rgba(56,189,248,0.9);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 40px color-mix(in srgb, var(--color-kt-accent) 90%, transparent);
   }
   .node.hl-critical {
     outline: 3px solid var(--critical);
@@ -166,22 +167,22 @@
     animation: pulse-blue 1.4s ease-in-out infinite;
   }
   .node.hl-done {
-    outline: 2px solid rgba(34,197,94,0.55);
+    outline: 2px solid color-mix(in srgb, var(--color-kt-success) 55%, transparent);
     outline-offset: 2px;
   }
   @keyframes pulse-orange {
-    0%,100% { box-shadow: 0 0 0 1px var(--critical), 0 0 16px rgba(249,115,22,0.55); }
-    50%     { box-shadow: 0 0 0 1px var(--critical), 0 0 32px rgba(249,115,22,0.95); }
+    0%,100% { box-shadow: 0 0 0 1px var(--critical), 0 0 16px color-mix(in srgb, var(--color-kt-critical) 55%, transparent); }
+    50%     { box-shadow: 0 0 0 1px var(--critical), 0 0 32px color-mix(in srgb, var(--color-kt-critical) 95%, transparent); }
   }
   @keyframes pulse-blue {
-    0%,100% { box-shadow: 0 0 0 1px var(--ready), 0 0 14px rgba(56,189,248,0.5); }
-    50%     { box-shadow: 0 0 0 1px var(--ready), 0 0 28px rgba(56,189,248,0.9); }
+    0%,100% { box-shadow: 0 0 0 1px var(--ready), 0 0 14px color-mix(in srgb, var(--color-kt-accent) 50%, transparent); }
+    50%     { box-shadow: 0 0 0 1px var(--ready), 0 0 28px color-mix(in srgb, var(--color-kt-accent) 90%, transparent); }
   }
 
   .zoom-controls {
     position:absolute; bottom:16px; right:16px;
     display:flex; flex-direction:column; gap:6px;
-    background: rgba(15,23,42,0.78);
+    background: color-mix(in srgb, var(--color-kt-bg-1) 78%, transparent);
     padding:6px; border-radius:10px;
     border:1px solid var(--line);
     backdrop-filter: blur(8px);
@@ -202,7 +203,7 @@
     background: var(--bg-1);
     border: 1px solid var(--line);
     border-radius: 10px;
-    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    box-shadow: 0 12px 40px color-mix(in srgb, var(--color-ink) 45%, transparent);
     overflow-y: auto;
     padding: 20px;
     z-index: 30;
@@ -230,7 +231,7 @@
     justify-content: center;
     z-index: 31;
     cursor: pointer;
-    box-shadow: 0 4px 18px rgba(0,0,0,.45);
+    box-shadow: 0 4px 18px color-mix(in srgb, var(--color-ink) 45%, transparent);
     padding: 0;
     min-height: 0;
   }
@@ -261,8 +262,8 @@
   .prereq.done::before { content:"✓"; font-weight:700; }
   .prereq:not(.done)::before { content:"○"; color:var(--text-3); }
   .muted { color:var(--text-3); font-size:12px; margin:0; }
-  .group { background:rgba(167,139,250,.05); border:1px solid rgba(167,139,250,.2); border-radius:6px; padding:8px; margin-bottom:6px; }
-  .group-label { font-size:10px; color:#a78bfa; text-transform:uppercase; letter-spacing:.5px; font-weight:600; margin-bottom:6px; }
+  .group { background:color-mix(in srgb, var(--color-violet) 5%, transparent); border:1px solid color-mix(in srgb, var(--color-violet) 20%, transparent); border-radius:6px; padding:8px; margin-bottom:6px; }
+  .group-label { font-size:10px; color:var(--color-violet); text-transform:uppercase; letter-spacing:.5px; font-weight:600; margin-bottom:6px; }
   .group .prereq { margin-bottom:3px; background:var(--bg-1); }
   .sb-actions { margin-top:18px; display:flex; flex-direction:column; gap:8px; }
   .sb-actions button { width:100%; padding:12px; font-size:13px; min-height: 44px; }
@@ -292,7 +293,7 @@
       border-top: 1px solid var(--line);
       border-radius: 16px 16px 0 0;
       z-index: 60;
-      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 -12px 40px color-mix(in srgb, var(--color-ink) 55%, transparent);
       padding: 8px 20px 20px;
       padding-bottom: max(20px, env(safe-area-inset-bottom));
     }
@@ -1453,15 +1454,15 @@ try {
 </div><!-- /#appContainer -->
 
 <!-- 系统 core JS：登录态、主题、顶栏、心跳、API 封装 -->
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/auth.js?v=fa21308b"></script>
-<script src="/assets/js/app.js?v=fa21308b"></script>
-<script src="/assets/js/topbar.js?v=fa21308b"></script>
-<script src="/assets/js/sidebar.js?v=fa21308b"></script>
-<script src="/assets/js/core/polling.js?v=fa21308b"></script>
-<script src="/assets/js/heartbeat.js?v=fa21308b"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/auth.js?v=ba972f7e"></script>
+<script src="/assets/js/app.js?v=ba972f7e"></script>
+<script src="/assets/js/topbar.js?v=ba972f7e"></script>
+<script src="/assets/js/sidebar.js?v=ba972f7e"></script>
+<script src="/assets/js/core/polling.js?v=ba972f7e"></script>
+<script src="/assets/js/heartbeat.js?v=ba972f7e"></script>
 </body>
 </html>
