@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8">
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -14,7 +14,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js"></script>
 
@@ -28,44 +28,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 
 <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
   /* ═══════════ Layout ═══════════ */
   .home-wrap {
@@ -80,18 +43,18 @@
 
   /* ═══════════ Exam Banner ═══════════ */
   .exam-banner {
-    background: linear-gradient(135deg, #fff4e0 0%, #ffe4c4 100%);
-    border: 1px solid #f0c98f;
+    background: linear-gradient(135deg, var(--color-exam-bg-from) 0%, var(--color-exam-bg-to) 100%);
+    border: 1px solid var(--color-exam-border);
     border-radius: 12px;
     padding: 14px 18px;
-    color: #7a4a00;
-    box-shadow: 0 2px 10px rgba(240, 201, 143, .25);
+    color: var(--color-exam-fg);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--color-exam-border) 25%, transparent);
   }
   [data-theme="dark"] .exam-banner {
-    background: linear-gradient(135deg, #2a1f0f 0%, #3a2a14 100%);
-    border-color: #5c4420;
-    color: #ffb86c;
-    box-shadow: 0 2px 10px rgba(0,0,0,.3);
+    background: linear-gradient(135deg, var(--color-exam-bg-from) 0%, var(--color-exam-bg-to) 100%);
+    border-color: var(--color-exam-border);
+    color: var(--color-exam-fg);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--color-ink) 30%, transparent);
   }
   .exam-banner-inner {
     display: flex;
@@ -124,8 +87,8 @@
     overflow: hidden;
     border-radius: 14px;
     padding: 1.8rem 2rem;
-    background: var(--hero-bg, #2e5fa0);
-    color: #fff;
+    background: var(--hero-bg);
+    color: var(--color-text-inverse);
     box-shadow: 0 6px 24px var(--hero-shadow);
   }
   .hero-inner { position: relative; z-index: 1; }
@@ -135,7 +98,7 @@
     font-weight: 700;
     letter-spacing: -0.3px;
     margin: 0 0 0.3rem;
-    color: #fff;
+    color: var(--color-text-inverse);
     line-height: 1.25;
   }
   .hero-sub {
@@ -143,7 +106,7 @@
     opacity: .9;
     margin: 0 0 1.1rem;
     font-weight: 400;
-    color: #fff;
+    color: var(--color-text-inverse);
   }
   .hero-btn {
     display: inline-flex;
@@ -157,13 +120,13 @@
     background: var(--c-surface);
     color: var(--hero-btn-fg);
     transition: transform .15s, box-shadow .15s;
-    box-shadow: 0 3px 10px rgba(0,0,0,.15);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--color-ink) 15%, transparent);
     font-family: inherit;
     border: none;
   }
   .hero-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0,0,0,.22);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-ink) 22%, transparent);
   }
   .hero-btn i { font-size: 0.82rem; }
 
@@ -235,7 +198,7 @@
   .progress-fill {
     height: 100%;
     width: 0;
-    background: linear-gradient(90deg, #4a90d9, #6bb6ff);
+    background: linear-gradient(90deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 55%, var(--color-text-inverse)));
     border-radius: 3px;
     transition: width .8s cubic-bezier(.4,0,.2,1);
   }
@@ -404,35 +367,11 @@
     text-transform: uppercase;
     letter-spacing: .5px;
   }
-  .update-badge.new     { background: rgba(46, 160, 67, .18); color: #2e7d32; }
-  .update-badge.info    { background: rgba(31, 111, 235, .18); color: #1565c0; }
-  .update-badge.warning { background: rgba(230, 140, 30, .18); color: #b45309; }
+  .update-badge.new     { background: var(--color-success-soft); color: var(--color-success); }
+  .update-badge.info    { background: var(--color-primary-soft); color: var(--color-primary); }
+  .update-badge.warning { background: var(--color-warning-soft); color: var(--color-warning); }
 
-  :root[data-theme="dark"] .update-badge.new     { background: #1b4d2e; color: #8fdf8f; }
-  :root[data-theme="dark"] .update-badge.info    { background: #14395e; color: #8ec3ff; }
-  :root[data-theme="dark"] .update-badge.warning { background: #4d2e0d; color: #ffb86c; }
-
-  /* scifi had no badge colours of its own and fell back to the light
-     palette — pale chips on a near-black panel. */
-  :root[data-theme="scifi"] .update-badge {
-    background: rgba(0, 229, 255, .10);
-    color: #8ff0ff;
-    border: 1px solid rgba(0, 229, 255, .30);
-    text-shadow: 0 0 6px rgba(0, 229, 255, .45);
-  }
-  :root[data-theme="scifi"] .update-badge.new {
-    background: rgba(120, 255, 176, .10);
-    color: #78ffb0;
-    border-color: rgba(120, 255, 176, .34);
-    text-shadow: 0 0 6px rgba(120, 255, 176, .40);
-  }
-  :root[data-theme="scifi"] .update-badge.warning {
-    background: rgba(255, 143, 171, .10);
-    color: #ff8fab;
-    border-color: rgba(255, 143, 171, .34);
-    text-shadow: 0 0 6px rgba(255, 143, 171, .40);
-  }
-
+  /* scifi badge tones derive from the same semantic tokens. */
   .update-time {
     font-size: .74rem;
     color: var(--text-secondary);
@@ -467,7 +406,7 @@
     clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   }
   :root[data-theme="scifi"] .update-card:hover {
-    box-shadow: 0 0 16px rgba(0, 229, 255, .16);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--color-primary) 16%, transparent);
   }
 
   /* Narrow screens: the rail moves above the card and the rule goes away. */
@@ -500,20 +439,11 @@
   .skeleton-line {
     display: block;
     height: 10px;
-    background: linear-gradient(90deg, #e5e9ee 25%, #f0f3f7 50%, #e5e9ee 75%);
+    background: linear-gradient(90deg, var(--color-surface-muted) 25%, var(--color-surface-inset) 50%, var(--color-surface-muted) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
     border-radius: 4px;
     margin-bottom: 8px;
-  }
-  :root[data-theme="dark"] .skeleton-line {
-    background: linear-gradient(90deg, #2a2f38 25%, #343a44 50%, #2a2f38 75%);
-    background-size: 200% 100%;
-  }
-  /* scifi had none either: the light grey bars glowed white on #04070d. */
-  :root[data-theme="scifi"] .skeleton-line {
-    background: linear-gradient(90deg, #0d2230 25%, #14384a 50%, #0d2230 75%);
-    background-size: 200% 100%;
   }
   .skeleton-line:last-child { margin-bottom: 0; }
   .skeleton-line.short  { width: 30%; }
@@ -540,7 +470,7 @@
   }
   .load-more-btn:hover {
     background: var(--accent);
-    color: #fff;
+    color: var(--color-text-inverse);
     border-color: var(--accent);
   }
   .load-more-btn:disabled { opacity: .6; cursor: not-allowed; }
@@ -661,7 +591,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #2ecc71; /* AC 绿点 */
+      background: var(--color-success); /* AC 绿点 */
     }
 
     /* 未登入时服务端不下发 username，名字只作纯文本显示 */
@@ -747,7 +677,7 @@
       font-size: 1.1rem;
       font-weight: 800;
       color: var(--accent);
-      text-shadow: 0 0 10px rgba(74,144,217,0.3);
+      text-shadow: 0 0 10px color-mix(in srgb, var(--color-primary) 30%, transparent);
     }
 
     /* 移动端响应式适配 */
@@ -773,11 +703,11 @@
     border-radius: 20px;
     padding: 2.1rem 2.2rem 2rem;
     background:
-      radial-gradient(520px 220px at 94% -18%, rgba(255,255,255,.24), transparent 70%),
-      radial-gradient(420px 220px at 4% 125%, rgba(255,255,255,.10), transparent 70%),
-      linear-gradient(135deg, color-mix(in srgb, var(--hero-bg) 82%, #000 18%) 0%, var(--hero-bg) 48%, color-mix(in srgb, var(--hero-bg) 80%, #fff 20%) 100%);
-    box-shadow: 0 18px 40px -20px var(--hero-shadow), 0 2px 6px rgba(15,23,42,.06);
-    border: 1px solid rgba(255,255,255,.10);
+      radial-gradient(520px 220px at 94% -18%, color-mix(in srgb, var(--color-text-inverse) 24%, transparent), transparent 70%),
+      radial-gradient(420px 220px at 4% 125%, color-mix(in srgb, var(--color-text-inverse) 10%, transparent), transparent 70%),
+      linear-gradient(135deg, color-mix(in srgb, var(--hero-bg) 82%, var(--color-ink) 18%) 0%, var(--hero-bg) 48%, color-mix(in srgb, var(--hero-bg) 80%, var(--color-text-inverse) 20%) 100%);
+    box-shadow: 0 18px 40px -20px var(--hero-shadow), 0 2px 6px color-mix(in srgb, var(--color-ink) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text-inverse) 10%, transparent);
   }
   .home-hero::before {
     content: "";
@@ -785,7 +715,7 @@
     right: -74px; top: -128px;
     width: 310px; height: 310px;
     border-radius: 50%;
-    border: 46px solid rgba(255,255,255,.065);
+    border: 46px solid color-mix(in srgb, var(--color-text-inverse) 6.5%, transparent);
     pointer-events: none;
   }
   .home-hero::after {
@@ -794,7 +724,7 @@
     right: 138px; bottom: -118px;
     width: 220px; height: 220px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,.15), transparent 68%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-text-inverse) 15%, transparent), transparent 68%);
     pointer-events: none;
   }
   .hero-greet { font-size: 1.8rem; letter-spacing: -.02em; margin-bottom: .35rem; }
@@ -805,15 +735,15 @@
     border-radius: 999px;
     font-size: .86rem;
     font-weight: 700;
-    border: 1px solid rgba(255,255,255,.38);
-    box-shadow: 0 6px 18px rgba(0,0,0,.16);
+    border: 1px solid color-mix(in srgb, var(--color-text-inverse) 38%, transparent);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-ink) 16%, transparent);
   }
-  .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.22); }
+  .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px color-mix(in srgb, var(--color-ink) 22%, transparent); }
 
   .progress-card {
     border-radius: 18px;
     padding: 1.45rem 1.6rem 1.5rem;
-    box-shadow: 0 14px 34px -26px rgba(15,23,42,.28), 0 1px 3px rgba(15,23,42,.05);
+    box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--color-ink) 28%, transparent), 0 1px 3px color-mix(in srgb, var(--color-ink) 5%, transparent);
   }
   .progress-header { margin-bottom: 1.2rem; }
   .progress-header h2 { font-size: 1.08rem; letter-spacing: -.01em; }
@@ -834,7 +764,7 @@
   .progress-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--border-color) 70%, transparent); }
   .progress-fill {
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #8b5cf6));
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--color-violet)));
     box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
   }
 
@@ -844,7 +774,7 @@
     border-radius: 18px;
     padding: 1.35rem 1.4rem 1.1rem;
     border: 1px solid var(--border-color);
-    box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04);
+    box-shadow: 0 14px 34px -28px color-mix(in srgb, var(--color-ink) 24%, transparent), 0 1px 3px color-mix(in srgb, var(--color-ink) 4%, transparent);
   }
   .recent-ac-header { margin-bottom: .75rem; padding-bottom: .8rem; border-bottom: 1px solid var(--border-color); align-items: center; }
   .recent-ac-header h2 { font-size: 1.02rem; letter-spacing: -.01em; gap: 9px; }
@@ -865,7 +795,7 @@
     box-shadow: none;
   }
   .ac-who { gap: 8px; font-weight: 600; min-width: 0; }
-  .ac-who::before { width: 7px; height: 7px; flex: none; box-shadow: 0 0 0 3px rgba(46,204,113,.14); }
+  .ac-who::before { width: 7px; height: 7px; flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 14%, transparent); }
   .ac-who-anon { color: var(--text-secondary); font-style: normal; font-weight: 500; }
   .ac-problem { min-width: 0; font-weight: 600; }
   .ac-problem:hover, .ac-time:hover { text-decoration: none; }
@@ -882,7 +812,7 @@
   .token-meter-value { font-size: 1.02rem; color: var(--accent); text-shadow: none; letter-spacing: -.01em; }
 
   /* Recent updates */
-  .updates-panel { border-radius: 18px; box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04); }
+  .updates-panel { border-radius: 18px; box-shadow: 0 14px 34px -28px color-mix(in srgb, var(--color-ink) 24%, transparent), 0 1px 3px color-mix(in srgb, var(--color-ink) 4%, transparent); }
   .updates-header { padding: 18px 24px; }
   .updates-header h2 { letter-spacing: -.01em; }
   .updates-body { padding: 20px 24px 24px; }
@@ -949,7 +879,7 @@
   }
   .updates-panel .update-card:hover {
     border-color: color-mix(in srgb, var(--accent) 55%, var(--border-color));
-    box-shadow: 0 10px 24px -18px rgba(15,23,42,.32);
+    box-shadow: 0 10px 24px -18px color-mix(in srgb, var(--color-ink) 32%, transparent);
   }
   .updates-panel .update-card-header { gap: 8px; margin-bottom: 9px; align-items: center; }
   .updates-panel .update-badge {
@@ -999,7 +929,7 @@
     padding: 8px 24px;
     border-radius: 999px;
     font-size: .82rem; font-weight: 600;
-    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent);
   }
   @media (max-width: 640px) {
     .updates-panel .updates-header { padding: 15px 16px; }
@@ -1009,10 +939,10 @@
   }
 
 </style>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -1116,10 +1046,10 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->            
-  <script src="/assets/js/pages/index.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/index.js?v=ba972f7e"></script>
 
-  <script src="/assets/js/tour.js?v=fa21308b"></script>
+  <script src="/assets/js/tour.js?v=ba972f7e"></script>
 </body>
 </html>
