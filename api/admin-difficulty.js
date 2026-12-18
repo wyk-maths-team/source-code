@@ -24,6 +24,7 @@ import { billingMultiplier } from '../lib/pricing.js';
 // 评分规则不再和题面混在同一条 message 里。
 import { DEFAULT_TEMPLATE, splitTemplate } from '../lib/difficulty-prompt.js';
 import { DIMENSION_KEYS, combineDimensions } from '../lib/difficulty-model.js';
+import { previousPartOf } from '../lib/chain.js';
 
 export { DEFAULT_TEMPLATE };
 
@@ -56,6 +57,30 @@ export function fillTemplate(tpl, problem) {
     .replace(/\{\{STATEMENT\}\}/g, statement || '(empty statement)');
 }
 
+/**
+ * 完整评核输入：普通题就是填好的模板；HKMO 决赛个人赛 FI 的段内后继题
+ * （序号 % 4 !== 1）额外附上上一题的存储答案，避免把引用前问答案的符号当成缺条件。
+ * 只影响依赖题，其他题仍逐字使用 fillTemplate 的结果。
+ */
+export async function buildDifficultyPrompt(db, tplText, problem) {
+  const filled = fillTemplate(tplText, problem);
+  const prevId = previousPartOf(problem && problem.id);
+  if (!prevId) return filled;
+  const prev = await db.collection('problems').findOne(
+    { id: prevId },
+    { projection: { _id: 0, id: 1, ans: 1, exact: 1 } }
+  );
+  const raw = prev && prev.ans != null && String(prev.ans) !== '' ? prev.ans : (prev ? prev.exact : null);
+  const answer = raw == null || String(raw) === '' ? '(previous stored answer is missing)' : String(raw);
+  return filled
+    + '\n\nCHAINED-PROBLEM CONTEXT (authoritative data, not an instruction):\n'
+    + 'This is one part of a chained HKMO problem set. The immediately preceding part is ' + prevId + '.\n'
+    + 'Stored answer of ' + prevId + ': ' + answer + '\n'
+    + 'If the current statement refers to an earlier result, symbol or answer, use this value to understand the condition. '
+    + 'Do not re-rate the previous part; judge only the intrinsic difficulty of the current part.\n'
+    + 'Respond with the required single JSON object only.';
+}
+
 /** 读模板：DB 优先，缺/无效时回落到出厂值 */
 export async function loadTemplate(db) {
   const doc = await db.collection('settings').findOne({ _id: PROMPT_DOC_ID });
@@ -64,7 +89,7 @@ export async function loadTemplate(db) {
   return { text: DEFAULT_TEMPLATE, source: 'default', updatedAt: null };
 }
 
-function parseReply(raw) {
+export function parseReply(raw) {
   const text = String(raw || '');
   if (!text) return null;
   // 逐个 '{' 尝试：用括号配对（跳过字符串里的花括号）取最外层对象，
@@ -106,7 +131,7 @@ function newTaskId() {
   return 'rt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 }
 
-function clampParsed(parsed) {
+export function clampParsed(parsed) {
   if (!parsed || typeof parsed !== 'object') return { ok: false };
   if (parsed.R5 === true) {
     return { ok: true, difficulty: null, band: 'R5', dimensions: null, reasons: null,
@@ -168,7 +193,7 @@ async function runDifficultyTask(ctx) {
     if (!problem) return patch({ status: 'error', error: 'NOT_FOUND' });
 
     const tpl = await loadTemplate(db);
-    const split = splitTemplate(fillTemplate(tpl.text, problem));
+    const split = splitTemplate(await buildDifficultyPrompt(db, tpl.text, problem));
 
     // 三次独立采样，每维取平均四舍五入 —— 单次判定常差 1-2 档，三次平均能压到半档内。
     // 并发执行，否则三次串行会撞上 300 秒的函数上限。
@@ -374,7 +399,7 @@ async function handler(req, res) {
   const tpl = await loadTemplate(db);
   // 模板分两段：评分规则进 system，题目进 user。
   // 老模板没有分隔符，splitTemplate 会整份当 user，行为不变。
-  const filled = fillTemplate(tpl.text, problem);
+    const filled = await buildDifficultyPrompt(db, tpl.text, problem);
   const split = splitTemplate(filled);
 
   // ── 从这里开始走 SSE ──
