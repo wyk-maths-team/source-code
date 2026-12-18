@@ -16,8 +16,8 @@
   padding: 0 18px;
   border: none;
   border-radius: 24px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
   font-size: 0.92rem;
   font-weight: 600;
   font-family: inherit;
@@ -26,12 +26,12 @@
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
 }
 .moj-tutor-fab:hover {
-  background: var(--accent-hover);
+  background: var(--color-primary-hover);
   transform: translateY(-1px);
   box-shadow: var(--shadow-lg);
 }
 .moj-tutor-fab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
 .moj-tutor-fab i { font-size: 0.95rem; }
@@ -47,8 +47,8 @@
   max-height: calc(100vh - 120px);
   display: none;
   flex-direction: column;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
@@ -65,18 +65,18 @@
   height: 16px;
   cursor: nwse-resize;
   border-bottom-right-radius: var(--radius-lg);
-  background: linear-gradient(135deg, transparent 52%, var(--border-color) 52%);
+  background: linear-gradient(135deg, transparent 52%, var(--color-border) 52%);
   z-index: 2;
 }
-.moj-tutor-resizer:hover { background: linear-gradient(135deg, transparent 52%, var(--accent) 52%); }
+.moj-tutor-resizer:hover { background: linear-gradient(135deg, transparent 52%, var(--color-primary) 52%); }
 
 .moj-tutor-head {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--card-bg);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 .moj-tutor-head-icon {
   width: 30px;
@@ -84,22 +84,22 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary);
   font-size: 0.9rem;
 }
-.moj-tutor-title { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
-.moj-tutor-sub { font-size: 0.72rem; color: var(--text-secondary); }
+.moj-tutor-title { font-size: 0.92rem; font-weight: 700; color: var(--color-text); line-height: 1.2; }
+.moj-tutor-sub { font-size: 0.72rem; color: var(--color-text-muted); }
 .moj-tutor-close {
   margin-left: auto;
   width: 28px; height: 28px;
   border: none; background: transparent;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.9rem;
 }
-.moj-tutor-close:hover { background: var(--content-bg); color: var(--text-primary); }
+.moj-tutor-close:hover { background: var(--color-bg-page); color: var(--color-text); }
 
 .moj-tutor-body {
   flex: 1;
@@ -109,7 +109,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: var(--content-bg);
+  background: var(--color-bg-page);
 }
 
 .moj-tutor-msg {
@@ -123,29 +123,29 @@
 }
 .moj-tutor-msg.user {
   align-self: flex-end;
-  background: var(--accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
   border-bottom-right-radius: 4px;
 }
 .moj-tutor-msg.tutor {
   align-self: flex-start;
-  background: var(--card-bg);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
   border-bottom-left-radius: 4px;
 }
 .moj-tutor-msg.error {
   align-self: flex-start;
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
-  color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 30%, transparent);
 }
 .moj-tutor-msg code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 0.82em;
   padding: 1px 4px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
 }
 
 /* 行间公式（[...] 与 $$...$$）常常比气泡宽 —— 让它横向滚动，
@@ -161,7 +161,7 @@
 
 .moj-tutor-intro {
   font-size: 0.8rem;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   line-height: 1.6;
   padding: 2px 2px 6px;
 }
@@ -174,7 +174,7 @@
 }
 .moj-tutor-typing span {
   width: 6px; height: 6px; border-radius: 50%;
-  background: var(--text-secondary);
+  background: var(--color-text-muted);
   opacity: .45;
   animation: mojTutorBlink 1.2s infinite ease-in-out;
 }
@@ -186,12 +186,12 @@
 }
 
 .moj-tutor-foot {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
   padding: 10px;
   display: flex;
   gap: 8px;
   align-items: flex-end;
-  background: var(--card-bg);
+  background: var(--color-surface);
 }
 .moj-tutor-input {
   flex: 1;
@@ -199,27 +199,27 @@
   min-height: 38px;
   max-height: 110px;
   padding: 9px 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--card-bg);
-  color: var(--text-primary);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-family: inherit;
   font-size: 0.85rem;
   line-height: 1.4;
 }
-.moj-tutor-input:focus { outline: none; border-color: var(--accent); }
+.moj-tutor-input:focus { outline: none; border-color: var(--color-primary); }
 .moj-tutor-send {
   width: 38px; height: 38px;
   flex: none;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
   cursor: pointer;
   font-size: 0.9rem;
 }
 .moj-tutor-send:disabled { opacity: .5; cursor: default; }
-.moj-tutor-send:hover:not(:disabled) { background: var(--accent-hover); }
+.moj-tutor-send:hover:not(:disabled) { background: var(--color-primary-hover); }
 
 @media (max-width: 768px) {
   .moj-tutor-fab { right: 16px; bottom: 16px; height: 44px; padding: 0 14px; }
@@ -234,9 +234,9 @@
   padding: 9px 12px 9px 34px;
   position: relative;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 8%, var(--card-bg));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  color: var(--text-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
+  color: var(--color-text);
   font-size: 0.79rem;
   line-height: 1.55;
 }
@@ -255,10 +255,10 @@
 .moj-def-card {
   margin: 8px 0;
   padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--accent);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
 }
 .moj-def-card .moj-def-body { font-size: .86rem; line-height: 1.6; }
 .moj-def-actions {
@@ -267,11 +267,11 @@
   gap: 8px;
   margin-top: 8px;
   font-size: .76rem;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
 }
 .moj-def-yes {
-  border: 1px solid var(--border-color);
-  background: var(--card-bg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   border-radius: 999px;
   padding: 2px 10px;
   cursor: pointer;
@@ -279,14 +279,14 @@
   line-height: 1.4;
   transition: border-color .15s ease, transform .12s ease;
 }
-.moj-def-yes:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+.moj-def-yes:hover:not(:disabled) { border-color: var(--color-primary); transform: translateY(-1px); }
 .moj-def-yes:disabled { opacity: .55; cursor: default; }
-.moj-def-card.saved { border-left-color: #2e7d32; }
+.moj-def-card.saved { border-left-color: var(--color-success); }
 
 .moj-def-title {
   font-size: .82rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text);
   margin-bottom: 5px;
 }
 
