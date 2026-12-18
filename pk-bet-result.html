@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -19,10 +19,10 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
     .pkr-wrap { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
-    
+
     /* 基础卡片 */
     .pkr-card {
       background: var(--card-bg);
@@ -37,12 +37,12 @@
     /* 顶部装饰条 */
     .pkr-card::before {
       content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-      background: linear-gradient(90deg, var(--accent), #e74c3c);
+      background: linear-gradient(90deg, var(--accent), var(--color-danger));
     }
 
     .pkr-title { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: .3rem; color: var(--text-primary); }
     .pkr-sub { font-size: .85rem; color: var(--text-secondary); font-family: monospace; }
-    
+
     /* 汇总数据 */
     .pkr-row {
       display: flex; flex-wrap: wrap; gap: 1rem;
@@ -63,69 +63,69 @@
       padding: 1.2rem; position: relative;
       background: var(--card-bg); transition: transform 0.2s;
     }
-    .pkr-p.winner { 
-      border-color: #f1c40f; 
-      background: linear-gradient(180deg, rgba(241,196,15,0.06) 0%, transparent 100%);
-      box-shadow: 0 0 15px rgba(241,196,15,0.15);
+    .pkr-p.winner {
+      border-color: var(--color-favorite);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--color-favorite) 6%, transparent) 0%, transparent 100%);
+      box-shadow: 0 0 15px color-mix(in srgb, var(--color-favorite) 15%, transparent);
     }
     .pkr-p.loser { opacity: 0.85; filter: grayscale(0.3); }
 
     .pkr-p .nm { font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--text-primary); }
-    
+
     /* 强弱标签 */
     .tag { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; padding: 2px 8px; border-radius: 2px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
-    .tag.weak { background: #e3a008; color: #111; }      /* 鲜艳橙色 */
-    .tag.strong { background: #e74c3c; color: #fff; }    /* 鲜艳红色 */
+    .tag.weak { background: var(--color-warning-solid); color: var(--color-ink); }      /* 鲜艳橙色 */
+    .tag.strong { background: var(--color-danger); color: var(--color-primary-contrast); }    /* 鲜艳红色 */
 
     .pkr-score { font-size: 2.2rem; font-weight: 900; font-variant-numeric: tabular-nums; margin: .6rem 0; color: var(--text-primary); }
-    .pkr-p.winner .pkr-score { color: #f1c40f; text-shadow: 0 0 10px rgba(241,196,15,0.4); }
-    
+    .pkr-p.winner .pkr-score { color: var(--color-favorite); text-shadow: 0 0 10px color-mix(in srgb, var(--color-favorite) 40%, transparent); }
+
     .pkr-detail { font-size: .85rem; font-family: monospace; border-top: 1px dashed var(--border-color); padding-top: 10px; margin-top: 10px; color: var(--text-secondary); }
     .pkr-atk { display: flex; gap: 8px; margin-bottom: 4px; }
     .pkr-atk .val { color: var(--accent); font-weight: bold; }
     .pkr-atk .tm { color: var(--text-secondary); margin-left: auto; }
-    
-    .pkr-prize { font-size: 1.2rem; font-weight: bold; color: #2ecc71; margin-top: 1rem; display: flex; align-items: center; gap: 6px; }
+
+    .pkr-prize { font-size: 1.2rem; font-weight: bold; color: var(--color-success-solid); margin-top: 1rem; display: flex; align-items: center; gap: 6px; }
 
     /* 表格部分 */
     .pkr-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; font-size: .9rem; border: 1px solid var(--border-color); }
     .pkr-table th, .pkr-table td { padding: .6rem .8rem; border-bottom: 1px solid var(--border-color); text-align: left; }
     .pkr-table th { font-weight: bold; color: var(--text-secondary); font-size: .8rem; text-transform: uppercase; background: var(--content-bg); }
     .pkr-table tr:last-child td { border-bottom: none; }
-    
+
     .t-pid { font-family: monospace; font-weight: bold; color: var(--accent); }
-    .t-diff { font-family: monospace; color: #e3a008; }
+    .t-diff { font-family: monospace; color: var(--color-warning-solid); }
     .t-score { font-weight: 900; font-size: 1.1rem; color: var(--text-primary); }
     .t-time { font-family: monospace; font-size: .8rem; color: var(--text-secondary); }
-    .t-weighted { font-family: monospace; color: #2ecc71; font-size: .85rem; }
+    .t-weighted { font-family: monospace; color: var(--color-success-solid); font-size: .85rem; }
 
     .pkr-note { font-size: .8rem; color: var(--text-secondary); margin-top: 1.5rem; line-height: 1.6; background: var(--content-bg); padding: 1rem; border-radius: 2px; border: 1px solid var(--border-color); }
     .pkr-note code { background: var(--border-color); color: var(--text-primary); padding: 2px 4px; border-radius: 2px; }
 
     /* ═══════════════ 暗色模式专调 ═══════════════ */
     :root[data-theme="dark"] .pkr-p.winner {
-      background: linear-gradient(180deg, rgba(241,196,15,0.12) 0%, transparent 100%);
-      box-shadow: 0 0 20px rgba(241,196,15,0.2), inset 0 0 10px rgba(241,196,15,0.05);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--color-favorite) 12%, transparent) 0%, transparent 100%);
+      box-shadow: 0 0 20px color-mix(in srgb, var(--color-favorite) 20%, transparent), inset 0 0 10px color-mix(in srgb, var(--color-favorite) 5%, transparent);
     }
     :root[data-theme="dark"] .pkr-p.loser {
       filter: grayscale(0.6) brightness(0.8);
     }
     :root[data-theme="dark"] .pkr-table th {
-      background: #1c2128; /* 比卡片底色稍亮，形成层次感 */
+      background: var(--color-surface-raised); /* 比卡片底色稍亮，形成层次感 */
     }
     :root[data-theme="dark"] table tbody tr:hover td {
       /* 覆盖全局的 hover 背景，让表格 hover 更像赛博朋克 */
-      background-color: rgba(255,255,255,0.03) !important; 
+      background-color: color-mix(in srgb, var(--color-text-inverse) 3%, transparent) !important;
     }
 
     /* ═══════════════ Sci-Fi 模式专调 ═══════════════ */
-    :root[data-theme="scifi"] .pkr-card { border-color: rgba(0, 229, 255, 0.4); box-shadow: 0 0 20px rgba(0,229,255,0.1); }
-    :root[data-theme="scifi"] .pkr-p.winner { border-color: #f1c40f; box-shadow: 0 0 25px rgba(241,196,15,0.3); }
-    :root[data-theme="scifi"] .pkr-p.loser { border-color: rgba(255,255,255,0.1); filter: grayscale(0.8) brightness(0.6); }
-    :root[data-theme="scifi"] .pkr-table th { background: rgba(0, 229, 255, 0.08); color: #8ff0ff; }
-    :root[data-theme="scifi"] .pkr-table td { border-bottom: 1px dashed rgba(0, 229, 255, 0.2); }
-    :root[data-theme="scifi"] .t-weighted { text-shadow: 0 0 5px #2ecc71; }
-    :root[data-theme="scifi"] .pkr-prize { text-shadow: 0 0 8px #2ecc71; }
+    :root[data-theme="scifi"] .pkr-card { border-color: color-mix(in srgb, var(--color-primary) 40%, transparent); box-shadow: 0 0 20px color-mix(in srgb, var(--color-primary) 10%, transparent); }
+    :root[data-theme="scifi"] .pkr-p.winner { border-color: var(--color-favorite); box-shadow: 0 0 25px color-mix(in srgb, var(--color-favorite) 30%, transparent); }
+    :root[data-theme="scifi"] .pkr-p.loser { border-color: color-mix(in srgb, var(--color-text-inverse) 10%, transparent); filter: grayscale(0.8) brightness(0.6); }
+    :root[data-theme="scifi"] .pkr-table th { background: color-mix(in srgb, var(--color-primary) 8%, transparent); color: var(--color-primary); }
+    :root[data-theme="scifi"] .pkr-table td { border-bottom: 1px dashed color-mix(in srgb, var(--color-primary) 20%, transparent); }
+    :root[data-theme="scifi"] .t-weighted { text-shadow: 0 0 5px var(--color-success-solid); }
+    :root[data-theme="scifi"] .pkr-prize { text-shadow: 0 0 8px var(--color-success-solid); }
 
     /* 题目 / 用户名的链接样式：平常不抢眼，hover 才显形 */
     .pkr-link {
@@ -149,12 +149,12 @@
     </main>
   </div>
 
-            <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+            <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
       <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->              <script src="/assets/js/pages/pk-bet-result.js?v=fa21308b"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->              <script src="/assets/js/pages/pk-bet-result.js?v=ba972f7e"></script>
   </body>
 </html>

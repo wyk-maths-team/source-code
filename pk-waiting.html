@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -13,7 +13,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive"> 
 <title>Waiting - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
   .pk-wait-wrap {
@@ -24,18 +24,18 @@
     background: var(--card-bg); border: 2px solid var(--border-color);
     border-radius: 16px; padding: 40px 32px;
     max-width: 420px; width: 100%; text-align: center;
-    box-shadow: 0 10px 40px rgba(0,0,0,.15);
+    box-shadow: 0 10px 40px color-mix(in srgb, var(--color-ink) 15%, transparent);
   }
   .pk-wait-icon {
     width: 80px; height: 80px; margin: 0 auto 20px;
-    background: radial-gradient(circle, #4a90d9, #2e5fa0);
+    background: radial-gradient(circle, var(--color-primary), var(--color-primary-hover));
     border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-size: 2.2rem; color: #fff;
+    font-size: 2.2rem; color: var(--color-primary-contrast);
     animation: pkPulse 2s ease-in-out infinite;
   }
   @keyframes pkPulse {
-    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(74,144,217,.5); }
-    50%      { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(74,144,217,0); }
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 50%, transparent); }
+    50%      { transform: scale(1.05); box-shadow: 0 0 0 20px color-mix(in srgb, var(--color-primary) 0%, transparent); }
   }
   .pk-wait-title { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
   .pk-wait-sub { color: var(--text-secondary); font-size: .9rem; margin-bottom: 20px; }
@@ -44,12 +44,12 @@
     color: var(--accent); margin: 20px 0;
   }
   .pk-wait-bar {
-    height: 6px; background: rgba(0,0,0,.06); border-radius: 3px;
+    height: 6px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); border-radius: 3px;
     overflow: hidden; margin-bottom: 20px;
   }
-  [data-theme="dark"] .pk-wait-bar { background: rgba(255,255,255,.08); }
+  [data-theme="dark"] .pk-wait-bar { background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent); }
   .pk-wait-bar-fill {
-    height: 100%; background: linear-gradient(90deg, var(--accent), #6ba7e3);
+    height: 100%; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--color-primary) 55%, var(--color-text-inverse)));
     transition: width 1s linear;
   }
   .pk-cancel-btn {
@@ -60,22 +60,22 @@
   }
   .pk-cancel-btn:hover { border-color: var(--danger); color: var(--danger); }
 </style>
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -97,12 +97,12 @@
     </main>
   </div>
 
-  <script src="/assets/js/auth.js?v=fa21308b"></script>
-  <script src="/assets/js/app.js?v=fa21308b"></script>
-  <script src="/assets/js/topbar.js?v=fa21308b"></script>
-  <script src="/assets/js/sidebar.js?v=fa21308b"></script>
+  <script src="/assets/js/auth.js?v=ba972f7e"></script>
+  <script src="/assets/js/app.js?v=ba972f7e"></script>
+  <script src="/assets/js/topbar.js?v=ba972f7e"></script>
+  <script src="/assets/js/sidebar.js?v=ba972f7e"></script>
 
-  <script src="/assets/js/pages/pk-waiting.js?v=fa21308b"></script>
-<script src="/assets/js/pk-notify.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/pk-waiting.js?v=ba972f7e"></script>
+<script src="/assets/js/pk-notify.js?v=ba972f7e"></script>
 </body>
 </html>

@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
     .pkc-wrap { max-width: 900px; margin: 0 auto; padding: 1rem; }
     .pkc-head {
@@ -33,7 +33,7 @@
       border-radius: 10px; padding: .9rem 1.1rem;
       display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
     }
-    .pkc-item.pending { border-color: #e3a008; }
+    .pkc-item.pending { border-color: var(--color-warning-solid); }
     .pkc-item.accepted { border-color: var(--accent); }
     .pkc-main { flex: 1 1 260px; min-width: 0; }
     .pkc-opp { font-weight: 700; }
@@ -50,11 +50,11 @@
       font-size: .72rem; padding: 2px 9px; border-radius: 10px;
       text-transform: uppercase; letter-spacing: .03em; font-weight: 700;
     }
-    .pkc-badge.pending   { background: rgba(227,160,8,.18); color: #e3a008; }
-    .pkc-badge.accepted  { background: rgba(74,144,217,.18); color: var(--accent); }
-    .pkc-badge.declined  { background: rgba(231,76,60,.15); color: #e74c3c; }
-    .pkc-badge.expired   { background: rgba(127,127,127,.18); color: var(--text-secondary); }
-    .pkc-badge.cancelled { background: rgba(127,127,127,.18); color: var(--text-secondary); }
+    .pkc-badge.pending   { background: color-mix(in srgb, var(--color-warning-solid) 18%, transparent); color: var(--color-warning-solid); }
+    .pkc-badge.accepted  { background: color-mix(in srgb, var(--color-primary) 18%, transparent); color: var(--accent); }
+    .pkc-badge.declined  { background: color-mix(in srgb, var(--color-danger) 15%, transparent); color: var(--color-danger); }
+    .pkc-badge.expired   { background: color-mix(in srgb, var(--color-text-muted) 18%, transparent); color: var(--text-secondary); }
+    .pkc-badge.cancelled { background: color-mix(in srgb, var(--color-text-muted) 18%, transparent); color: var(--text-secondary); }
     .pkc-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .pkc-empty {
       background: var(--card-bg); border: 1px dashed var(--border-color);
@@ -62,8 +62,8 @@
       color: var(--text-secondary);
     }
     .pkc-err {
-      background: rgba(231,76,60,.08); border: 1px solid rgba(231,76,60,.4);
-      border-radius: 10px; padding: 1rem; color: #e74c3c; font-size: .9rem;
+      background: color-mix(in srgb, var(--color-danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+      border-radius: 10px; padding: 1rem; color: var(--color-danger); font-size: .9rem;
     }
     .pkc-err pre { white-space: pre-wrap; font-size: .8rem; margin: .4rem 0 0; }
   </style>
@@ -85,12 +85,12 @@
     </main>
   </div>
 
-            <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+            <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
       <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->              <script src="/assets/js/pages/pk-bet-challenges.js?v=fa21308b"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->              <script src="/assets/js/pages/pk-bet-challenges.js?v=ba972f7e"></script>
   </body>
 </html>

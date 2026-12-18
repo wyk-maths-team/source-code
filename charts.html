@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><!-- <script>
 (function(){
   try {
@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 
 <!-- amCharts 5 -->
 <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
@@ -42,44 +42,7 @@
 <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
 
 <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
   .chart-page-container {
     background: var(--card-bg);
@@ -114,7 +77,7 @@
   }
   .btn:hover { background: var(--hover-bg); }
   .btn.disabled { opacity: 0.6; pointer-events: none; cursor: default; }
-  .btn-info { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-info { background: var(--accent); color: var(--color-text-inverse); border-color: var(--accent); }
   .btn-info:hover { background: var(--accent-hover); }
 
   .chart-row {
@@ -141,7 +104,7 @@
        滚动查看的时候，不用再跟鼠标抢位置。 */
     pointer-events: auto;
     display: none;
-    background: rgba(25, 25, 30, 0.94);
+    background: color-mix(in srgb, var(--color-ink) 94%, transparent);
     color: var(--c-surface-raised);
     padding: 8px 12px;
     border-radius: 6px;
@@ -153,24 +116,24 @@
     min-width: 180px;
     max-width: 320px;
     z-index: 9999;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-ink) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text-inverse) 10%, transparent);
   }
   /* 深色浮层配深色滚动条，不然默认那条浅灰很抢眼 */
   #cursorTooltip::-webkit-scrollbar { width: 8px; }
   #cursorTooltip::-webkit-scrollbar-track { background: transparent; }
   #cursorTooltip::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,0.22);
+    background: color-mix(in srgb, var(--color-text-inverse) 22%, transparent);
     border-radius: 4px;
   }
-  #cursorTooltip::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.35); }
-  #cursorTooltip { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+  #cursorTooltip::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-text-inverse) 35%, transparent); }
+  #cursorTooltip { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text-inverse) 28%, transparent) transparent; }
   #cursorTooltip .tt-header {
     font-weight: 700;
     margin-bottom: 6px;
     padding-bottom: 5px;
-    border-bottom: 1px solid rgba(255,255,255,0.15);
-    color: #fff;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-text-inverse) 15%, transparent);
+    color: var(--color-text-inverse);
     font-size: 0.85rem;
   }
   #cursorTooltip .tt-row {
@@ -187,7 +150,7 @@
   }
   #cursorTooltip .tt-value {
     font-weight: 700;
-    color: #fff;
+    color: var(--color-text-inverse);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
@@ -276,8 +239,8 @@
     #cursorTooltip { max-height: 260px; max-width: 240px; font-size: 0.75rem; }
   }
   #cursorTooltip.pinned {
-  border-color: rgba(255,255,255,0.45);
-  box-shadow: 0 8px 26px rgba(0,0,0,0.55);
+  border-color: color-mix(in srgb, var(--color-text-inverse) 45%, transparent);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--color-ink) 55%, transparent);
 }
 #cursorTooltip.pinned .tt-header::after {
   content: ' 📌';
@@ -295,10 +258,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WYK Maths">
 <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -312,9 +275,9 @@
   <div id="cursorTooltip"></div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/charts.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/charts.js?v=ba972f7e"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
   if (t === 'dark' || t === 'scifi') document.documentElement.setAttribute('data-theme', t);
@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Page Not Found - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1a1a2e">
@@ -18,22 +18,22 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WYK Maths">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 <style>
   .nf-wrap {
     display: flex;
@@ -50,7 +50,7 @@
     border: 1px solid var(--border-color);
     border-radius: 16px;
     padding: 44px 32px 38px;
-    box-shadow: 0 12px 34px rgba(0, 0, 0, .08);
+    box-shadow: 0 12px 34px color-mix(in srgb, var(--color-ink) 8%, transparent);
   }
   .nf-icon {
     font-size: 2.6rem;
@@ -63,7 +63,7 @@
     line-height: 1;
     font-weight: 800;
     letter-spacing: .05em;
-    background: linear-gradient(135deg, var(--accent), #9b6cf7);
+    background: linear-gradient(135deg, var(--accent));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -83,7 +83,7 @@
     font-size: .8rem;
     padding: 3px 9px;
     border-radius: 6px;
-    background: rgba(127, 140, 141, .14);
+    background: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
     color: var(--text-secondary);
     max-width: 100%;
     overflow: hidden;
@@ -107,14 +107,14 @@
     color: var(--text-primary);
     transition: transform .12s ease, background .12s ease;
   }
-  .nf-btn:hover { transform: translateY(-1px); background: rgba(127, 140, 141, .1); }
+  .nf-btn:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--color-text-muted) 10%, transparent); }
   .nf-btn.primary {
     border: none;
-    color: #fff;
-    background: linear-gradient(135deg, #9b6cf7, #6a3fc9);
-    box-shadow: 0 6px 16px rgba(106, 63, 201, .3);
+    color: var(--color-primary-contrast);
+    background: linear-gradient(135deg, var(--accent));
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-violet) 30%, transparent);
   }
-  .nf-btn.primary:hover { background: linear-gradient(135deg, #a97bfa, #7a4ad8); }
+  .nf-btn.primary:hover { background: linear-gradient(135deg, var(--accent), var(--accent-hover)); }
 </style>
 </head>
 <body class="index-body">
@@ -143,7 +143,7 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->                <script>
     (function () {
       var el = document.getElementById('nfPath');
