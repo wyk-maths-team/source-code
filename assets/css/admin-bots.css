@@ -10,7 +10,7 @@
 }
 .bot-head h1 { font-size: 1.5rem; margin: 0 0 6px; }
 .bot-sub {
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   font-size: .86rem;
   margin: 0 0 14px;
   max-width: 62ch;
@@ -21,16 +21,16 @@
 .bot-warn {
   font-size: .78rem;
   line-height: 1.6;
-  color: var(--text-secondary);
-  background: color-mix(in srgb, #c8860d 9%, transparent);
-  border: 1px solid color-mix(in srgb, #c8860d 30%, transparent);
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-warning) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
   border-radius: 9px;
   padding: 10px 13px;
   margin-bottom: 16px;
   transition: background .2s, border-color .2s;
 }
-.bot-warn i { color: #c8860d; margin-right: 6px; }
-.bot-warn b { color: var(--text-primary); }
+.bot-warn i { color: var(--color-warning); margin-right: 6px; }
+.bot-warn b { color: var(--color-text); }
 
 .bot-log {
   flex: 1;
@@ -38,21 +38,21 @@
   max-height: 62vh;
   overflow-y: auto;
   overflow-x: hidden;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
-  background: var(--card-bg);
+  background: var(--color-surface);
   padding: 14px 16px;
   margin-bottom: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.bot-empty { color: var(--text-secondary); font-size: .82rem; line-height: 1.7; }
+.bot-empty { color: var(--color-text-muted); font-size: .82rem; line-height: 1.7; }
 .bot-empty code {
   font-size: .76rem;
   padding: 1px 6px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--border-color) 50%, transparent);
+  background: color-mix(in srgb, var(--color-border) 50%, transparent);
 }
 
 /* min-width:0 是必须的：flex 子项默认 min-width 是 auto，
@@ -68,19 +68,19 @@
 .bot-msg.user {
   align-self: flex-end;
   max-width: 82%;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   border-radius: 10px 10px 2px 10px;
   padding: 8px 12px;
 }
 .bot-msg.bot { align-self: flex-start; max-width: 92%; }
-.bot-msg.err { color: #d9534f; }
-.bot-msg.thinking { color: var(--text-secondary); font-style: italic; }
+.bot-msg.err { color: var(--color-danger); }
+.bot-msg.thinking { color: var(--color-text-muted); font-style: italic; }
 .bot-msg .bot-tag {
   display: block;
   max-width: 100%;
   overflow-wrap: anywhere;
   font-size: .68rem;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   margin-top: 6px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
 }
@@ -97,29 +97,29 @@
   font-size: .82em;
   padding: 1px 5px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--border-color) 55%, transparent);
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
 }
 .bot-md pre {
   margin: 0 0 .6em;
   padding: 10px 12px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--border-color) 35%, transparent);
+  background: color-mix(in srgb, var(--color-border) 35%, transparent);
   overflow-x: auto;
 }
 .bot-md pre code { padding: 0; background: none; font-size: .8em; }
 .bot-md blockquote {
   margin: 0 0 .6em;
   padding-left: 12px;
-  border-left: 3px solid var(--border-color);
-  color: var(--text-secondary);
+  border-left: 3px solid var(--color-border);
+  color: var(--color-text-muted);
 }
 .bot-md table { border-collapse: collapse; margin: 0 0 .6em; font-size: .92em; }
-.bot-md th, .bot-md td { border: 1px solid var(--border-color); padding: 4px 9px; text-align: left; }
+.bot-md th, .bot-md td { border: 1px solid var(--color-border); padding: 4px 9px; text-align: left; }
 .bot-md h1, .bot-md h2, .bot-md h3, .bot-md h4 { margin: .8em 0 .4em; font-size: 1em; line-height: 1.4; }
 .bot-md h1 { font-size: 1.15em; }
 .bot-md h2 { font-size: 1.08em; }
-.bot-md a { color: var(--accent); word-break: break-all; }
-.bot-md hr { border: none; border-top: 1px solid var(--border-color); margin: .8em 0; }
+.bot-md a { color: var(--color-primary); word-break: break-all; }
+.bot-md hr { border: none; border-top: 1px solid var(--color-border); margin: .8em 0; }
 
 /* ── 输入区 ── */
 .bot-input-row { display: flex; gap: 8px; align-items: flex-end; }
@@ -127,38 +127,38 @@
   flex: 1;
   resize: none;
   padding: 10px 12px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: 9px;
-  background: var(--card-bg);
-  color: var(--text-primary);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-family: inherit;
   font-size: .88rem;
   line-height: 1.5;
   max-height: 130px;
 }
-.bot-input-row textarea:focus { outline: none; border-color: var(--accent); }
+.bot-input-row textarea:focus { outline: none; border-color: var(--color-primary); }
 
 .bot-model {
   flex: 0 0 auto;
   align-self: flex-end;
   padding: 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: 9px;
-  background: var(--card-bg);
-  color: var(--text-primary);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-family: inherit;
   font-size: .8rem;
   cursor: pointer;
   max-width: 160px;
 }
-.bot-model:focus { outline: none; border-color: var(--accent); }
+.bot-model:focus { outline: none; border-color: var(--color-primary); }
 
 .bot-send {
   padding: 10px 20px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--color-primary);
   border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
   font-size: .86rem;
   cursor: pointer;
   font-family: inherit;
@@ -167,7 +167,7 @@
 
 .bot-meta {
   font-size: .72rem;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   margin-top: 8px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   min-height: 1em;
