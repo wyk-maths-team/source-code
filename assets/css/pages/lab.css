@@ -6,17 +6,17 @@
  */
 
 .lab-wrap {
-  --lab-bg: #faf9f5;
-  --lab-surface: #ffffff;
-  --lab-ink: #1f1e1d;
-  --lab-muted: #6b6862;
-  --lab-faint: #9a958c;
-  --lab-line: #e9e5dc;
-  --lab-accent: #c15f3c;
-  --lab-accent-hover: #a94e2f;
-  --lab-accent-soft: #f6ede8;
-  --lab-good: #3f7d5a;
-  --lab-bad: #b4462f;
+  --lab-bg: var(--color-lab-bg);
+  --lab-surface: var(--color-lab-surface);
+  --lab-ink: var(--color-lab-ink);
+  --lab-muted: var(--color-lab-muted);
+  --lab-faint: var(--color-lab-faint);
+  --lab-line: var(--color-lab-line);
+  --lab-accent: var(--color-lab-accent);
+  --lab-accent-hover: var(--color-lab-accent-hover);
+  --lab-accent-soft: var(--color-lab-accent-soft);
+  --lab-good: var(--color-lab-good);
+  --lab-bad: var(--color-lab-bad);
   --lab-radius: 14px;
 
   /* 两套皮肤靠这些开关区分：Claude 用衬线标题、无框数字；
@@ -35,33 +35,7 @@
   font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
 }
 
-:root[data-theme="dark"] .lab-wrap {
-  --lab-bg: #191816;
-  --lab-surface: #211f1d;
-  --lab-ink: #f0eee9;
-  --lab-muted: #a8a29a;
-  --lab-faint: #7a746c;
-  --lab-line: #322f2b;
-  --lab-accent: #d97757;
-  --lab-accent-hover: #e08a6c;
-  --lab-accent-soft: #2c2622;
-  --lab-good: #6fae8a;
-  --lab-bad: #e08a76;
-}
 
-:root[data-theme="scifi"] .lab-wrap {
-  --lab-bg: #071019;
-  --lab-surface: #0b1822;
-  --lab-ink: #d9eefb;
-  --lab-muted: #7f9cb0;
-  --lab-faint: #5d7888;
-  --lab-line: #15303f;
-  --lab-accent: #39c3d6;
-  --lab-accent-hover: #6ad9e8;
-  --lab-accent-soft: #0d2634;
-  --lab-good: #5ad6a0;
-  --lab-bad: #ff7b8f;
-}
 
 /* ── 页头 ── */
 .lab-wrap .page-header { margin: 0 0 30px; }
@@ -173,7 +147,7 @@
 }
 .btn i { font-size: .78rem; }
 .btn:disabled { opacity: .42; cursor: default; }
-.btn-primary { background: var(--lab-accent); color: #fff; }
+.btn-primary { background: var(--lab-accent); color: var(--color-primary-contrast); }
 .btn-primary:hover:not(:disabled) { background: var(--lab-accent-hover); }
 .btn-secondary {
   background: transparent;
@@ -370,20 +344,20 @@
 /* ── Classic：项目原本的设计语言（蓝强调、卡片式统计、站点字体） ──
    只覆盖变量与两处规则，版式结构不变，所以两套皮肤可以随时互换。 */
 .lab-wrap.classic {
-  --lab-bg: var(--content-bg);
-  --lab-surface: var(--card-bg);
-  --lab-ink: var(--text-primary);
-  --lab-muted: var(--text-secondary);
-  --lab-faint: var(--text-secondary);
-  --lab-line: var(--border-color);
-  --lab-accent: var(--accent);
-  --lab-accent-hover: var(--accent-hover);
-  --lab-good: #2e9e6b;
-  --lab-bad: var(--danger);
+  --lab-bg: var(--color-bg-page);
+  --lab-surface: var(--color-surface);
+  --lab-ink: var(--color-text);
+  --lab-muted: var(--color-text-muted);
+  --lab-faint: var(--color-text-muted);
+  --lab-line: var(--color-border);
+  --lab-accent: var(--color-primary);
+  --lab-accent-hover: var(--color-primary-hover);
+  --lab-good: var(--color-lab-good);
+  --lab-bad: var(--color-danger);
   --lab-radius: var(--radius-lg);
   --lab-head-font: inherit;
-  --lab-stat-bg: var(--content-bg);
-  --lab-stat-border: 1px solid var(--border-color);
+  --lab-stat-bg: var(--color-bg-page);
+  --lab-stat-border: 1px solid var(--color-border);
   --lab-stat-pad: 11px 13px;
   --lab-stat-size: 1.22rem;
 }
@@ -423,7 +397,7 @@
   transition: background .15s ease, color .15s ease;
 }
 .lab-ui-switch button:hover { color: var(--lab-ink); }
-.lab-ui-switch button.on { background: var(--lab-accent); color: #fff; }
+.lab-ui-switch button.on { background: var(--lab-accent); color: var(--color-primary-contrast); }
 
 
 /* 表格自己滚，不把整页撑长 —— 跑 300 行时页面上方的统计还能一直看着 */
@@ -431,7 +405,7 @@
   max-height: 520px;
   overflow-y: auto;
   overflow-x: auto;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 .lab-table-scroll .lab-table { margin: 0; border: none; }
@@ -439,18 +413,18 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--card-bg);
-  box-shadow: inset 0 -1px 0 var(--border-color);
+  background: var(--color-surface);
+  box-shadow: inset 0 -1px 0 var(--color-border);
 }
 
 /* 排队中 vs 在跑：前者没发请求，后者占着并发位 */
 .lab-row-pending { opacity: .55; }
 .lab-row-running { opacity: 1; }
-.lab-row-running td:first-child { box-shadow: inset 3px 0 0 var(--accent, #4a90d9); }
+.lab-row-running td:first-child { box-shadow: inset 3px 0 0 var(--color-primary); }
 .lab-pending {
   display: inline-block;
   font-size: .78rem;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   animation: labPulse 1.2s ease-in-out infinite;
 }
 @keyframes labPulse {
