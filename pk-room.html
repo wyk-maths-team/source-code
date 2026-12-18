@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -13,51 +13,14 @@
 <meta name="robots" content="noindex, nofollow, noarchive"> 
 <title>Competition - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <!--  新增 KaTeX -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
 <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
   .pk-room-wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
 
@@ -70,12 +33,12 @@
   }
   .pk-room-vs { display: flex; align-items: center; gap: 16px; font-size: 1.1rem; font-weight: 800; }
   .pk-room-player { display: flex; align-items: center; gap: 8px; }
-  .pk-room-player.me    { color: #e74c3c; }
-  .pk-room-player.other { color: #3498db; }
+  .pk-room-player.me    { color: var(--color-danger); }
+  .pk-room-player.other { color: var(--color-primary); }
   .pk-room-player .pcount {
     font-size: .78rem; font-weight: 600; opacity: .75;
     padding: 2px 8px; border-radius: 10px;
-    background: rgba(255,255,255,.08);
+    background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent);
   }
   .pk-room-timer {
     font-size: 1.6rem; font-family: 'Consolas', monospace; font-weight: 800;
@@ -89,7 +52,7 @@
   /* ═══════════ Map ═══════════ */
   .pk-map {
     position: relative;
-    background: linear-gradient(180deg, #0a1628 0%, #0d1e35 100%);
+    background: linear-gradient(180deg, var(--color-pk-night-from) 0%, var(--color-pk-night-to) 100%);
     border: 1px solid var(--border-color);
     border-radius: 14px;
     overflow: hidden;
@@ -97,7 +60,7 @@
     user-select: none;
   }
   [data-theme="light"] .pk-map {
-    background: linear-gradient(180deg, #e8f0fa 0%, #d0e2f5 100%);
+    background: linear-gradient(180deg, var(--color-pk-day-from) 0%, var(--color-pk-day-to) 100%);
   }
 
   /* 星点背景 */
@@ -105,11 +68,11 @@
     content: '';
     position: absolute; inset: 0;
     background-image:
-      radial-gradient(circle at 20% 30%, rgba(120,180,255,.12) 0%, transparent 2px),
-      radial-gradient(circle at 70% 60%, rgba(120,180,255,.10) 0%, transparent 1.5px),
-      radial-gradient(circle at 45% 15%, rgba(120,180,255,.08) 0%, transparent 1.5px),
-      radial-gradient(circle at 85% 80%, rgba(120,180,255,.14) 0%, transparent 2px),
-      radial-gradient(circle at 10% 75%, rgba(120,180,255,.10) 0%, transparent 2px);
+      radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--color-pk-glow) 12%, transparent) 0%, transparent 2px),
+      radial-gradient(circle at 70% 60%, color-mix(in srgb, var(--color-pk-glow) 10%, transparent) 0%, transparent 1.5px),
+      radial-gradient(circle at 45% 15%, color-mix(in srgb, var(--color-pk-glow) 8%, transparent) 0%, transparent 1.5px),
+      radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--color-pk-glow) 14%, transparent) 0%, transparent 2px),
+      radial-gradient(circle at 10% 75%, color-mix(in srgb, var(--color-pk-glow) 10%, transparent) 0%, transparent 2px);
     background-size: 300px 300px;
     pointer-events: none;
   }
@@ -121,11 +84,11 @@
     pointer-events: none;
   }
   .pk-map-svg line {
-    stroke: rgba(120,180,255,.25);
+    stroke: color-mix(in srgb, var(--color-pk-glow) 25%, transparent);
     stroke-width: 2;
     transition: stroke .3s;
   }
-  .pk-map-svg line.active { stroke: rgba(120,180,255,.55); }
+  .pk-map-svg line.active { stroke: color-mix(in srgb, var(--color-pk-glow) 55%, transparent); }
 
   /* ═══════════ Island ═══════════ */
   .island {
@@ -147,75 +110,75 @@
   .island-circle {
     width: 110px; height: 110px;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #1e3a5f, #0a1628);
-    border: 3px solid rgba(120,180,255,.35);
+    background: radial-gradient(circle at 30% 30%, var(--color-pk-planet-from), var(--color-pk-night-from));
+    border: 3px solid color-mix(in srgb, var(--color-pk-glow) 35%, transparent);
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     box-shadow:
-      0 8px 24px rgba(0,0,0,.4),
-      inset 0 2px 8px rgba(120,180,255,.15);
+      0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent),
+      inset 0 2px 8px color-mix(in srgb, var(--color-pk-glow) 15%, transparent);
     position: relative;
     transition: border-color .2s, box-shadow .2s;
   }
   [data-theme="light"] .island-circle {
-    background: radial-gradient(circle at 30% 30%, #f4f8fe, #c8ddf5);
-    border-color: rgba(74,144,217,.4);
+    background: radial-gradient(circle at 30% 30%, var(--color-pk-planet-light-from), var(--color-pk-planet-light-to));
+    border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
     box-shadow:
-      0 8px 24px rgba(74,144,217,.2),
-      inset 0 2px 8px rgba(74,144,217,.1);
+      0 8px 24px color-mix(in srgb, var(--color-primary) 20%, transparent),
+      inset 0 2px 8px color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
 
   .island.locked .island-circle {
-    border-color: rgba(120,120,120,.35);
-    background: radial-gradient(circle at 30% 30%, #2a2a35, #1a1a25);
+    border-color: color-mix(in srgb, var(--color-text-muted) 35%, transparent);
+    background: radial-gradient(circle at 30% 30%, var(--color-pk-planet-locked-from), var(--color-pk-planet-locked-to));
     box-shadow:
-      0 8px 24px rgba(0,0,0,.4),
-      inset 0 2px 8px rgba(100,100,100,.15);
+      0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent),
+      inset 0 2px 8px color-mix(in srgb, var(--color-text-muted) 15%, transparent);
   }
   [data-theme="light"] .island.locked .island-circle {
-    background: radial-gradient(circle at 30% 30%, #e8e8ec, #d0d0d4);
+    background: radial-gradient(circle at 30% 30%, var(--color-pk-planet-locked-light-from), var(--color-pk-planet-locked-light-to));
   }
   /* 区域被占时的边缘光 */
   .island.owned-host  .island-circle {
-    border-color: #e74c3c;
+    border-color: var(--color-danger);
     box-shadow:
-      0 8px 24px rgba(0,0,0,.4),
-      0 0 24px rgba(231,76,60,.5),
-      inset 0 2px 8px rgba(231,76,60,.2);
+      0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent),
+      0 0 24px color-mix(in srgb, var(--color-danger) 50%, transparent),
+      inset 0 2px 8px color-mix(in srgb, var(--color-danger) 20%, transparent);
   }
   .island.owned-guest .island-circle {
-    border-color: #3498db;
+    border-color: var(--color-primary);
     box-shadow:
-      0 8px 24px rgba(0,0,0,.4),
-      0 0 24px rgba(52,152,219,.5),
-      inset 0 2px 8px rgba(52,152,219,.2);
+      0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent),
+      0 0 24px color-mix(in srgb, var(--color-primary) 50%, transparent),
+      inset 0 2px 8px color-mix(in srgb, var(--color-primary) 20%, transparent);
   }
   .island.contested .island-circle {
-    border-color: #f0ad4e;
+    border-color: var(--color-warning-solid);
     box-shadow:
-      0 8px 24px rgba(0,0,0,.4),
-      0 0 24px rgba(240,173,78,.5),
-      inset 0 2px 8px rgba(240,173,78,.2);
+      0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent),
+      0 0 24px color-mix(in srgb, var(--color-warning-solid) 50%, transparent),
+      inset 0 2px 8px color-mix(in srgb, var(--color-warning-solid) 20%, transparent);
   }
 
   .island-num {
     font-size: 1.5rem; font-weight: 900;
     font-family: 'Consolas', monospace;
-    color: #fff; line-height: 1;
-    text-shadow: 0 2px 4px rgba(0,0,0,.5);
+    color: var(--color-primary-contrast); line-height: 1;
+    text-shadow: 0 2px 4px color-mix(in srgb, var(--color-ink) 50%, transparent);
   }
   [data-theme="light"] .island-num {
-    color: #1a3a5c;
-    text-shadow: 0 1px 2px rgba(255,255,255,.5);
+    color: var(--color-pk-num-dark);
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--color-text-inverse) 50%, transparent);
   }
   .island-part {
     font-size: .62rem; font-weight: 700;
     letter-spacing: 1px;
     opacity: .6;
     margin-top: 2px;
-    color: #8fbbff;
+    color: var(--color-pk-label-night);
   }
-  [data-theme="light"] .island-part { color: #4a6a8a; }
+  [data-theme="light"] .island-part { color: var(--color-pk-label-day); }
   .island.locked .island-num,
   .island.locked .island-part {
     color: var(--c-text-muted);
@@ -229,23 +192,23 @@
   .island-slots .s {
     width: 8px; height: 8px;
     border-radius: 50%;
-    background: rgba(120,180,255,.25);
-    border: 1px solid rgba(120,180,255,.4);
+    background: color-mix(in srgb, var(--color-pk-glow) 25%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-pk-glow) 40%, transparent);
   }
-  .island-slots .s.host  { background: #e74c3c; border-color: #e74c3c; }
-  .island-slots .s.guest { background: #3498db; border-color: #3498db; }
+  .island-slots .s.host  { background: var(--color-danger); border-color: var(--color-danger); }
+  .island-slots .s.guest { background: var(--color-primary); border-color: var(--color-primary); }
 
   /* 锁定图标 */
   .island-lock {
     position: absolute;
     top: -4px; right: -4px;
     width: 26px; height: 26px;
-    background: rgba(60,60,60,.9);
-    border: 2px solid rgba(120,120,120,.5);
+    background: color-mix(in srgb, var(--color-neutral-solid) 90%, transparent);
+    border: 2px solid color-mix(in srgb, var(--color-text-muted) 50%, transparent);
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     font-size: .72rem;
-    color: #aaa;
+    color: var(--color-text-subtle);
   }
 
   /* 占据统计小字 */
@@ -255,21 +218,21 @@
     font-size: .7rem; font-family: 'Consolas', monospace;
     font-weight: 700;
     padding: 2px 8px; border-radius: 10px;
-    background: rgba(0,0,0,.6);
-    color: #fff;
+    background: color-mix(in srgb, var(--color-ink) 60%, transparent);
+    color: var(--color-primary-contrast);
     white-space: nowrap;
     opacity: 0;
     transition: opacity .15s;
   }
   .island:hover .island-count { opacity: 1; }
   .island.has-claims .island-count { opacity: .9; }
-  .island-count .c-me    { color: #ff7a6e; }  /* 紅 = 我 */
-  .island-count .c-other { color: #6bb3f0; }  /* 藍 = 對手 */
+  .island-count .c-me    { color: var(--color-pk-count-me); }  /* 紅 = 我 */
+  .island-count .c-other { color: var(--color-pk-count-other); }  /* 藍 = 對手 */
 
   /* 你已解锁 → 边缘发光脉冲 */
   @keyframes islandPulse {
-    0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,.4), 0 0 0 0 rgba(120,180,255,.4); }
-    50%      { box-shadow: 0 8px 24px rgba(0,0,0,.4), 0 0 0 12px rgba(120,180,255,0); }
+    0%, 100% { box-shadow: 0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent), 0 0 0 0 color-mix(in srgb, var(--color-pk-glow) 40%, transparent); }
+    50%      { box-shadow: 0 8px 24px color-mix(in srgb, var(--color-ink) 40%, transparent), 0 0 0 12px color-mix(in srgb, var(--color-pk-glow) 0%, transparent); }
   }
   .island:not(.locked):not(.owned-host):not(.owned-guest):not(.contested) .island-circle {
     animation: islandPulse 2.5s ease-in-out infinite;
@@ -278,7 +241,7 @@
   /* ═══════════ Expand panel ═══════════ */
   .island-panel {
     position: fixed; inset: 0;
-    background: rgba(0,0,0,.75);
+    background: color-mix(in srgb, var(--color-ink) 75%, transparent);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     z-index: 999;
@@ -294,7 +257,7 @@
     border-radius: 16px;
     padding: 24px;
     max-width: 720px; width: 100%;
-    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    box-shadow: 0 20px 60px color-mix(in srgb, var(--color-ink) 50%, transparent);
     animation: panelIn .3s cubic-bezier(.34,1.56,.64,1);
   }
   @keyframes panelIn {
@@ -312,7 +275,7 @@
   }
   .panel-header h2 .badge {
     font-size: .72rem; padding: 2px 10px;
-    background: var(--accent); color: #fff;
+    background: var(--accent); color: var(--color-primary-contrast);
     border-radius: 10px; font-weight: 700;
   }
   .panel-close {
@@ -345,16 +308,16 @@
   .slot:hover:not(.owned) {
     border-color: var(--accent);
     transform: translateY(-3px);
-    box-shadow: 0 6px 20px rgba(74,144,217,.25);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--color-primary) 25%, transparent);
   }
   .slot.owned { cursor: default; }
   .slot.owned-host {
-    border-color: #e74c3c;
-    background: rgba(231,76,60,.1);
+    border-color: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
   }
   .slot.owned-guest {
-    border-color: #3498db;
-    background: rgba(52,152,219,.1);
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
   .slot-problem {
     font-family: 'Consolas', monospace;
@@ -368,15 +331,15 @@
     text-transform: uppercase;
     letter-spacing: .5px;
   }
-  .slot.owned-host .slot-label { color: #e74c3c; font-weight: 700; }
-  .slot.owned-guest .slot-label { color: #3498db; font-weight: 700; }
+  .slot.owned-host .slot-label { color: var(--color-danger); font-weight: 700; }
+  .slot.owned-guest .slot-label { color: var(--color-primary); font-weight: 700; }
   .slot-icon {
     font-size: 1.4rem;
     margin-bottom: 4px;
     opacity: .5;
   }
-  .slot.owned-host .slot-icon { color: #e74c3c; opacity: 1; }
-  .slot.owned-guest .slot-icon { color: #3498db; opacity: 1; }
+  .slot.owned-host .slot-icon { color: var(--color-danger); opacity: 1; }
+  .slot.owned-guest .slot-icon { color: var(--color-primary); opacity: 1; }
 
   @media (max-width: 700px) {
     .pk-map { height: 560px; }
@@ -390,7 +353,7 @@
   /* ═══════════ Problem Modal ═══════════ */
 .pk-problem-modal {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,.78);
+  background: color-mix(in srgb, var(--color-ink) 78%, transparent);
   backdrop-filter: blur(6px);
   z-index: 1000;
   display: none; align-items: center; justify-content: center;
@@ -405,7 +368,7 @@
   padding: 26px 28px;
   max-width: 720px; width: 100%;
   max-height: 90vh; overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-ink) 50%, transparent);
 }
 .pk-problem-head {
   display: flex; justify-content: space-between; align-items: center;
@@ -422,13 +385,13 @@
   color: var(--accent);
   transition: color .3s;
 }
-.pk-problem-timer.warn { color: #f0ad4e; }
-.pk-problem-timer.danger { color: #e74c3c; animation: pkBlink .8s infinite; }
+.pk-problem-timer.warn { color: var(--color-warning-solid); }
+.pk-problem-timer.danger { color: var(--color-danger); animation: pkBlink .8s infinite; }
 @keyframes pkBlink { 50% { opacity: .5; } }
 
 .pk-problem-statement {
   padding: 16px 18px;
-  background: rgba(74,144,217,.05);
+  background: color-mix(in srgb, var(--color-primary) 5%, transparent);
   border: 1px solid var(--border-color);
   border-radius: 10px;
   font-size: .95rem; line-height: 1.65;
@@ -476,10 +439,10 @@
   transition: all .15s;
   font-size: .92rem;
 }
-.pk-choice:hover { border-color: var(--accent); background: rgba(74,144,217,.06); }
+.pk-choice:hover { border-color: var(--accent); background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
 .pk-choice.selected {
   border-color: var(--accent);
-  background: rgba(74,144,217,.12);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   font-weight: 600;
 }
 .pk-choice-letter {
@@ -492,7 +455,7 @@
   transition: background .15s;
 }
 .pk-choice.selected .pk-choice-letter {
-  background: var(--accent); color: #fff;
+  background: var(--accent); color: var(--color-primary-contrast);
 }
 .pk-choice-text { flex: 1; }
 
@@ -502,7 +465,7 @@
   border: none; font-weight: 700; font-size: .92rem;
   cursor: pointer; font-family: inherit;
 }
-.pk-submit { background: var(--accent); color: #fff; }
+.pk-submit { background: var(--accent); color: var(--color-primary-contrast); }
 .pk-submit:hover:not(:disabled) { filter: brightness(1.1); }
 .pk-submit:disabled { opacity: .5; cursor: not-allowed; }
 .pk-cancel {
@@ -512,7 +475,7 @@
 .pk-msg { margin-top: 12px; font-size: .88rem; min-height: 1.2em; }
 .pk-problem-modal {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,.78);
+  background: color-mix(in srgb, var(--color-ink) 78%, transparent);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   z-index: 1000;
@@ -536,7 +499,7 @@
   padding: 26px 28px;
   max-width: 720px; width: 100%;
   max-height: 90vh; overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-ink) 50%, transparent);
   transform: scale(0.82);
   opacity: 0;
   transition:
@@ -558,16 +521,16 @@
   gap: 10px;
   padding: 10px 18px;
   margin-bottom: 12px;
-  background: linear-gradient(90deg, rgba(240,173,78,.12), rgba(240,173,78,.04));
-  border: 1px solid rgba(240,173,78,.4);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-warning-solid) 12%, transparent), color-mix(in srgb, var(--color-warning-solid) 4%, transparent));
+  border: 1px solid color-mix(in srgb, var(--color-warning-solid) 40%, transparent);
   border-radius: 10px;
-  color: #b37700;
+  color: var(--color-warning);
   font-size: .88rem;
   font-weight: 600;
 }
 [data-theme="dark"] .spectator-banner {
-  background: linear-gradient(90deg, rgba(240,173,78,.15), rgba(240,173,78,.05));
-  color: #ffc850;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-warning-solid) 15%, transparent), color-mix(in srgb, var(--color-warning-solid) 5%, transparent));
+  color: var(--color-favorite);
 }
 .spectator-banner i { font-size: 1rem; }
 .pk-share-watch {
@@ -587,27 +550,27 @@
   transform: scale(1.08);
 }
 .pk-share-watch.copied {
-  background: #2ecc71;
-  border-color: #2ecc71;
-  color: #fff;
+  background: var(--color-success-solid);
+  border-color: var(--color-success-solid);
+  color: var(--color-primary-contrast);
 }
 </style>
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -681,12 +644,12 @@
     </main>
   </div>
 
-  <script src="/assets/js/auth.js?v=fa21308b"></script>
-  <script src="/assets/js/app.js?v=fa21308b"></script>
-  <script src="/assets/js/topbar.js?v=fa21308b"></script>
-  <script src="/assets/js/sidebar.js?v=fa21308b"></script>
+  <script src="/assets/js/auth.js?v=ba972f7e"></script>
+  <script src="/assets/js/app.js?v=ba972f7e"></script>
+  <script src="/assets/js/topbar.js?v=ba972f7e"></script>
+  <script src="/assets/js/sidebar.js?v=ba972f7e"></script>
 
-  <script src="/assets/js/pages/pk-room.js?v=fa21308b"></script>
-<script src="/assets/js/pk-notify.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/pk-room.js?v=ba972f7e"></script>
+<script src="/assets/js/pk-notify.js?v=ba972f7e"></script>
 </body>
 </html>
