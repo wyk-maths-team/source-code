@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->  
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -30,8 +30,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   
-  <link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
-  <link rel="stylesheet" href="/assets/css/submissions.css?v=fa21308b" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
+  <link rel="stylesheet" href="/assets/css/submissions.css?v=ba972f7e" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
   <style>
@@ -87,13 +87,13 @@
     .adv-filter-buttons button:hover { opacity: 0.85; }
     .adv-filter-buttons .btn-apply {
       background: var(--accent);
-      color: #fff;
+      color: var(--color-text-inverse);
       border-color: var(--accent);
     }
     .adv-filter-buttons .btn-self {
-      background: #f0ad4e;
-      color: #fff;
-      border-color: #f0ad4e;
+      background: var(--color-warning-solid);
+      color: var(--color-text-inverse);
+      border-color: var(--color-warning-solid);
     }
 
     .filter-current {
@@ -110,9 +110,9 @@
       color: var(--accent);
     }
     .btn-remove {
-      background: #dc3545;
-      color: #fff;
-      border: 1px solid #dc3545;
+      background: var(--color-danger);
+      color: var(--color-text-inverse);
+      border: 1px solid var(--color-danger);
       border-radius: 3px;
       padding: 3px 7px;
       cursor: pointer;
@@ -154,7 +154,7 @@
       padding: 0 !important;
       border-radius: 50%;
       background: var(--accent);
-      color: #fff;
+      color: var(--color-text-inverse);
       border: none;
       font-size: 1.1rem;
       line-height: 1;
@@ -176,19 +176,19 @@
 
     /* ========== 待批改提示條 ========== */
     .to-mark-bar {
-      background: #fff3cd;
-      color: #856404;
+      background: var(--color-warning-soft);
+      color: var(--color-warning);
       padding: 0.5rem 1rem;
       border-radius: 4px;
       margin-bottom: 1rem;
       font-weight: 600;
-      border: 1px solid #ffeeba;
+      border: 1px solid var(--color-warning-border);
     }
     .to-mark-bar a { color: inherit; }
     [data-theme="dark"] .to-mark-bar {
-      background: #4d3e1b;
-      color: #dfc88f;
-      border-color: #6b562e;
+      background: var(--color-warning-soft);
+      color: var(--color-warning);
+      border-color: var(--color-warning-border);
     }
 
     /* ========== 過濾信息卡 ========== */
@@ -238,15 +238,15 @@
     }
     .filter-header .meta-btn.info {
       background: var(--accent);
-      color: #fff;
+      color: var(--color-text-inverse);
       border-color: var(--accent);
       text-decoration: none;
     }
     .filter-header .meta-btn.info:hover { opacity: 0.9; }
     .filter-header .meta-btn.purple {
-      background: #7d5bb0;
-      color: #fff;
-      border-color: #7d5bb0;
+      background: var(--color-action-violet);
+      color: var(--color-text-inverse);
+      border-color: var(--color-action-violet);
       text-decoration: none;
     }
 
@@ -303,12 +303,12 @@
       transition: background .15s, border-color .15s;
     }
     .page-link:hover {
-      background: rgba(74,144,217,.1);
+      background: color-mix(in srgb, var(--color-primary) 10%, transparent);
       border-color: var(--accent);
     }
     .page-item.active .page-link {
       background: var(--accent);
-      color: #fff;
+      color: var(--color-text-inverse);
       border-color: var(--accent);
       font-weight: 700;
       cursor: default;
@@ -333,10 +333,10 @@
     }
     .message { margin: 0.5rem 0; font-size: 0.9rem; }
   </style>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -348,9 +348,9 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin-submissions.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/admin-submissions.js?v=ba972f7e"></script>
 </body>
 </html>

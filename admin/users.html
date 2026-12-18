@@ -4,10 +4,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->  
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -24,46 +24,9 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
     .admin-container { background: var(--card-bg); border-radius: 4px; padding: 1.5rem; }
     .form-section { margin-bottom: 2rem; }
@@ -82,9 +45,9 @@
     input:checked + .slider { background-color: var(--accent); }
     input:checked + .slider:before { transform: translateX(26px); }
     .btn { padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-warning { background: #ffc107; color: #000; }
+    .btn-primary { background: var(--accent); color: var(--color-text-inverse); }
+    .btn-danger { background: var(--danger); color: var(--color-text-inverse); }
+    .btn-warning { background: var(--color-favorite); color: var(--color-ink); }
     .users-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
     .users-table th, .users-table td { padding: 0.5rem; border-bottom: 1px solid var(--border-color); }
     .message { margin: 1rem 0; font-size: 0.9rem; }
@@ -110,15 +73,15 @@
     }
     .user-name-link:hover,
     .user-name-link:focus-visible {
-      color: #4a90d9;
-      border-bottom-color: #4a90d9;
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
       outline: none;
     }
   </style>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -181,9 +144,9 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin-users.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/admin-users.js?v=ba972f7e"></script>
 </body>
 </html>
