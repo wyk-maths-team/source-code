@@ -3,9 +3,9 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -18,26 +18,12 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 
 <style>
-  :root {
-    --c-surface: #ffffff; --c-surface-sunken: #f8f9fa; --c-surface-raised: #f0f0f0;
-    --c-surface-muted: #e9ecef; --c-border: #dddddd; --c-border-strong: #bbbbbb;
-    --c-text: #333333; --c-text-muted: #666666; --c-text-subtle: #999999;
-  }
-  :root[data-theme="dark"] {
-    --c-surface: #161b22; --c-surface-sunken: #0d1117; --c-surface-raised: #21262d;
-    --c-surface-muted: #21262d; --c-border: #30363d; --c-border-strong: #484f58;
-    --c-text: #c9d1d9; --c-text-muted: #8b949e; --c-text-subtle: #6e7681;
-  }
-  :root[data-theme="scifi"] {
-    --c-surface: #09101a; --c-surface-sunken: #070d15; --c-surface-raised: #0f2231;
-    --c-surface-muted: #101b26; --c-border: #14313f; --c-border-strong: #1e4a5e;
-    --c-text: #c6eeff; --c-text-muted: #6c8fa3; --c-text-subtle: #546f80;
-  }
+  /* Semantic colours and the neutral --c-* aliases are defined in styles.css. */
 
-  /* ═══════════════ 两栏布局 ═══════════════ */
+/* ═══════════════ 两栏布局 ═══════════════ */
   .settings-layout {
     display: flex;
     max-width: 900px;
@@ -99,14 +85,11 @@
   .setting-label { font-weight: 500; flex: 1 1 auto; min-width: 0; }
   .setting-hint { color: var(--text-secondary); font-size: .8rem; margin-top: 4px; display: block; }
   
-  .btn {
-    padding: 0.4rem 1rem; border: 1px solid var(--border-color); border-radius: 4px;
-    background: var(--card-bg); cursor: pointer; font-size: 0.9rem; transition: all 0.2s;
-  }
-  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .btn-primary:hover { opacity: 0.9; }
-  .btn-danger { background: #dc3545; color: #fff; border-color: #dc3545; }
-  .btn-danger:hover { background: #c82333; }
+  /* .btn base and sizes come from the shared button primitive in styles.css. */
+  .btn-primary { background: var(--color-primary); color: var(--color-primary-contrast); border-color: var(--color-primary); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+  .btn-danger { background: var(--color-danger); color: var(--color-danger-contrast); border-color: var(--color-danger); }
+  .btn-danger:hover:not(:disabled) { background: var(--color-danger-hover); border-color: var(--color-danger-hover); }
   
   .form-control { width: 100%; padding: 0.4rem; border: 1px solid var(--border-color); border-radius: 4px; background: var(--input-bg); color: var(--text-primary); }
   .form-group { margin-bottom: 1rem; }
@@ -130,8 +113,8 @@
   #pfpPreview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color); display: none; }
 
   .message { margin-top: 0.5rem; font-size: 0.9rem; display: none; }
-  .message.ok  { color: #2e7d32; }
-  .message.err { color: #c62828; }
+  .message.ok  { color: var(--color-success); }
+  .message.err { color: var(--color-danger); }
 
   /* 响应式 */
   @media (max-width: 768px) {
@@ -143,13 +126,16 @@
   /* 导航配色选择器 */
   .nav-theme-picker { display: flex; gap: 6px; }
   .nav-theme-btn {
-    padding: 6px 16px; border-radius: 7px; border: 1px solid var(--border-color);
-    background: var(--card-bg); color: var(--text-secondary); cursor: pointer;
-    font-size: .82rem; font-weight: 600; font-family: inherit; transition: all .15s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--button-gap);
+    height: var(--button-height-sm); min-height: var(--button-height-sm); padding: var(--button-padding-sm);
+    border-radius: var(--button-radius); border: var(--button-border-width) solid var(--color-border);
+    background: var(--color-surface); color: var(--color-text-muted); cursor: pointer;
+    font-size: var(--button-font-sm); font-weight: var(--button-font-weight); line-height: var(--button-line-height); font-family: inherit;
+    transition: var(--button-transition);
   }
-  .nav-theme-btn:hover { border-color: var(--accent); color: var(--text-primary); }
-  .nav-theme-btn.active { border-color: var(--accent); color: var(--text-primary); background: rgba(74,144,217,.12); }
-  .nav-theme-btn[data-nav-theme="green"].active { border-color: #1a7f4b; background: rgba(26,127,75,.14); }
+  .nav-theme-btn:hover { border-color: var(--color-primary); color: var(--color-text); }
+  .nav-theme-btn.active { border-color: var(--color-primary); color: var(--color-text); background: var(--color-primary-soft); }
+  .nav-theme-btn[data-nav-theme="green"].active { border-color: var(--color-success); background: var(--color-success-soft); }
 
   /* PDF 渲染清晰度滑块：左边绿（轻快），拉到最右红（最清晰但吃内存） */
   .setting-row-block { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -157,18 +143,18 @@
   #pdfQualityRange {
     -webkit-appearance: none; appearance: none;
     width: 100%; height: 10px; border-radius: 6px; outline: none;
-    background: linear-gradient(90deg, #22c55e 0%, #eab308 55%, #ef4444 100%);
+    background: linear-gradient(90deg, var(--color-success-solid) 0%, var(--color-warning-solid) 55%, var(--color-danger) 100%);
     cursor: pointer;
   }
   #pdfQualityRange::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
     width: 22px; height: 22px; border-radius: 50%;
-    background: #fff; border: 3px solid #1f2937; cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    background: var(--color-text-inverse); border: 3px solid var(--color-ink); cursor: pointer;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 25%, transparent);
   }
   #pdfQualityRange::-moz-range-thumb {
     width: 22px; height: 22px; border-radius: 50%;
-    background: #fff; border: 3px solid #1f2937; cursor: pointer;
+    background: var(--color-text-inverse); border: 3px solid var(--color-ink); cursor: pointer;
   }
   .quality-scale { display: flex; justify-content: space-between; font-size: .78rem; opacity: .7; }
 </style>
@@ -178,10 +164,10 @@
 <meta name="theme-color" content="#1a1a2e">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 
 <body class="index-body">
@@ -460,8 +446,8 @@
 </div>
 
 <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->
-<script src="/assets/js/pages/settings.js?v=fa21308b"></script>
+<script src="/assets/js/pages/settings.js?v=ba972f7e"></script>
 </body>
 </html>
