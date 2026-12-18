@@ -8,7 +8,7 @@ html.bs-active body > *:not(.bs) {
 }
 
 html.bs-active {
-  background: #3b0a0a;
+  background: var(--color-banned-screen-bg);
 }
 
 .bs {
@@ -20,9 +20,9 @@ html.bs-active {
   justify-content: center;
   padding: 24px;
   background:
-    radial-gradient(circle at 50% 0%, #7f1d1d 0%, #450a0a 45%, #1a0505 100%);
+    radial-gradient(circle at 50% 0%, var(--color-banned-red) 0%, var(--color-banned-red-deep) 45%, var(--color-banned-gradient-bottom) 100%);
   font-family: inherit;
-  color: #fee2e2;
+  color: var(--color-banned-pale);
   text-align: center;
 }
 
@@ -30,14 +30,14 @@ html.bs-active {
   max-width: 560px;
   padding: 40px 32px;
   border-radius: 20px;
-  background: rgba(69, 10, 10, .72);
-  border: 1px solid rgba(248, 113, 113, .35);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+  background: color-mix(in srgb, var(--color-banned-red-deep) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-banned-bright) 35%, transparent);
+  box-shadow: 0 30px 80px color-mix(in srgb, var(--color-ink) 50%, transparent);
 }
 
 .bs__icon {
   font-size: 3.2rem;
-  color: #f87171;
+  color: var(--color-banned-bright);
   margin-bottom: 12px;
 }
 
@@ -46,22 +46,22 @@ html.bs-active {
   font-size: 1.9rem;
   font-weight: 800;
   letter-spacing: .01em;
-  color: #fecaca;
+  color: var(--color-banned-soft);
 }
 
 .bs__line {
   margin: 8px 0;
   font-size: 1rem;
   line-height: 1.7;
-  color: #fecaca;
+  color: var(--color-banned-soft);
 }
 
-.bs__line strong { color: #fff; font-weight: 800; }
+.bs__line strong { color: var(--color-primary-contrast); font-weight: 800; }
 
 .bs__hint {
   margin-top: 24px;
   font-size: .82rem;
-  color: rgba(254, 226, 226, .6);
+  color: color-mix(in srgb, var(--color-banned-pale) 60%, transparent);
 }
 
 @media (max-width: 520px) {
