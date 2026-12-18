@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
     .pkb-page {
       min-height: calc(100vh - 64px);
@@ -32,7 +32,7 @@
       border: 1px solid var(--border-color);
       border-radius: 16px;
       padding: 1.6rem;
-      box-shadow: 0 8px 32px rgba(0,0,0,.10);
+      box-shadow: 0 8px 32px color-mix(in srgb, var(--color-ink) 10%, transparent);
     }
 
     /* ── 顶部：计时 + 奖池 ── */
@@ -44,11 +44,11 @@
       font-size: 3rem; font-weight: 800; line-height: 1;
       font-variant-numeric: tabular-nums; letter-spacing: -.02em;
     }
-    .pkb-timer.warn { color: #e3a008; }
-    .pkb-timer.danger { color: #e74c3c; animation: pkbPulse 1s ease-in-out infinite; }
+    .pkb-timer.warn { color: var(--color-warning-solid); }
+    .pkb-timer.danger { color: var(--color-danger); animation: pkbPulse 1s ease-in-out infinite; }
     @keyframes pkbPulse { 0%,100%{opacity:1} 50%{opacity:.55} }
     .pkb-moneys { text-align: right; font-size: .85rem; color: var(--text-secondary); line-height: 1.7; }
-    .pkb-moneys b { color: #2ecc71; font-size: 1.05rem; }
+    .pkb-moneys b { color: var(--color-success-solid); font-size: 1.05rem; }
 
     /* ── 三个色块 ── */
     .pkb-blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
@@ -66,22 +66,22 @@
       min-height: 128px;
       display: flex; flex-direction: column; justify-content: center; gap: 6px;
     }
-    .pkb-block:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+    .pkb-block:hover { transform: translateY(-2px); box-shadow: 0 6px 18px color-mix(in srgb, var(--color-ink) 16%, transparent); }
     .pkb-block:active { transform: translateY(0); }
 
     /* 状态：未做 / AC / WA / PS */
-    .pkb-block.todo { background: rgba(127,127,127,.10); border-color: rgba(127,127,127,.28); }
-    .pkb-block.ac   { background: rgba(46,204,113,.16); border-color: #2ecc71; }
-    .pkb-block.wa   { background: rgba(231,76,60,.14);  border-color: #e74c3c; }
-    .pkb-block.ps   { background: rgba(227,160,8,.16);  border-color: #e3a008; }
+    .pkb-block.todo { background: color-mix(in srgb, var(--color-text-muted) 10%, transparent); border-color: color-mix(in srgb, var(--color-text-muted) 28%, transparent); }
+    .pkb-block.ac   { background: color-mix(in srgb, var(--color-success-solid) 16%, transparent); border-color: var(--color-success-solid); }
+    .pkb-block.wa   { background: color-mix(in srgb, var(--color-danger) 14%, transparent);  border-color: var(--color-danger); }
+    .pkb-block.ps   { background: color-mix(in srgb, var(--color-warning-solid) 16%, transparent);  border-color: var(--color-warning-solid); }
 
     .pkb-block .qname {
       font-size: .72rem; font-weight: 700; letter-spacing: .08em;
       text-transform: uppercase; color: var(--text-secondary);
     }
-    .pkb-block.ac .qname { color: #1e8449; }
-    .pkb-block.wa .qname { color: #c0392b; }
-    .pkb-block.ps .qname { color: #b9770e; }
+    .pkb-block.ac .qname { color: var(--color-success); }
+    .pkb-block.wa .qname { color: var(--color-danger); }
+    .pkb-block.ps .qname { color: var(--color-warning); }
     [data-theme="dark"] .pkb-block.ac .qname,
     [data-theme="dark"] .pkb-block.wa .qname,
     [data-theme="dark"] .pkb-block.ps .qname { color: inherit; opacity: .85; }
@@ -109,7 +109,7 @@
       font-weight: 700; font-size: .95rem;
       display: flex; align-items: center; gap: .45rem;
     }
-    .pkb-side .who .me { font-size: .7rem; padding: 1px 7px; border-radius: 8px; background: var(--accent); color: #fff; }
+    .pkb-side .who .me { font-size: .7rem; padding: 1px 7px; border-radius: 8px; background: var(--accent); color: var(--color-primary-contrast); }
     .pkb-link {
       color: inherit;
       text-decoration: none;
@@ -120,11 +120,11 @@
     .pkb-side .meta { font-size: .78rem; color: var(--text-secondary); margin-top: 3px; }
     .pkb-side .pips { display: flex; gap: 5px; margin-top: 7px; }
     .pkb-side .pip {
-      width: 100%; height: 7px; border-radius: 4px; background: rgba(127,127,127,.22);
+      width: 100%; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--color-text-muted) 22%, transparent);
     }
-    .pkb-side .pip.ac { background: #2ecc71; }
-    .pkb-side .pip.wa { background: #e74c3c; }
-    .pkb-side .pip.ps { background: #e3a008; }
+    .pkb-side .pip.ac { background: var(--color-success-solid); }
+    .pkb-side .pip.wa { background: var(--color-danger); }
+    .pkb-side .pip.ps { background: var(--color-warning-solid); }
 
     /* ── 底部：宣布结束 ── */
     .pkb-footer {
@@ -137,19 +137,19 @@
       color: var(--text-primary); cursor: pointer; font-size: .88rem;
     }
     .pkb-endbtn.armed {
-      background: #e3a008; border-color: #e3a008; color: #1a1a1a;
+      background: var(--color-warning-solid); border-color: var(--color-warning-solid); color: var(--color-warning-contrast);
     }
     .pkb-endbtn:disabled { opacity: .5; cursor: not-allowed; }
     .pkb-endnote { font-size: .82rem; color: var(--text-secondary); }
-    .pkb-endnote.opp { color: #e3a008; font-weight: 600; }
+    .pkb-endnote.opp { color: var(--color-warning-solid); font-weight: 600; }
 
     .pkb-hint {
       margin-top: 1rem; font-size: .76rem; color: var(--text-secondary);
       line-height: 1.6;
     }
     .pkb-err {
-      background: rgba(231,76,60,.08); border: 1px solid rgba(231,76,60,.4);
-      border-radius: 10px; padding: 1rem; color: #e74c3c; font-size: .88rem;
+      background: color-mix(in srgb, var(--color-danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+      border-radius: 10px; padding: 1rem; color: var(--color-danger); font-size: .88rem;
     }
   </style>
 </head>
@@ -166,12 +166,12 @@
     </main>
   </div>
 
-            <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+            <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+        <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
       <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->              <script src="/assets/js/pages/pk-bet-room.js?v=fa21308b"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->              <script src="/assets/js/pages/pk-bet-room.js?v=ba972f7e"></script>
   </body>
 </html>
