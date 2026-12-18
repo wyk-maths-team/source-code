@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
-  <link rel="stylesheet" href="/assets/css/submissions.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
+  <link rel="stylesheet" href="/assets/css/submissions.css?v=ba972f7e" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <style>
     .submissions-table thead th {
@@ -73,40 +73,53 @@
       flex-wrap: wrap;
     }
     .adv-filter-buttons button {
-      padding: 4px 10px;
-      border: 1px solid var(--border-color);
-      border-radius: 3px;
-      font-size: 0.78rem;
-      cursor: pointer;
-      white-space: nowrap;
-      background: var(--card-bg);
-      color: var(--text-primary);
-      transition: opacity 0.15s;
-      line-height: 1.2;
-    }
-    .adv-filter-buttons button:hover { opacity: 0.85; }
-    .adv-filter-buttons .btn-apply {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .adv-filter-buttons .btn-self {
-      background: #f0ad4e;
-      color: #fff;
-      border-color: #f0ad4e;
-    }
-    .btn-remove {
-      background: #dc3545;
-      color: #fff;
-      border: 1px solid #dc3545;
-      border-radius: 3px;
-      padding: 3px 7px;
-      cursor: pointer;
-      font-size: 0.75rem;
-      line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 4px;
+      height: var(--button-height-xs);
+      min-height: var(--button-height-xs);
+      padding: var(--button-padding-xs);
+      border: var(--button-border-width) solid var(--color-border);
+      border-radius: var(--button-radius);
+      font-family: inherit;
+      font-size: var(--button-font-xs);
+      font-weight: var(--button-font-weight);
+      cursor: pointer;
+      white-space: nowrap;
+      background: var(--color-surface);
+      color: var(--color-text);
+      transition: var(--button-transition);
+      line-height: 1;
+    }
+    .adv-filter-buttons button:hover { opacity: 0.85; }
+    .adv-filter-buttons .btn-apply {
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
+      border-color: var(--color-primary);
+    }
+    .adv-filter-buttons .btn-self {
+      background: var(--color-warning-solid);
+      color: var(--color-warning-contrast);
+      border-color: var(--color-warning-solid);
+    }
+    .btn-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--button-height-xs);
+      min-height: var(--button-height-xs);
+      padding: var(--button-padding-xs);
+      border: var(--button-border-width) solid var(--color-danger);
+      border-radius: var(--button-radius);
+      background: var(--color-danger);
+      color: var(--color-danger-contrast);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: var(--button-font-xs);
+      font-weight: var(--button-font-weight);
+      line-height: 1;
+      transition: var(--button-transition);
     }
     .btn-remove:hover { opacity: 0.85; }
 
@@ -137,24 +150,15 @@
       font-size: 1.4rem;
       color: var(--text-primary);
     }
-    .header-actions .btn {
-      padding: 0.4rem 1rem;
-      border: 1px solid var(--border-color);
-      border-radius: 4px;
-      background: var(--card-bg);
-      color: var(--text-primary);
-      text-decoration: none;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
+    .header-actions .btn { text-decoration: none; }
 
     #refreshSubmissionsBtn {
-      width: 38px;
-      height: 38px;
+      width: var(--button-height-lg);
+      height: var(--button-height-lg);
       padding: 0 !important;
       border-radius: 50%;
-      background: var(--accent);
-      color: #fff;
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
       border: none;
       font-size: 1.1rem;
       line-height: 1;
@@ -168,7 +172,7 @@
     #refreshSubmissionsBtn:hover:not(:disabled) {
       background: var(--accent-hover);
       transform: scale(1.05);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      box-shadow: var(--shadow-md);
     }
     #refreshSubmissionsBtn:active:not(:disabled) {
       transform: scale(0.92);
@@ -229,24 +233,35 @@
 .filter-header .meta-btn {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 4px 12px;
-  color: var(--text-secondary);
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  height: var(--button-height-sm);
+  min-height: var(--button-height-sm);
+  padding: var(--button-padding-sm);
+  border: var(--button-border-width) solid var(--color-border);
+  border-radius: var(--button-radius);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--button-font-sm);
+  font-weight: var(--button-font-weight);
+  line-height: var(--button-line-height);
+  transition: var(--button-transition);
 }
 .filter-header .meta-btn.info {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-color: var(--color-primary);
   text-decoration: none;
 }
 .filter-header .meta-btn.info:hover {
   opacity: 0.9;
 }
 .filter-header .meta-btn.purple {
-  background: #7d5bb0;
-  color: #fff;
-  border-color: #7d5bb0;
+  background: var(--color-action-violet);
+  color: var(--color-action-violet-contrast);
+  border-color: var(--color-action-violet);
   text-decoration: none;
 }
 /* ═══════════════ Loading Overlay ═══════════════ */
@@ -261,7 +276,7 @@
 .table-loading-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, .72);
+  background: var(--color-loading-backdrop);
   backdrop-filter: blur(1.5px);
   -webkit-backdrop-filter: blur(1.5px);
   display: flex;
@@ -274,9 +289,6 @@
   border-radius: 4px;
 }
 
-:root[data-theme="dark"] .table-loading-overlay {
-  background: rgba(13, 17, 23, .72);
-}
 
 .table-loading-overlay.show {
   opacity: 1;
@@ -308,15 +320,6 @@
   font-weight: 500;
 }
 /* ═══════════════ 分頁切換遮罩 ═══════════════ */
-:root {
-  --page-overlay-bg: rgba(255, 255, 255, 0.6);
-}
-:root[data-theme="dark"] {
-  --page-overlay-bg: rgba(13, 17, 23, 0.6);
-}
-:root[data-theme="scifi"] {
-  --page-overlay-bg: rgba(4, 7, 13, 0.66);
-}
 
 .table-responsive {
   position: relative;
@@ -326,7 +329,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--page-overlay-bg);
+  background: var(--color-overlay-page);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease;
@@ -346,7 +349,7 @@
   display: inline-block;
   height: 14px;
   border-radius: 4px;
-  background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%);
+  background: linear-gradient(90deg, var(--color-surface-muted) 25%, var(--color-surface-inset) 50%, var(--color-surface-muted) 75%);
   background-size: 200% 100%;
   animation: skeletonShimmer 1.5s infinite;
   vertical-align: middle;
@@ -357,10 +360,6 @@
   100% { background-position: 200% 0; }
 }
 
-:root[data-theme="dark"] .skeleton-line {
-  background: linear-gradient(90deg, #2a2a2a 25%, #3a3a3a 50%, #2a2a2a 75%);
-  background-size: 200% 100%;
-}
 /*  長答案折疊 */
 .answer-toggle {
   cursor: pointer;
@@ -372,7 +371,7 @@
   word-break: break-all;
 }
 .answer-toggle:hover {
-  background: rgba(74, 144, 217, .12);
+  background: var(--color-primary-soft);
 }
 .answer-toggle::after {
   content: ' ▸';
@@ -384,7 +383,7 @@
   content: ' ▾';
 }
 .answer-toggle[data-expanded="true"] {
-  background: rgba(74, 144, 217, .08);
+  background: var(--color-primary-soft);
 }
 .answer-toggle[data-expanded="true"] .answer-preview { display: none; }
 .answer-toggle[data-expanded="false"] .answer-full { display: none; }
@@ -396,7 +395,7 @@
   color: var(--text-secondary); cursor: pointer; font-size: .72rem; line-height: 1;
   vertical-align: middle; transition: all .15s ease;
 }
-.copy-subid:hover { color: var(--accent); border-color: var(--accent); background: rgba(74,144,217,.08); }
+.copy-subid:hover { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-primary-soft); }
 
 
     /* ═══════════════════════════════════════════════════════════
@@ -408,7 +407,7 @@
       border: 1px solid var(--border-color);
       border-radius: 18px;
       padding: 1.45rem 1.55rem 1.05rem;
-      box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04);
+      box-shadow: 0 14px 34px -28px color-mix(in srgb, var(--color-ink) 24%, transparent), 0 1px 3px color-mix(in srgb, var(--color-ink) 4%, transparent);
     }
     .submissions-wrapper .header-actions { margin-bottom: .95rem; align-items: center; }
     .header-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -485,25 +484,25 @@
     .filter-field #formTime > input { min-width: 0; }
     .filter-field .adv-filter-buttons { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .filter-field .adv-filter-buttons button {
-      padding: 6px 11px; border-radius: 8px;
-      border: 1px solid var(--border-color);
-      background: var(--card-bg); color: var(--text-secondary);
-      font-family: inherit; font-size: .75rem; font-weight: 600; line-height: 1.25;
-      cursor: pointer; white-space: nowrap; transition: all .15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--button-gap);
+      height: var(--button-height-sm); min-height: var(--button-height-sm);
+      padding: var(--button-padding-sm); border-radius: var(--button-radius);
+      border: var(--button-border-width) solid var(--color-border);
+      background: var(--color-surface); color: var(--color-text-muted);
+      font-family: inherit; font-size: var(--button-font-sm); font-weight: var(--button-font-weight); line-height: var(--button-line-height);
+      cursor: pointer; white-space: nowrap; transition: var(--button-transition);
     }
     .filter-field .adv-filter-buttons button:hover {
       border-color: var(--accent); color: var(--accent);
       background: color-mix(in srgb, var(--accent) 7%, var(--card-bg)); opacity: 1;
     }
-    .filter-field .adv-filter-buttons .btn-apply { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .filter-field .adv-filter-buttons .btn-apply:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; filter: brightness(1.04); }
+    .filter-field .adv-filter-buttons .btn-apply { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-contrast); }
+    .filter-field .adv-filter-buttons .btn-apply:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); color: var(--color-primary-contrast); filter: brightness(1.04); }
     .filter-field .adv-filter-buttons .btn-self {
-      background: color-mix(in srgb, #f59e0b 13%, var(--card-bg));
-      border-color: color-mix(in srgb, #f59e0b 35%, var(--border-color));
-      color: #b45309;
+      background: var(--color-warning-soft);
+      border-color: var(--color-warning-border);
+      color: var(--color-warning);
     }
-    [data-theme="dark"] .filter-field .adv-filter-buttons .btn-self,
-    [data-theme="scifi"] .filter-field .adv-filter-buttons .btn-self { color: #fbbf24; }
     .filter-field .filter-current {
       margin-top: 0; padding: 8px 10px; min-height: 36px; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border-color));
@@ -511,7 +510,7 @@
       background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
       font-size: .8rem;
     }
-    .filter-field .btn-remove { border-radius: 6px; padding: 3px 6px; font-size: .68rem; background: var(--danger); border-color: var(--danger); }
+    .filter-field .btn-remove { height: var(--button-height-xs); min-height: var(--button-height-xs); border-radius: var(--button-radius); padding: var(--button-padding-xs); font-size: var(--button-font-xs); background: var(--color-danger); border-color: var(--color-danger); color: var(--color-danger-contrast); }
 
     /* table */
     .submissions-wrapper .table-responsive {
@@ -543,22 +542,22 @@
     .submissions-wrapper #paginationBottom { margin-top: .8rem; margin-bottom: .1rem; }
     .submissions-wrapper .pagination-list { gap: 6px !important; }
     .submissions-wrapper .page-link {
-      min-width: 32px; height: 32px; padding: 0 .5rem;
-      border: 1px solid var(--border-color); border-radius: 9px;
-      background: var(--card-bg); color: var(--text-secondary);
-      font-size: .8rem; font-weight: 600; transition: all .15s;
+      min-width: var(--button-height-sm); height: var(--button-height-sm); padding: 0 var(--space-2);
+      border: var(--button-border-width) solid var(--color-border); border-radius: var(--button-radius);
+      background: var(--color-surface); color: var(--color-text-muted);
+      font-size: var(--button-font-sm); font-weight: var(--button-font-weight); transition: var(--button-transition);
     }
     .submissions-wrapper .page-link:hover {
       border-color: var(--accent); color: var(--accent);
       background: color-mix(in srgb, var(--accent) 8%, var(--card-bg));
     }
     .submissions-wrapper .page-item.active .page-link {
-      background: var(--accent); border-color: var(--accent); color: #fff;
+      background: var(--accent); border-color: var(--accent); color: var(--color-primary-contrast);
       box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--accent) 55%, transparent);
     }
     .submissions-wrapper .page-item.disabled .page-link { color: var(--text-secondary); opacity: .38; background: transparent; border-color: var(--border-color); }
     .submissions-wrapper .page-item.ellipsis .page-link { border-color: transparent; background: transparent; }
-   .submissions-wrapper .page-link.arrow { font-size: 1rem; padding: 0 10px; }
+   .submissions-wrapper .page-link.arrow { font-size: 1rem; padding: 0 var(--space-3); }
 
     .filter-field--school select { font-weight: 500; }
 
@@ -583,10 +582,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -596,10 +595,10 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/submissions.js?v=fa21308b"></script>
-<script src="/assets/js/tour.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/submissions.js?v=ba972f7e"></script>
+<script src="/assets/js/tour.js?v=ba972f7e"></script>
 </body>
 </html>

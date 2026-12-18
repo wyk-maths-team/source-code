@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -21,83 +21,9 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    [data-theme="scifi"] {
-      --card-bg: #09101a;
-      --border-color: #14313f;
-      --text-primary: #c6eeff;
-      --text-secondary: #6c8fa3;
-      --accent: #00e5ff;
-      --hover-bg: #0f2231;
-      --table-hover-bg: #0f2231;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
-
-    :root {
-      --card-bg: #fff;
-      --border-color: var(--c-border);
-      --text-primary: #212529;
-      --text-secondary: #6c757d;
-      --accent: #337ab7;
-      --danger: #dc3545;
-      --hover-bg: #e9ecef;
-      --table-hover-bg: #f0f7ff;
-    }
-    [data-theme="dark"] {
-      --card-bg: #1e1e1e;
-      --border-color: #444;
-      --text-primary: #e0e0e0;
-      --text-secondary: #aaa;
-      --hover-bg: #2c2c2c;
-      --table-hover-bg: #2a2a2a;
-    }
-    [data-theme="scifi"] {
-      --card-bg: #09101a;
-      --border-color: #14313f;
-      --text-primary: #c6eeff;
-      --text-secondary: #6c8fa3;
-      --accent: #00e5ff;
-      --hover-bg: #0f2231;
-      --table-hover-bg: #0f2231;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
     .leaderboard-container {
       background: var(--card-bg);
@@ -129,7 +55,7 @@
     .period-tabs {
       display: inline-flex;
       gap: 3px;
-      background: var(--hover-bg);
+      background: var(--color-surface-raised);
       padding: 3px;
       border-radius: 6px;
       border: 1px solid var(--border-color);
@@ -154,55 +80,22 @@
     .period-btn.active {
       background: var(--card-bg);
       color: var(--accent);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
-    }
-    [data-theme="dark"] .period-btn.active {
-      background: var(--c-text);
-      color: #5ea5dc;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
-    }
-    [data-theme="scifi"] .period-btn.active {
-      background: #0f2231;
-      color: #00e5ff;
-      box-shadow: 0 1px 3px rgba(0,229,255,.18);
+      box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 12%, transparent);
     }
 
     .btn-group {
       display: flex;
       gap: 0.5rem;
     }
-    .btn {
-      padding: 0.4rem 1rem;
-      border: 1px solid var(--border-color);
-      border-radius: 4px;
-      background: var(--card-bg);
-      color: var(--text-primary);
-      cursor: pointer;
-      font-size: 0.9rem;
-      text-decoration: none;
-      transition: background 0.2s;
-      display: inline-block;
-    }
-    .btn:hover {
-      background: var(--hover-bg);
-    }
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: default;
-      pointer-events: none;
-    }
-    .btn.disabled {
-      opacity: 0.6;
-      pointer-events: none;
-      cursor: default;
-    }
+    /* .btn base/tone/metrics come from styles.css (unified button primitive). */
     .btn-info {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
+      border-color: var(--color-primary);
     }
     .btn-info:hover {
-      background: #286090;
+      background: var(--color-primary-hover);
+      border-color: var(--color-primary-hover);
     }
 
     .submissions-table {
@@ -222,48 +115,22 @@
       color: var(--c-text);
     }
     .submissions-table tbody tr:hover {
-      background: var(--table-hover-bg);
+      background: var(--color-primary-soft);
     }
     .submissions-table tr.mine {
-      background: #fffde7 !important;
+      background: var(--color-highlight-row-bg) !important;
       font-weight: 500;
     }
     .submissions-table tr.mine td {
-      border-bottom-color: #ffe082;
-    }
-    [data-theme="dark"] .submissions-table th {
-      background: var(--c-text);
-      color: var(--c-border);
-    }
-    [data-theme="dark"] .submissions-table td {
-      border-bottom-color: var(--border-color);
-    }
-    [data-theme="dark"] .submissions-table tr.mine {
-      background: #3e3a20 !important;
-    }
-    [data-theme="dark"] .submissions-table tr.mine td {
-      border-bottom-color: #5c5518;
+      border-bottom-color: var(--color-highlight-row-border);
     }
     /* 科幻主题：表头与「自己」高亮，否则会落回 #e9ecef 浅灰 */
-    [data-theme="scifi"] .submissions-table th {
-      background: #0a1520;
-      color: #9fe8ff;
-    }
-    [data-theme="scifi"] .submissions-table td {
-      border-bottom-color: var(--border-color);
-    }
-    [data-theme="scifi"] .submissions-table tr.mine {
-      background: #0d2430 !important;
-    }
-    [data-theme="scifi"] .submissions-table tr.mine td {
-      border-bottom-color: #12455a;
-    }
 
     .spinner {
       display: inline-block;
       width: 18px;
       height: 18px;
-      border: 2px solid rgba(0,0,0,0.2);
+      border: 2px solid color-mix(in srgb, var(--color-text-muted) 25%, transparent);
       border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -271,13 +138,9 @@
       margin-right: 6px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    [data-theme="dark"] .spinner {
-      border-color: rgba(255,255,255,0.2);
-    }
 
     .text-center { text-align: center; }
     .text-danger { color: var(--danger); }
-    [data-theme="dark"] .text-danger { color: #ff8888; }
 
     /* ===== Hover tooltip ===== */
     #userTooltip {
@@ -287,7 +150,7 @@
       background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 8px;
-      box-shadow: 0 8px 28px rgba(0,0,0,.18);
+      box-shadow: var(--shadow-lg);
       padding: 10px 14px;
       display: none;
       align-items: center;
@@ -308,7 +171,7 @@
       object-fit: cover;
       flex-shrink: 0;
       border: 2px solid var(--border-color);
-      background: var(--hover-bg);
+      background: var(--color-surface-raised);
     }
     #userTooltip .tip-avatar.placeholder {
       display: flex;
@@ -365,8 +228,8 @@
       align-items: center;
       justify-content: center;
       font-size: 13px;
-      color: #fff;
-      background: var(--hero-bg, #2e5fa0);
+      color: var(--color-text-inverse);
+      background: var(--hero-bg);
     }
     .user-avatar-wrap .online-dot {
       position: absolute;
@@ -375,15 +238,15 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #2ecc71;
+      background: var(--color-success);
       border: 2px solid var(--card-bg);
-      box-shadow: 0 0 0 0 rgba(46,204,113,.7);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 70%, transparent);
       animation: pulseDot 2s infinite;
     }
     @keyframes pulseDot {
-      0%   { box-shadow: 0 0 0 0 rgba(46,204,113,.7); }
-      70%  { box-shadow: 0 0 0 6px rgba(46,204,113,0); }
-      100% { box-shadow: 0 0 0 0 rgba(46,204,113,0); }
+      0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 70%, transparent); }
+      70%  { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-success) 0%, transparent); }
+      100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 0%, transparent); }
     }
     [data-theme="dark"] .user-avatar-wrap .online-dot {
       border-color: var(--card-bg);
@@ -401,7 +264,7 @@
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: #2ecc71;
+      background: var(--color-success);
       border: 2px solid var(--card-bg);
     }
 
@@ -450,26 +313,26 @@
 
     .user-rating:hover {
       transform: translateY(-1px);
-      box-shadow: 0 2px 10px rgba(0,0,0,.15);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--color-ink) 15%, transparent);
     }
 
     [data-theme="dark"] .user-rating {
-      background: rgba(255,255,255,.04);
+      background: color-mix(in srgb, var(--color-text-inverse) 4%, transparent);
     }
 
     /*  2900+：黑金传奇 */
     .user-rating--legend {
-      color: #FBBF24;
-      border-color: #FBBF24;
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      color: var(--color-favorite);
+      border-color: var(--color-favorite);
+      background: linear-gradient(135deg, var(--color-rating-legend-from) 0%, var(--color-rating-legend-to) 100%);
       padding: 2px 10px;
-      text-shadow: 0 0 8px rgba(251, 191, 36, .55);
+      text-shadow: 0 0 8px color-mix(in srgb, var(--color-favorite) 55%, transparent);
       animation: legendPulse 2.2s ease-in-out infinite alternate;
     }
 
     @keyframes legendPulse {
-      from { box-shadow: 0 0 6px rgba(251, 191, 36, .35); }
-      to   { box-shadow: 0 0 16px rgba(251, 191, 36, .75); }
+      from { box-shadow: 0 0 6px color-mix(in srgb, var(--color-favorite) 35%, transparent); }
+      to   { box-shadow: 0 0 16px color-mix(in srgb, var(--color-favorite) 75%, transparent); }
     }
 
     /*  2600+：额外光晕 */
@@ -497,25 +360,16 @@
       border-radius: 50%;
       font-size: .72rem;
       text-decoration: none;
-      color: #6a3fc9;
-      background: rgba(142, 92, 247, .16);
-      border: 1px solid rgba(142, 92, 247, .35);
+      color: var(--color-pk-accent-fg);
+      background: color-mix(in srgb, var(--color-violet) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--color-violet) 35%, transparent);
       transition: transform .12s ease, background .12s ease;
       flex: 0 0 auto;
     }
     .pk-eye:hover {
       transform: scale(1.15);
-      background: rgba(142, 92, 247, .3);
-      color: #4b21a3;
-    }
-    [data-theme="dark"] .pk-eye {
-      color: #cbb4ff;
-      background: rgba(142, 92, 247, .22);
-      border-color: rgba(142, 92, 247, .45);
-    }
-    [data-theme="dark"] .pk-eye:hover {
-      background: rgba(142, 92, 247, .38);
-      color: #eadfff;
+      background: color-mix(in srgb, var(--color-violet) 30%, transparent);
+      color: var(--color-pk-accent-fg-hover);
     }
 
 
@@ -528,7 +382,7 @@
       border: 1px solid var(--border-color);
       border-radius: 18px;
       padding: 1.45rem 1.55rem 1.15rem;
-      box-shadow: 0 14px 34px -28px rgba(15,23,42,.24), 0 1px 3px rgba(15,23,42,.04);
+      box-shadow: var(--shadow-lg);
     }
     .leaderboard-container .page-header { margin-bottom: 1.05rem; gap: .8rem 1rem; }
     .leaderboard-container .page-header h1 { font-size: 1.62rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; color: var(--text-primary); }
@@ -549,17 +403,17 @@
     .leaderboard-container .period-btn.active {
       background: var(--card-bg);
       color: var(--accent);
-      box-shadow: 0 1px 4px rgba(0,0,0,.10), 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--color-ink) 10%, transparent), 0 0 0 1px color-mix(in srgb, var(--color-primary) 14%, transparent);
     }
     .leaderboard-container .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .leaderboard-container .btn-group .btn {
-      display: inline-flex; align-items: center; gap: 5px;
-      min-height: 34px; padding: .45rem .88rem;
-      border-radius: 9px;
-      border: 1px solid var(--border-color);
-      background: var(--card-bg); color: var(--text-secondary);
-      font-family: inherit; font-size: .8rem; font-weight: 600; line-height: 1.4;
-      transition: all .15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--button-gap);
+      height: var(--button-height-sm); min-height: var(--button-height-sm); padding: var(--button-padding-sm);
+      border-radius: var(--button-radius);
+      border: var(--button-border-width) solid var(--color-border);
+      background: var(--color-surface); color: var(--color-text-muted);
+      font-family: inherit; font-size: var(--button-font-sm); font-weight: var(--button-font-weight); line-height: var(--button-line-height);
+      transition: var(--button-transition);
     }
     .leaderboard-container .btn-group .btn:hover {
       border-color: var(--accent); color: var(--accent);
@@ -568,11 +422,11 @@
     .leaderboard-container .btn-group .btn.btn-info,
     .leaderboard-container .btn-group .btn.btn-info:disabled {
       opacity: 1;
-      background: var(--accent); border-color: var(--accent); color: #fff;
+      background: var(--accent); border-color: var(--accent); color: var(--color-primary-contrast);
       box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent);
       cursor: default;
     }
-    .leaderboard-container .btn-group .btn.btn-info:hover { background: var(--accent); color: #fff; filter: brightness(1.05); }
+    .leaderboard-container .btn-group .btn.btn-info:hover { background: var(--accent); color: var(--color-primary-contrast); filter: brightness(1.05); }
     .leaderboard-container #refreshBtn { min-width: 0; }
     .leaderboard-container #refreshBtn .rf-time { font-size: .72em; opacity: .8; }
 
@@ -583,7 +437,7 @@
       border-radius: 14px;
       border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border-color));
       background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 10%, var(--card-bg)), var(--card-bg) 62%);
-      box-shadow: 0 6px 18px -12px rgba(15,23,42,.22);
+      box-shadow: var(--shadow-md);
       flex-wrap: wrap;
     }
     .lb-me-card[hidden] { display: none !important; }
@@ -665,12 +519,9 @@
       background: color-mix(in srgb, var(--text-secondary) 9%, transparent);
       box-sizing: border-box;
     }
-    .rank-pill.rank-1 { color: #92400e; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #fcd34d; box-shadow: 0 2px 8px -2px rgba(245,158,11,.35); }
-    .rank-pill.rank-2 { color: #334155; background: linear-gradient(135deg, #f8fafc, #e2e8f0); border: 1px solid #cbd5e1; }
-    .rank-pill.rank-3 { color: #7c2d12; background: linear-gradient(135deg, #ffedd5, #fed7aa); border: 1px solid #fdba74; }
-    :root[data-theme="dark"] .rank-pill.rank-1, :root[data-theme="scifi"] .rank-pill.rank-1 { color: #fde68a; background: linear-gradient(135deg, rgba(245,158,11,.26), rgba(245,158,11,.10)); border-color: rgba(245,158,11,.40); box-shadow: none; }
-    :root[data-theme="dark"] .rank-pill.rank-2, :root[data-theme="scifi"] .rank-pill.rank-2 { color: #e2e8f0; background: linear-gradient(135deg, rgba(148,163,184,.24), rgba(148,163,184,.10)); border-color: rgba(148,163,184,.38); }
-    :root[data-theme="dark"] .rank-pill.rank-3, :root[data-theme="scifi"] .rank-pill.rank-3 { color: #fdba74; background: linear-gradient(135deg, rgba(249,115,22,.26), rgba(249,115,22,.10)); border-color: rgba(249,115,22,.40); }
+    .rank-pill.rank-1 { color: var(--color-medal-gold-fg); background: linear-gradient(135deg, var(--color-medal-gold-from), var(--color-medal-gold-to)); border: 1px solid var(--color-medal-gold-to); box-shadow: 0 2px 8px -2px var(--color-medal-gold-glow); }
+    .rank-pill.rank-2 { color: var(--color-medal-silver-fg); background: linear-gradient(135deg, var(--color-medal-silver-from), var(--color-medal-silver-to)); border: 1px solid var(--color-medal-silver-to); }
+    .rank-pill.rank-3 { color: var(--color-medal-bronze-fg); background: linear-gradient(135deg, var(--color-medal-bronze-from), var(--color-medal-bronze-to)); border: 1px solid var(--color-medal-bronze-to); }
 
     /* ── All Users / School scope toggle + school column ── */
     .leaderboard-container .scope-tabs {
@@ -679,7 +530,7 @@
     }
     .leaderboard-container .scope-tabs .period-btn i { margin-right: 5px; font-size: .88em; }
     .leaderboard-container .scope-tabs .period-btn.active {
-      background: var(--accent); color: #fff;
+      background: var(--accent); color: var(--color-primary-contrast);
       box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent);
     }
     .leaderboard-container .lb-school-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
@@ -691,7 +542,7 @@
     .leaderboard-container .lb-school-link:hover > span:last-child { color: var(--accent); text-decoration: underline; }
     .leaderboard-container .lb-school-logo {
       width: 22px; height: 22px; flex: none; object-fit: contain; border-radius: 5px;
-      background: rgba(255,255,255,.72);
+      background: var(--color-text-inverse);
     }
     .leaderboard-container .lb-school-monogram {
       display: inline-flex; align-items: center; justify-content: center;
@@ -746,10 +597,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -759,8 +610,8 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->          
-  <script src="/assets/js/pages/ranklist.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/ranklist.js?v=ba972f7e"></script>
 </body>
 </html>

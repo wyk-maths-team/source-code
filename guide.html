@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8">
 <script>(function(){try{
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <style>
@@ -38,9 +38,9 @@
     overflow: hidden;
     border-radius: 14px;
     padding: 2rem 2.2rem 1.8rem;
-    background: var(--hero-bg, #2e5fa0);
-    color: #fff;
-    box-shadow: 0 10px 30px rgba(74,144,217,.2);
+    background: var(--hero-bg);
+    color: var(--color-primary-contrast);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--color-primary) 20%, transparent);
   }
   .guide-hero h1 {
     margin: 0 0 .4rem;
@@ -128,7 +128,7 @@
     height: 32px;
     border-radius: 9px;
     background: var(--accent);
-    color: #fff;
+    color: var(--color-primary-contrast);
     font-size: .9rem;
     flex-shrink: 0;
   }
@@ -155,7 +155,7 @@
   /* ── Callouts ── */
   .callout {
     border-left: 3px solid var(--accent);
-    background: rgba(74,144,217,.06);
+    background: color-mix(in srgb, var(--color-primary) 6%, transparent);
     padding: .7rem 1rem;
     border-radius: 6px;
     margin: .8rem 0;
@@ -163,16 +163,16 @@
     color: var(--text-secondary);
   }
   .callout.warn {
-    border-left-color: #f0ad4e;
-    background: rgba(240,173,78,.08);
+    border-left-color: var(--color-warning-solid);
+    background: var(--color-warning-soft);
   }
   .callout.danger {
-    border-left-color: #e74c3c;
-    background: rgba(231,76,60,.08);
+    border-left-color: var(--color-danger);
+    background: var(--color-danger-soft);
   }
   .callout.ok {
-    border-left-color: #2ecc71;
-    background: rgba(46,204,113,.08);
+    border-left-color: var(--color-success);
+    background: var(--color-success-soft);
   }
   .callout strong { color: var(--text-primary); }
 
@@ -188,22 +188,14 @@
     vertical-align: middle;
     margin: 0 2px;
   }
-  .badge.num    { background: rgba(74,144,217,.15); color: #2e5fa0; }
-  .badge.logic  { background: rgba(170,0,170,.15);  color: #AA00AA; }
-  .badge.mcq    { background: rgba(0,128,0,.15);    color: #008000; }
-  .badge.image  { background: rgba(231,76,60,.15);  color: #c0392b; }
-  .badge.paper  { background: rgba(240,173,78,.15); color: #b37700; }
-  .badge.ai     { background: rgba(170,0,170,.15);  color: #AA00AA; }
-  .badge.r1     { background: rgba(170,0,170,.18);  color: #AA00AA; }
-  .badge.v3     { background: rgba(240,173,78,.18); color: #b37700; }
-  [data-theme="dark"] .badge.num   { color: #8ec3ff; }
-  [data-theme="dark"] .badge.mcq   { color: #8fdf8f; }
-  [data-theme="dark"] .badge.image { color: #ff8a8a; }
-  [data-theme="dark"] .badge.paper { color: #ffc850; }
-  [data-theme="dark"] .badge.logic,
-  [data-theme="dark"] .badge.ai,
-  [data-theme="dark"] .badge.r1    { color: #e09ce0; }
-  [data-theme="dark"] .badge.v3    { color: #ffc850; }
+  .badge.num    { background: var(--color-primary-soft); color: var(--color-primary); }
+  .badge.logic  { background: color-mix(in srgb, var(--color-violet) 15%, transparent); color: var(--color-violet); }
+  .badge.mcq    { background: var(--color-success-soft); color: var(--color-success); }
+  .badge.image  { background: var(--color-danger-soft); color: var(--color-danger); }
+  .badge.paper  { background: var(--color-warning-soft); color: var(--color-warning); }
+  .badge.ai     { background: color-mix(in srgb, var(--color-violet) 15%, transparent); color: var(--color-violet); }
+  .badge.r1     { background: color-mix(in srgb, var(--color-violet) 18%, transparent); color: var(--color-violet); }
+  .badge.v3     { background: var(--color-warning-soft); color: var(--color-warning); }
 
   /* ── Table ── */
   .guide-table {
@@ -227,7 +219,7 @@
     letter-spacing: .3px;
   }
   .guide-table code {
-    background: rgba(74,144,217,.1);
+    background: var(--color-primary-soft);
     padding: 1px 6px;
     border-radius: 4px;
     font-family: 'Consolas', monospace;
@@ -255,7 +247,7 @@
     width: 1.6rem;
     height: 1.6rem;
     background: var(--accent);
-    color: #fff;
+    color: var(--color-primary-contrast);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -296,10 +288,10 @@
 <meta name="apple-mobile-web-app-title" content="WYK Maths">
 <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -746,6 +738,6 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->            </body>
 </html>
