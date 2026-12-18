@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -12,24 +12,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Courses - Admin</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 <style>
   .ac-wrap { max-width: 1080px; margin: 22px auto; padding: 0 18px; }
   .ac-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
@@ -38,23 +38,23 @@
   /*  干掉紫色渐变，换成系统主题色 */
   .ac-head .btn-create {
     margin-left:auto; padding:9px 18px; border-radius:8px; text-decoration:none;
-    background: var(--accent); color:#fff; font-weight:700; transition: opacity 0.2s;
+    background: var(--accent); color:var(--color-text-inverse); font-weight:700; transition: opacity 0.2s;
   }
   .ac-head .btn-create:hover { opacity: 0.85; }
 
-  .ac-table { width:100%; border-collapse:collapse; background:var(--card-bg); border-radius:10px; overflow:hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+  .ac-table { width:100%; border-collapse:collapse; background:var(--card-bg); border-radius:10px; overflow:hidden; box-shadow: 0 4px 12px color-mix(in srgb, var(--color-ink) 3%, transparent); }
   .ac-table th { text-align:left; padding:14px; font-size:.8rem; letter-spacing:.06em;
     text-transform:uppercase; color:var(--text-secondary); border-bottom:2px solid var(--border-color); }
   .ac-table td { padding:14px; border-bottom:1px solid var(--border-color); vertical-align:middle; }
   .ac-table tr:last-child td { border-bottom:none; }
-  .ac-table tbody tr:hover { background: rgba(127,127,127,0.04); }
+  .ac-table tbody tr:hover { background: color-mix(in srgb, var(--color-text-muted) 4%, transparent); }
   .ac-table .mono { font-family:ui-monospace,Menlo,monospace; color:var(--text-secondary); }
   
   /* 标签颜色也统一一下，别太刺眼 */
   .ac-track { font-size:.72rem; font-weight:700; padding:4px 10px; border-radius:6px; border:1px solid; }
-  .ac-track.M  { color:#2ecc71; border-color: rgba(46,204,113,0.3); background: rgba(46,204,113,0.08); }
-  .ac-track.M2 { color:#f1c40f; border-color: rgba(241,196,15,0.3); background: rgba(241,196,15,0.08); }
-  .ac-track.MO { color:#e74c3c; border-color: rgba(231,76,60,0.3); background: rgba(231,76,60,0.08); }
+  .ac-track.M  { color:var(--color-success-solid); border-color: color-mix(in srgb, var(--color-success) 30%, transparent); background: color-mix(in srgb, var(--color-success) 8%, transparent); }
+  .ac-track.M2 { color:var(--color-favorite); border-color: color-mix(in srgb, var(--color-favorite) 30%, transparent); background: color-mix(in srgb, var(--color-favorite) 8%, transparent); }
+  .ac-track.MO { color:var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 30%, transparent); background: color-mix(in srgb, var(--color-danger) 8%, transparent); }
   
   .ac-act { display:flex; gap:8px; }
   .ac-act a, .ac-act button {
@@ -63,8 +63,8 @@
   }
   
   /*  去掉紫色 hover */
-  .ac-act a:hover { border-color: var(--accent); color: var(--accent); background: rgba(74, 144, 217, 0.08); }
-  .ac-act button:hover { border-color: #e74c3c; color:#e74c3c; background: rgba(231,76,60,0.08); }
+  .ac-act a:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+  .ac-act button:hover { border-color: var(--color-danger); color:var(--color-danger); background: color-mix(in srgb, var(--color-danger) 8%, transparent); }
   .ac-empty { text-align:center; padding:40px; color:var(--text-secondary); }
 </style>
 </head>
@@ -83,7 +83,7 @@
     </main>
   </div>
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->              <script src="/assets/js/pages/admin-courses.js?v=fa21308b"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->              <script src="/assets/js/pages/admin-courses.js?v=ba972f7e"></script>
   </body>
 </html>

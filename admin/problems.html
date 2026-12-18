@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->  
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
     .admin-container { background: var(--card-bg); border-radius: 4px; padding: 1.5rem; }
 
@@ -57,7 +57,7 @@
       padding: .6rem .5rem; text-align: left; white-space: nowrap;
     }
     .problems-table td { padding: .5rem; border-bottom: 1px solid var(--border-color); text-align: left; }
-    .problems-table tbody tr:hover td { background: rgba(127,127,127,.06); }
+    .problems-table tbody tr:hover td { background: color-mix(in srgb, var(--color-text-muted) 6%, transparent); }
     .problems-table th:first-child,
     .problems-table td:first-child { width: 36px; }
 
@@ -72,9 +72,9 @@
     .problems-table .col-actions { width: 130px; white-space: nowrap; }
 
     .btn { padding: .5rem 1rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; margin-right: .5rem; font-family: inherit; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-warning { background: #ffc107; color: #000; }
+    .btn-primary { background: var(--accent); color: var(--color-text-inverse); }
+    .btn-danger { background: var(--danger); color: var(--color-text-inverse); }
+    .btn-warning { background: var(--color-favorite); color: var(--color-ink); }
     .btn-icon {
       display: inline-flex; align-items: center; justify-content: center;
       width: 30px; height: 30px; padding: 0;
@@ -96,11 +96,11 @@
     .pm-switch input { opacity: 0; width: 0; height: 0; }
     .pm-slider {
       position: absolute; cursor: pointer; inset: 0;
-      background: #999; border-radius: 22px; transition: background .15s;
+      background: var(--color-text-subtle); border-radius: 22px; transition: background .15s;
     }
     .pm-slider::before {
       content: ''; position: absolute; height: 16px; width: 16px;
-      left: 3px; bottom: 3px; background: #fff; border-radius: 50%;
+      left: 3px; bottom: 3px; background: var(--color-text-inverse); border-radius: 50%;
       transition: transform .15s;
     }
     .pm-switch input:checked + .pm-slider { background: var(--accent); }
@@ -110,10 +110,10 @@
     .problems-table tbody td { height: 41px; box-sizing: border-box; }
     .problems-table tbody tr.pm-spacer td { padding: 0; border: 0; }
   </style>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -160,9 +160,9 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin-problems.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/admin-problems.js?v=ba972f7e"></script>
 </body>
 </html>

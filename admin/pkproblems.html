@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -13,7 +13,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive"> 
 <title>PK Problems - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
   .pkp-wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
@@ -48,13 +48,13 @@
     text-align: left;
   }
   .pkp-table th {
-    background: rgba(0,0,0,.03);
+    background: color-mix(in srgb, var(--color-ink) 3%, transparent);
     font-weight: 700; font-size: .78rem;
     text-transform: uppercase; letter-spacing: .5px;
     color: var(--text-secondary);
   }
-  [data-theme="dark"] .pkp-table th { background: rgba(255,255,255,.03); }
-  .pkp-table tr:hover td { background: rgba(74,144,217,.05); }
+  [data-theme="dark"] .pkp-table th { background: color-mix(in srgb, var(--color-text-inverse) 3%, transparent); }
+  .pkp-table tr:hover td { background: color-mix(in srgb, var(--color-primary) 5%, transparent); }
   .pkp-id {
     font-family: 'Consolas', monospace;
     font-weight: 700; color: var(--accent);
@@ -67,12 +67,12 @@
   .pkp-ans {
     font-family: 'Consolas', monospace;
     font-weight: 700;
-    color: #2e7d32;
+    color: var(--color-success);
   }
-  [data-theme="dark"] .pkp-ans { color: #8fdf8f; }
+  [data-theme="dark"] .pkp-ans { color: var(--color-success); }
   .pkp-edit {
     padding: 4px 12px;
-    background: var(--accent); color: #fff;
+    background: var(--accent); color: var(--color-text-inverse);
     border-radius: 5px; text-decoration: none;
     font-weight: 600; font-size: .8rem;
     display: inline-flex; align-items: center; gap: 4px;
@@ -81,22 +81,22 @@
   .pkp-loading { text-align: center; padding: 40px; color: var(--text-secondary); }
   .pkp-empty { text-align: center; padding: 40px; color: var(--text-secondary); font-style: italic; }
 </style>
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 </head>
 <body class="index-body">
   <div id="appContainer">
@@ -127,12 +127,12 @@
     </main>
   </div>
 
-  <script src="/assets/js/auth.js?v=fa21308b"></script>
-  <script src="/assets/js/app.js?v=fa21308b"></script>
-  <script src="/assets/js/topbar.js?v=fa21308b"></script>
-  <script src="/assets/js/sidebar.js?v=fa21308b"></script>
+  <script src="/assets/js/auth.js?v=ba972f7e"></script>
+  <script src="/assets/js/app.js?v=ba972f7e"></script>
+  <script src="/assets/js/topbar.js?v=ba972f7e"></script>
+  <script src="/assets/js/sidebar.js?v=ba972f7e"></script>
 
-  <script src="/assets/js/pages/admin-pkproblems.js?v=fa21308b"></script>
-<script src="/assets/js/pk-notify.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/admin-pkproblems.js?v=ba972f7e"></script>
+<script src="/assets/js/pk-notify.js?v=ba972f7e"></script>
 </body>
 </html>
