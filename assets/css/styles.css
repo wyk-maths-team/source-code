@@ -371,6 +371,13 @@
     --color-info-soft: var(--color-primary-soft);
     --color-info-border: var(--color-primary-border);
 
+    /* ── Problem-list AC (accepted) state — preserve the original vivid mint
+       tint and its hover depth instead of deriving a muted neutral green. ── */
+    --color-accepted-row-bg: #e6ffed;
+    --color-accepted-row-bg-hover: #b9f6ca;
+    --color-accepted-border: #4caf50;
+    --color-accepted-icon: #2e7d32;
+
     /* ── Specialised surfaces ── */
     --color-backdrop: rgba(15, 23, 42, .55);
     --color-code-bg: #1e1e1e;
@@ -535,6 +542,8 @@
     --color-success: #7ee787;
     --color-success-solid: #2f855a;
     --color-success-solid-hover: #276749;
+    --color-accepted-row-bg: #1a3a2a;
+    --color-accepted-row-bg-hover: #2a4a3a;
     --color-warning: #f0b44c;
     --color-warning-solid: #b7791f;
     --color-warning-solid-hover: #975f12;
@@ -640,6 +649,8 @@
     --color-success-solid: #0f9f8f;
     --color-success-solid-hover: #14b8a6;
     --color-success-contrast: #00120f;
+    --color-accepted-row-bg: #0b2a24;
+    --color-accepted-row-bg-hover: #0f3a34;
     --color-warning: #ffd166;
     --color-warning-solid: #e0ab3d;
     --color-warning-solid-hover: #f2bf58;
