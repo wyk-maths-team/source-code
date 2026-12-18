@@ -1,40 +1,7 @@
+/* user.css — profile page; colours come from the global semantic tokens in styles.css. */
 
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
-
-    .profile-container {
-      background: var(--card-bg);
+.profile-container {
+      background: var(--color-surface);
       border-radius: 4px;
       padding: 1.5rem;
       box-shadow: var(--shadow-sm);
@@ -47,7 +14,7 @@
       align-items: flex-start;
       flex-wrap: wrap;
       padding-bottom: 1.2rem;
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--color-border);
       margin-bottom: 1.2rem;
     }
     .profile-avatar {
@@ -59,16 +26,16 @@
       height: 130px;
       border-radius: 50%;
       object-fit: cover;
-      border: 2px solid var(--accent);
+      border: 2px solid var(--color-primary);
       display: block;
     }
     .profile-avatar .placeholder {
-      background: var(--border-color);
+      background: var(--color-border);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 3.5rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
     }
     .profile-info {
       flex: 1;
@@ -78,11 +45,11 @@
       margin: 0 0 0.3rem 0;
       font-size: 1.7rem;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--color-text);
     }
     .profile-realname {
       font-size: 1rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       margin-bottom: 0.5rem;
     }
     .profile-meta {
@@ -92,31 +59,40 @@
       margin: 0.6rem 0;
     }
     .profile-meta .meta-badge {
-      background: var(--border-color);
-      color: var(--text-primary);
+      background: var(--color-border);
+      color: var(--color-text);
       padding: 4px 12px;
       border-radius: 4px;
       font-size: 0.85rem;
       font-weight: 600;
     }
     .profile-meta .btn-link {
-      background: var(--accent);
-      color: #fff;
-      padding: 4px 14px;
-      border-radius: 4px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--button-gap);
+      height: var(--button-height-sm);
+      min-height: var(--button-height-sm);
+      padding: var(--button-padding-sm);
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
+      border: var(--button-border-width) solid transparent;
+      border-radius: var(--button-radius);
+      font-family: inherit;
+      font-size: var(--button-font-sm);
+      font-weight: var(--button-font-weight);
+      line-height: var(--button-line-height);
       text-decoration: none;
-      transition: opacity 0.15s;
+      transition: var(--button-transition);
     }
     .profile-meta .btn-link:hover {
       opacity: 0.88;
     }
     .profile-meta .btn-link.purple {
-      background: #7d5bb0;
+      background: var(--color-action-violet);
     }
     .profile-meta .btn-link.purple.offline {
-      background: #8a7a9a;   /* 灰紫，視覺上弱一點但不至於像 disabled */
+      background: var(--color-action-violet-muted);   /* 灰紫，視覺上弱一點但不至於像 disabled */
       opacity: 0.75;
     }
     .profile-meta .btn-link.purple.offline:hover {
@@ -128,25 +104,22 @@
       font-weight: 600;
       font-size: 0.95rem;
       margin-top: 0.4rem;
-      color: var(--text-primary);
+      color: var(--color-text);
     }
     .profile-stats .passed {
-      color: #2e7d32;
+      color: var(--color-success);
     }
     .profile-stats .posted {
-      color: var(--accent);
+      color: var(--color-primary);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-    }
-    [data-theme="dark"] .profile-stats .passed {
-      color: #8fce9f;
     }
 
     /* ========== 已解题目网格（HKOI 风格，用 flex 而非 table） ========== */
     .section-title {
       font-size: 1.15rem;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--color-text);
       margin: 0 0 0.8rem 0;
     }
     .profile-solved {
@@ -169,10 +142,10 @@
       padding: 5px 8px;
       margin: 0 -1px -1px 0;
       text-align: center;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--color-border);
       border-radius: 0;
-      background: var(--c-surface-sunken);
-      color: var(--text-primary);
+      background: var(--color-surface-sunken);
+      color: var(--color-text);
       font-size: 0.72rem;
       font-weight: 600;
       font-family: monospace;
@@ -182,77 +155,49 @@
     .solved-group a:hover {
       position: relative;   /* 抬起时边框压过邻居，不被接缝吃掉 */
       z-index: 1;
-      border-color: var(--accent);
-      background: #e8f2ff;
+      border-color: var(--color-primary);
+      background: var(--color-primary-soft);
     }
     .solved-group a.state-passed {
-      background: #d4edda;
-      color: #155724;
-      border-color: #b1dfbb;
+      background: var(--color-success-soft);
+      color: var(--color-success);
+      border-color: var(--color-success-border);
     }
     .solved-group a.state-passed:hover {
-      background: #a5d6a7;
+      background: var(--color-success-soft-hover);
     }
     .solved-group a.state-failed {
-      background: #f8d7da;
-      color: #721c24;
-      border-color: #f1b0b7;
+      background: var(--color-danger-soft);
+      color: var(--color-danger);
+      border-color: var(--color-danger-border);
     }
     .solved-group a.state-failed:hover {
-      background: #ef9a9a;
+      background: var(--color-danger-soft-hover);
     }
 
     /* ========== Dark mode ========== */
-    [data-theme="dark"] .solved-group a {
-      background: #161b22;
-      color: var(--text-primary);
-      border-color: var(--border-color);
-    }
-    [data-theme="dark"] .solved-group a:hover {
-      background: #21262d;
-      border-color: var(--accent);
-    }
-    [data-theme="dark"] .solved-group a.state-passed {
-      background: #1a3a2a;
-      color: #8fce9f;
-      border-color: #2a5a3a;
-    }
 
     /* ========== Sci-Fi mode ========== */
-    [data-theme="scifi"] .solved-group a {
-      background: #0b1420;
-      color: #a8d8ea;
-      border-color: #14313f;
-    }
-    [data-theme="scifi"] .solved-group a:hover {
-      background: #0f2231;
-      border-color: var(--accent);
-    }
-    [data-theme="scifi"] .solved-group a.state-passed {
-      background: #0b2a24;
-      color: #7ef2c8;
-      border-color: #14524a;
-    }
-    [data-theme="scifi"] .solved-group a.state-failed {
-      background: #2a1118;
-      color: #ff9db8;
-      border-color: #5a2430;
-    }
     .edit-realname-btn {
   background: none;
   border: none;
-  color: var(--accent);
+  color: var(--color-primary);
   cursor: pointer;
-  font-size: 0.9rem;
-  padding: 3px 7px;
-  border-radius: 4px;
-  transition: background 0.15s;
+  height: var(--button-height-sm);
+  padding: var(--button-padding-sm);
+  border-radius: var(--button-radius);
+  font-family: inherit;
+  font-size: var(--button-font-sm);
+  font-weight: var(--button-font-weight);
+  line-height: var(--button-line-height);
+  transition: var(--button-transition);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  gap: var(--button-gap);
 }
 .edit-realname-btn:hover {
-  background: rgba(74, 144, 217, 0.12);
+  background: var(--color-primary-soft);
 }
     /* ===== 只顯示 attempted 的開關 ===== */
     .section-header-row {
@@ -270,26 +215,26 @@
       gap: 6px;
       font-size: 0.88rem;
       font-weight: 500;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       cursor: pointer;
       user-select: none;
       padding: 4px 10px;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--color-border);
       border-radius: 20px;
-      background: var(--card-bg);
+      background: var(--color-surface);
       transition: border-color 0.15s, color 0.15s;
     }
-    .attempted-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .attempted-toggle:hover { border-color: var(--color-primary); color: var(--color-primary); }
     .attempted-toggle input[type="checkbox"] {
       cursor: pointer;
-      accent-color: var(--accent);
+      accent-color: var(--color-primary);
       margin: 0;
     }
         /* ═══════════════ Achievements ═══════════════ */
     .ach-section {
       margin-top: 1.5rem;
       padding-top: 1.2rem;
-      border-top: 1px solid var(--border-color);
+      border-top: 1px solid var(--color-border);
     }
     .ach-header {
       display: flex;
@@ -303,15 +248,15 @@
       margin: 0;
       font-size: 1.15rem;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--color-text);
     }
     .ach-progress {
       font-size: .85rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       font-weight: 600;
     }
     .ach-progress b {
-      color: var(--accent);
+      color: var(--color-primary);
       font-size: 1rem;
     }
 
@@ -329,9 +274,9 @@
     .ach-card {
       position: relative;
       padding: .8rem .7rem;
-      border: 1.5px solid var(--border-color);
+      border: 1.5px solid var(--color-border);
       border-radius: 8px;
-      background: var(--card-bg);
+      background: var(--color-surface);
       text-align: center;
       transition: transform .15s, box-shadow .15s, border-color .15s;
       cursor: default;
@@ -343,7 +288,7 @@
     }
     .ach-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,.08);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--color-ink) 8%, transparent);
     }
     .ach-card.locked {
       /* 未解锁但保留徽章的配色 —— 灰度会把这些手绘 SVG 变成一团灰，
@@ -361,7 +306,7 @@
     }
     .ach-icon-wrap img {
       border-radius: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,.18);
+      box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 18%, transparent);
     }
 
     .ach-icon-wrap {
@@ -371,7 +316,7 @@
       align-items: center;
       justify-content: center;
       border-radius: 50%;
-      background: rgba(74,144,217,.1);
+      background: var(--color-primary-soft);
       margin-bottom: .1rem;
       flex-shrink: 0;
     }
@@ -381,18 +326,18 @@
     .ach-name {
       font-size: .88rem;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--color-text);
       line-height: 1.2;
     }
     .ach-desc {
       font-size: .72rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       line-height: 1.35;
       flex: 1;
     }
     .ach-date {
       font-size: .68rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       font-family: 'Consolas', monospace;
       margin-top: auto;
       opacity: .85;
@@ -417,32 +362,32 @@
     .ach-bar {
       height: 5px;
       border-radius: 3px;
-      background: rgba(127, 127, 127, .22);
+      background: color-mix(in srgb, var(--color-text-muted) 22%, transparent);
       overflow: hidden;
     }
     .ach-bar-fill {
       height: 100%;
       border-radius: 3px;
-      background: var(--accent);
+      background: var(--color-primary);
       transition: width .25s ease;
     }
     .ach-bar-label {
       font-size: .64rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       margin-top: 3px;
       font-variant-numeric: tabular-nums;
       text-align: right;
     }
-    .ach-card.rarity-legendary .ach-bar-fill { background: #FFAA00; }
-    .ach-card.rarity-epic      .ach-bar-fill { background: #AA00AA; }
-    .ach-card.rarity-rare      .ach-bar-fill { background: #4A90D9; }
-    .ach-card.rarity-uncommon  .ach-bar-fill { background: #008000; }
+    .ach-card.rarity-legendary .ach-bar-fill { background: var(--color-rarity-legendary); }
+    .ach-card.rarity-epic      .ach-bar-fill { background: var(--color-rarity-epic); }
+    .ach-card.rarity-rare      .ach-bar-fill { background: var(--color-rarity-rare); }
+    .ach-card.rarity-uncommon  .ach-bar-fill { background: var(--color-rarity-uncommon); }
 
     /* 未解锁时显示的奖励金额 */
     .ach-reward {
       font-size: .66rem;
       font-weight: 700;
-      color: #2ecc71;
+      color: var(--color-success);
       font-variant-numeric: tabular-nums;
       margin-top: 2px;
     }
@@ -451,50 +396,43 @@
     .ach-earned {
       font-size: .8rem;
       font-weight: 700;
-      color: #2ecc71;
+      color: var(--color-success);
       margin-left: .6rem;
       font-variant-numeric: tabular-nums;
     }
 
     /* ─── 稀有度配色（图标 + 边框 + tag） ─── */
-    .ach-card.rarity-common    { border-color: rgba(128,128,128,.4); }
-    .ach-card.rarity-common    .ach-icon-wrap { background: rgba(128,128,128,.15); color: #808080; }
-    .ach-card.rarity-common    .ach-rarity-tag { background: rgba(128,128,128,.15); color: #808080; }
+    .ach-card.rarity-common    { border-color: color-mix(in srgb, var(--color-rarity-common) 40%, transparent); }
+    .ach-card.rarity-common    .ach-icon-wrap { background: color-mix(in srgb, var(--color-rarity-common) 15%, transparent); color: var(--color-rarity-common); }
+    .ach-card.rarity-common    .ach-rarity-tag { background: color-mix(in srgb, var(--color-rarity-common) 15%, transparent); color: var(--color-rarity-common); }
 
-    .ach-card.rarity-uncommon  { border-color: rgba(0,128,0,.45); }
-    .ach-card.rarity-uncommon  .ach-icon-wrap { background: rgba(0,128,0,.14); color: #008000; }
-    .ach-card.rarity-uncommon  .ach-rarity-tag { background: rgba(0,128,0,.15); color: #008000; }
+    .ach-card.rarity-uncommon  { border-color: color-mix(in srgb, var(--color-rarity-uncommon) 45%, transparent); }
+    .ach-card.rarity-uncommon  .ach-icon-wrap { background: color-mix(in srgb, var(--color-rarity-uncommon) 14%, transparent); color: var(--color-rarity-uncommon); }
+    .ach-card.rarity-uncommon  .ach-rarity-tag { background: color-mix(in srgb, var(--color-rarity-uncommon) 15%, transparent); color: var(--color-rarity-uncommon); }
 
-    .ach-card.rarity-rare      { border-color: rgba(0,0,255,.45); }
-    .ach-card.rarity-rare      .ach-icon-wrap { background: rgba(0,0,255,.12); color: #0000FF; }
-    .ach-card.rarity-rare      .ach-rarity-tag { background: rgba(0,0,255,.12); color: #0000FF; }
+    .ach-card.rarity-rare      { border-color: color-mix(in srgb, var(--color-rarity-rare) 45%, transparent); }
+    .ach-card.rarity-rare      .ach-icon-wrap { background: color-mix(in srgb, var(--color-rarity-rare) 12%, transparent); color: var(--color-rarity-rare); }
+    .ach-card.rarity-rare      .ach-rarity-tag { background: color-mix(in srgb, var(--color-rarity-rare) 12%, transparent); color: var(--color-rarity-rare); }
 
-    .ach-card.rarity-epic      { border-color: rgba(170,0,170,.5); }
-    .ach-card.rarity-epic      .ach-icon-wrap { background: rgba(170,0,170,.14); color: #AA00AA; }
-    .ach-card.rarity-epic      .ach-rarity-tag { background: rgba(170,0,170,.14); color: #AA00AA; }
+    .ach-card.rarity-epic      { border-color: color-mix(in srgb, var(--color-rarity-epic) 50%, transparent); }
+    .ach-card.rarity-epic      .ach-icon-wrap { background: color-mix(in srgb, var(--color-rarity-epic) 14%, transparent); color: var(--color-rarity-epic); }
+    .ach-card.rarity-epic      .ach-rarity-tag { background: color-mix(in srgb, var(--color-rarity-epic) 14%, transparent); color: var(--color-rarity-epic); }
 
     .ach-card.rarity-legendary {
-      border-color: rgba(255,170,0,.7);
-      box-shadow: 0 0 12px rgba(255,170,0,.18);
+      border-color: color-mix(in srgb, var(--color-rarity-legendary) 70%, transparent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--color-rarity-legendary) 18%, transparent);
     }
-    .ach-card.rarity-legendary .ach-icon-wrap { background: rgba(255,170,0,.18); color: #FFAA00; }
-    .ach-card.rarity-legendary .ach-rarity-tag { background: rgba(255,170,0,.2); color: #B37700; }
+    .ach-card.rarity-legendary .ach-icon-wrap { background: color-mix(in srgb, var(--color-rarity-legendary) 18%, transparent); color: var(--color-rarity-legendary); }
+    .ach-card.rarity-legendary .ach-rarity-tag { background: color-mix(in srgb, var(--color-rarity-legendary) 20%, transparent); color: var(--color-rarity-legendary-text); }
 
     /* dark 模式微调 */
     [data-theme="dark"] .ach-card.locked { opacity: .3; }
-    [data-theme="dark"] .ach-card.rarity-common .ach-rarity-tag { color: #aaa; }
-    [data-theme="dark"] .ach-card.rarity-uncommon .ach-rarity-tag { color: #6dbf6d; }
-    [data-theme="dark"] .ach-card.rarity-uncommon .ach-icon-wrap { color: #6dbf6d; }
-    [data-theme="dark"] .ach-card.rarity-rare .ach-rarity-tag { color: #7d9dff; }
-    [data-theme="dark"] .ach-card.rarity-rare .ach-icon-wrap { color: #7d9dff; }
-    [data-theme="dark"] .ach-card.rarity-epic .ach-rarity-tag { color: #d68cd6; }
-    [data-theme="dark"] .ach-card.rarity-epic .ach-icon-wrap { color: #d68cd6; }
 
     /* ─── 空状态 ─── */
     .ach-empty {
       text-align: center;
       padding: 2rem 1rem;
-      color: var(--text-secondary);
+      color: var(--color-text-muted);
       font-style: italic;
     }
         /* 已解锁的右上角绿色勾 */
@@ -507,14 +445,14 @@
       left: -6px;
       width: 20px;
       height: 20px;
-      background: #2e7d32;
-      color: #fff;
+      background: var(--color-success);
+      color: var(--color-primary-contrast);
       border-radius: 50%;
       font-size: .7rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 4px rgba(0,0,0,.15);
+      box-shadow: 0 2px 4px color-mix(in srgb, var(--color-ink) 15%, transparent);
       z-index: 1;
     }
   /*  在线时长 */
@@ -537,16 +475,16 @@
     align-items: center;
     justify-content: space-between; /* 左右分布，对齐更工整 */
     padding: 8px 12px;
-    background: var(--c-surface-sunken);
-    border: 1px solid var(--c-border);
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
     border-radius: 6px; /* 改成跟 badge 统一的微圆角 */
-    color: var(--c-text-muted);
+    color: var(--color-text-muted);
     font-size: .85rem;
     transition: border-color 0.15s, background 0.15s, transform 0.15s;
   }
   .profile-online-row .item:hover {
-    border-color: var(--accent);
-    background: var(--c-surface-raised);
+    border-color: var(--color-primary);
+    background: var(--color-surface-raised);
     transform: translateY(-1px);
   }
 
@@ -556,11 +494,11 @@
     gap: 6px;
   }
   .profile-online-row .item i {
-    color: var(--c-text-subtle);
+    color: var(--color-text-subtle);
     font-size: .9rem;
   }
   .profile-online-row .item b {
-    color: var(--c-text);
+    color: var(--color-text);
     font-family: 'Consolas', monospace;
     font-weight: 700;
     font-size: .95rem;
@@ -568,189 +506,149 @@
 
   /* ── 在线状态的特殊修饰 ── */
   .profile-online-row .item.online {
-    background: rgba(46,204,113,.05);
-    border-color: rgba(46,204,113,.25);
+    background: var(--color-success-soft);
+    border-color: var(--color-success-border);
   }
   .profile-online-row .item.online i {
-    color: #2ecc71;
+    color: var(--color-success);
   }
   .profile-online-row .item.online b {
-    color: #2e7d32;
+    color: var(--color-success);
   }
 
   /* ── Dark 模式 ── */
-  [data-theme="dark"] .profile-online-row .item {
-    background: var(--c-surface-sunken);
-    border-color: var(--c-border);
-  }
-  [data-theme="dark"] .profile-online-row .item:hover {
-    background: var(--c-surface-raised);
-    border-color: var(--accent);
-  }
-  [data-theme="dark"] .profile-online-row .item b {
-    color: var(--c-text);
-  }
-  [data-theme="dark"] .profile-online-row .item.online {
-    background: rgba(46,204,113,.1);
-    border-color: rgba(46,204,113,.3);
-  }
-  [data-theme="dark"] .profile-online-row .item.online b {
-    color: #8fdf8f;
-  }
 
   /* ── Sci-Fi 模式 ── */
-  [data-theme="scifi"] .profile-online-row .item {
-    background: #0b1420;
-    border-color: #14313f;
-  }
-  [data-theme="scifi"] .profile-online-row .item:hover {
-    background: #0f2231;
-    border-color: var(--accent);
-  }
-  [data-theme="scifi"] .profile-online-row .item i {
-    color: #1e4a5e;
-  }
-  [data-theme="scifi"] .profile-online-row .item b {
-    color: #c6eeff;
-  }
-  [data-theme="scifi"] .profile-online-row .item.online {
-    background: rgba(126,242,200,.05);
-    border-color: #14524a;
-  }
-  [data-theme="scifi"] .profile-online-row .item.online i,
-  [data-theme="scifi"] .profile-online-row .item.online b {
-    color: #7ef2c8;
-  }
 
 .profile-container.theme-cyberpunk {
-  background: linear-gradient(135deg, #0d0221 0%, #ff00cc 100%) !important;
-  color: #00ffff !important;
-  border: 1px solid #00ffff;
+  background: linear-gradient(135deg, var(--color-profile-cyber-from) 0%, var(--color-profile-cyber-to) 100%) !important;
+  color: var(--color-profile-cyber-fg) !important;
+  border: 1px solid var(--color-profile-cyber-fg);
 }
 .profile-container.theme-cyberpunk h1, 
 .profile-container.theme-cyberpunk .profile-realname, 
 .profile-container.theme-cyberpunk .profile-stats, 
 .profile-container.theme-cyberpunk .section-title {
-  color: #00ffff !important;
-  text-shadow: 0 0 5px rgba(0,255,255,0.5);
+  color: var(--color-profile-cyber-fg) !important;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--color-profile-cyber-fg) 50%, transparent);
 }
 
 .profile-container.theme-sakura {
-  background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%) !important;
-  color: #e91e63 !important;
+  background: linear-gradient(135deg, var(--color-profile-sakura-from) 0%, var(--color-profile-sakura-to) 100%) !important;
+  color: var(--color-profile-sakura-fg) !important;
 }
 .profile-container.theme-sakura h1, 
 .profile-container.theme-sakura .profile-realname, 
 .profile-container.theme-sakura .profile-stats, 
 .profile-container.theme-sakura .section-title {
-  color: #e91e63 !important;
+  color: var(--color-profile-sakura-fg) !important;
 }
 
 .profile-container.theme-matrix {
-  background: #000000 !important;
-  color: #00ff00 !important;
-  border: 1px solid #00ff00;
-  box-shadow: 0 0 15px rgba(0,255,0,0.2);
+  background: var(--color-profile-matrix-bg) !important;
+  color: var(--color-profile-matrix-fg) !important;
+  border: 1px solid var(--color-profile-matrix-fg);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--color-profile-matrix-fg) 20%, transparent);
 }
 .profile-container.theme-matrix h1, 
 .profile-container.theme-matrix .profile-realname, 
 .profile-container.theme-matrix .profile-stats, 
 .profile-container.theme-matrix .section-title {
-  color: #00ff00 !important;
+  color: var(--color-profile-matrix-fg) !important;
   font-family: monospace;
 }
 
 .profile-container.theme-scifi {
-  background: linear-gradient(135deg, #09101a 0%, #14313f 100%) !important;
-  color: #c6eeff !important;
-  border: 1px solid #1e4a5e;
+  background: linear-gradient(135deg, var(--color-profile-scifi-from) 0%, var(--color-profile-scifi-to) 100%) !important;
+  color: var(--color-profile-scifi-fg) !important;
+  border: 1px solid var(--color-profile-scifi-border);
 }
 .profile-container.theme-scifi h1, 
 .profile-container.theme-scifi .profile-realname, 
 .profile-container.theme-scifi .profile-stats, 
 .profile-container.theme-scifi .section-title {
-  color: #c6eeff !important;
+  color: var(--color-profile-scifi-fg) !important;
 }
 
 .profile-container.theme-ocean {
-  background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%) !important;
-  color: #006064 !important;
-  border: 1px solid #4dd0e1;
+  background: linear-gradient(135deg, var(--color-profile-ocean-from) 0%, var(--color-profile-ocean-to) 100%) !important;
+  color: var(--color-profile-ocean-fg) !important;
+  border: 1px solid var(--color-profile-ocean-border);
 }
 .profile-container.theme-ocean h1,
 .profile-container.theme-ocean .profile-realname,
 .profile-container.theme-ocean .profile-stats,
 .profile-container.theme-ocean .section-title {
-  color: #006064 !important;
+  color: var(--color-profile-ocean-fg) !important;
 }
 
 .profile-container.theme-forest {
-  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%) !important;
-  color: #1b5e20 !important;
-  border: 1px solid #81c784;
+  background: linear-gradient(135deg, var(--color-profile-forest-from) 0%, var(--color-profile-forest-to) 100%) !important;
+  color: var(--color-profile-forest-fg) !important;
+  border: 1px solid var(--color-profile-forest-border);
 }
 .profile-container.theme-forest h1,
 .profile-container.theme-forest .profile-realname,
 .profile-container.theme-forest .profile-stats,
 .profile-container.theme-forest .section-title {
-  color: #1b5e20 !important;
+  color: var(--color-profile-forest-fg) !important;
 }
 
 .profile-container.theme-sunset {
-  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%) !important;
-  color: #e65100 !important;
-  border: 1px solid #ffb74d;
+  background: linear-gradient(135deg, var(--color-profile-sunset-from) 0%, var(--color-profile-sunset-to) 100%) !important;
+  color: var(--color-profile-sunset-fg) !important;
+  border: 1px solid var(--color-profile-sunset-border);
 }
 .profile-container.theme-sunset h1,
 .profile-container.theme-sunset .profile-realname,
 .profile-container.theme-sunset .profile-stats,
 .profile-container.theme-sunset .section-title {
-  color: #e65100 !important;
+  color: var(--color-profile-sunset-fg) !important;
 }
 
 .profile-container.theme-midnight {
-  background: linear-gradient(135deg, #0b1020 0%, #1b2440 100%) !important;
-  color: #8ab4ff !important;
-  border: 1px solid #2b3b63;
-  box-shadow: 0 0 15px rgba(138,180,255,0.12);
+  background: linear-gradient(135deg, var(--color-profile-midnight-from) 0%, var(--color-profile-midnight-to) 100%) !important;
+  color: var(--color-profile-midnight-fg) !important;
+  border: 1px solid var(--color-profile-midnight-border);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--color-profile-midnight-fg) 12%, transparent);
 }
 .profile-container.theme-midnight h1,
 .profile-container.theme-midnight .profile-realname,
 .profile-container.theme-midnight .profile-stats,
 .profile-container.theme-midnight .section-title {
-  color: #8ab4ff !important;
+  color: var(--color-profile-midnight-fg) !important;
 }
 
 .profile-container.theme-nord {
-  background: linear-gradient(135deg, #2e3440 0%, #3b4252 100%) !important;
-  color: #88c0d0 !important;
-  border: 1px solid #4c566a;
+  background: linear-gradient(135deg, var(--color-profile-nord-from) 0%, var(--color-profile-nord-to) 100%) !important;
+  color: var(--color-profile-nord-fg) !important;
+  border: 1px solid var(--color-profile-nord-border);
 }
 .profile-container.theme-nord h1,
 .profile-container.theme-nord .profile-realname,
 .profile-container.theme-nord .profile-stats,
 .profile-container.theme-nord .section-title {
-  color: #88c0d0 !important;
+  color: var(--color-profile-nord-fg) !important;
 }
 
 .profile-container.theme-mono {
-  background: linear-gradient(135deg, #111111 0%, #333333 100%) !important;
-  color: #f5f5f5 !important;
-  border: 1px solid #555555;
+  background: linear-gradient(135deg, var(--color-profile-mono-from) 0%, var(--color-profile-mono-to) 100%) !important;
+  color: var(--color-profile-mono-fg) !important;
+  border: 1px solid var(--color-profile-mono-border);
 }
 .profile-container.theme-mono h1,
 .profile-container.theme-mono .profile-realname,
 .profile-container.theme-mono .profile-stats,
 .profile-container.theme-mono .section-title {
-  color: #f5f5f5 !important;
+  color: var(--color-profile-mono-fg) !important;
 }
 /* ═══════════════  全主题动态增强（纯CSS高性能特效） ═══════════════ */
 
 /* ── 1. Cyberpunk：霓虹呼吸光晕 ── */
 @keyframes cyberPulse {
-  0% { box-shadow: 0 0 10px rgba(0,255,255,0.2), inset 0 0 10px rgba(255,0,204,0.1); }
-  50% { box-shadow: 0 0 25px rgba(0,255,255,0.6), inset 0 0 20px rgba(255,0,204,0.3); }
-  100% { box-shadow: 0 0 10px rgba(0,255,255,0.2), inset 0 0 10px rgba(255,0,204,0.1); }
+  0% { box-shadow: 0 0 10px color-mix(in srgb, var(--color-profile-cyber-glow) 20%, transparent), inset 0 0 10px color-mix(in srgb, var(--color-profile-cyber-to) 10%, transparent); }
+  50% { box-shadow: 0 0 25px color-mix(in srgb, var(--color-profile-cyber-glow) 60%, transparent), inset 0 0 20px color-mix(in srgb, var(--color-profile-cyber-to) 30%, transparent); }
+  100% { box-shadow: 0 0 10px color-mix(in srgb, var(--color-profile-cyber-glow) 20%, transparent), inset 0 0 10px color-mix(in srgb, var(--color-profile-cyber-to) 10%, transparent); }
 }
 .profile-container.theme-cyberpunk {
   animation: cyberPulse 3s ease-in-out infinite;
@@ -759,15 +657,15 @@
 }
 .profile-container.theme-cyberpunk::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,255,0.05) 3px);
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, color-mix(in srgb, var(--color-profile-cyber-fg) 5%, transparent) 3px);
   z-index: 1;
 }
 
 /* ── 2. Sakura：樱花漂浮呼吸感 ── */
 @keyframes sakuraFloat {
-  0% { transform: translateY(0px); box-shadow: 0 10px 20px rgba(233,30,99,0.05); }
-  50% { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(233,30,99,0.15); }
-  100% { transform: translateY(0px); box-shadow: 0 10px 20px rgba(233,30,99,0.05); }
+  0% { transform: translateY(0px); box-shadow: 0 10px 20px color-mix(in srgb, var(--color-profile-sakura-fg) 5%, transparent); }
+  50% { transform: translateY(-5px); box-shadow: 0 15px 30px color-mix(in srgb, var(--color-profile-sakura-fg) 15%, transparent); }
+  100% { transform: translateY(0px); box-shadow: 0 10px 20px color-mix(in srgb, var(--color-profile-sakura-fg) 5%, transparent); }
 }
 .profile-container.theme-sakura {
   animation: sakuraFloat 6s ease-in-out infinite;
@@ -779,7 +677,7 @@
   100% { background-position: 0 100vh; }
 }
 .profile-container.theme-matrix {
-  background: #000 url('data:image/svg+xml;utf8,<svg width="10" height="10" xmlns="http://www.w3.org/2000/svg"><text x="0" y="10" fill="%2300ff00" font-size="10" opacity="0.3">1</text></svg>') repeat !important;
+  background: var(--color-profile-matrix-bg) url('data:image/svg+xml;utf8,<svg width="10" height="10" xmlns="http://www.w3.org/2000/svg"><text x="0" y="10" fill="%2300ff00" font-size="10" opacity="0.3">1</text></svg>') repeat !important;
   animation: matrixRain 10s linear infinite;
   position: relative;
 }
@@ -795,7 +693,7 @@
 }
 .profile-container.theme-scifi::after {
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 50px;
-  background: linear-gradient(to bottom, transparent, rgba(198,238,255,0.2), transparent);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-profile-scifi-fg) 20%, transparent), transparent);
   animation: scanline 4s linear infinite;
   pointer-events: none;
   z-index: 2;
@@ -820,8 +718,8 @@
 
 /* ── 7. Midnight：星空微光闪烁 ── */
 @keyframes starTwinkle {
-  0%, 100% { box-shadow: 0 0 10px rgba(138,180,255,0.1); }
-  50% { box-shadow: 0 0 20px rgba(138,180,255,0.3); }
+  0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--color-profile-midnight-fg) 10%, transparent); }
+  50% { box-shadow: 0 0 20px color-mix(in srgb, var(--color-profile-midnight-fg) 30%, transparent); }
 }
 .profile-container.theme-midnight {
   animation: starTwinkle 4s ease-in-out infinite;
@@ -835,8 +733,8 @@
 
 /* ── 9. Mono：老式终端呼吸边框 ── */
 @keyframes monoBlink {
-  0%, 100% { border-color: #555555; }
-  50% { border-color: #ffffff; }
+  0%, 100% { border-color: var(--color-profile-mono-border); }
+  50% { border-color: var(--color-profile-mono-blink); }
 }
 .profile-container.theme-mono {
   animation: monoBlink 2s step-end infinite;
@@ -858,7 +756,7 @@
   margin: .45rem 0 .35rem;
 }
 .profile-school-label {
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   font-size: .68rem;
   font-weight: 700;
   letter-spacing: .09em;
@@ -869,7 +767,7 @@
   align-items: center;
   gap: 8px;
   max-width: 100%;
-  color: var(--accent);
+  color: var(--color-primary);
   font-size: .88rem;
   font-weight: 650;
   text-decoration: none;
@@ -883,7 +781,7 @@
   object-fit: contain;
   border-radius: 5px;
   padding: 2px;
-  background: #fff;
+  background: var(--color-primary-contrast);
   box-sizing: border-box;
 }
 .profile-school-monogram {
@@ -891,8 +789,8 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
-  color: var(--accent);
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
+  color: var(--color-primary);
   font-size: .72rem;
   font-weight: 800;
 }
