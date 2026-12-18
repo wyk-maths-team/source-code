@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -12,27 +12,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Edit Course - Admin</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" />
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 <style>
   .ce-wrap { max-width: 1400px; margin: 20px auto; padding: 0 18px; }
   .ce-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
@@ -57,30 +57,30 @@
     resize: vertical;
   }
   .ce-tip { font-size:.76rem; color:var(--text-secondary); margin-top:6px; line-height:1.5; }
-  .ce-tip code { background:rgba(142,92,247,.14); padding:1px 5px; border-radius:4px; }
+  .ce-tip code { background:color-mix(in srgb, var(--color-violet) 14%, transparent); padding:1px 5px; border-radius:4px; }
 
   .ce-actions { display:flex; gap:10px; margin-top:14px; }
   .ce-actions button { padding:9px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
-  #ceSave { background:linear-gradient(135deg,#9b6cf7,#6a3fc9); color:#fff; }
+  #ceSave { background:linear-gradient(135deg,var(--color-violet),var(--color-violet)); color:var(--color-text-inverse); }
   #ceSave:disabled { opacity:.55; cursor:not-allowed; }
   .ce-msg { font-size:.85rem; margin-left:8px; }
-  .ce-msg.err { color:#e74c3c; }
-  .ce-msg.ok { color:#27ae60; }
+  .ce-msg.err { color:var(--color-danger); }
+  .ce-msg.ok { color:var(--color-success-solid-hover); }
 
   /* 预览区复用课程页的样式（子集） */
   .ce-preview { max-height: calc(100vh - 220px); overflow:auto; padding:4px 6px; }
   .ce-preview .course-body { background:transparent; border:none; padding:0; }
   .c-header { font-size:1.3rem; font-weight:800; margin:22px 0 9px; padding-bottom:6px; border-bottom:2px solid var(--accent); }
   .c-subheader { font-size:1.02rem; font-weight:700; margin:16px 0 7px; }
-  .c-red { color:#d93025; font-weight:600; }
+  .c-red { color:var(--color-danger); font-weight:600; }
   .c-box { display:inline-block; padding:2px 9px; border-radius:6px;
-    background:rgba(142,92,247,.16); border:1px solid rgba(142,92,247,.35);
-    color:#6a3fc9; font-weight:700; font-size:.95em; }
-  [data-theme="dark"] .c-box { background:rgba(142,92,247,.24); color:#cbb4ff; }
+    background:color-mix(in srgb, var(--color-violet) 16%, transparent); border:1px solid color-mix(in srgb, var(--color-violet) 35%, transparent);
+    color:var(--color-violet); font-weight:700; font-size:.95em; }
+  [data-theme="dark"] .c-box { background:color-mix(in srgb, var(--color-violet) 24%, transparent); color:var(--color-violet); }
 
   .ce-prob-stub {
-    margin:16px 0; padding:12px 14px; border:1px dashed rgba(142,92,247,.5);
-    border-radius:10px; background:rgba(142,92,247,.08);
+    margin:16px 0; padding:12px 14px; border:1px dashed color-mix(in srgb, var(--color-violet) 50%, transparent);
+    border-radius:10px; background:color-mix(in srgb, var(--color-violet) 8%, transparent);
     font-family:ui-monospace,Menlo,monospace; font-size:.84rem; color:var(--accent);
   }
 </style>
@@ -141,7 +141,7 @@
     </main>
   </div>
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->              <script src="/assets/js/pages/admin-course-editor.js?v=fa21308b"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->              <script src="/assets/js/pages/admin-course-editor.js?v=ba972f7e"></script>
   </body>
 </html>
