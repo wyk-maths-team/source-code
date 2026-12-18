@@ -3,36 +3,36 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Token Management - WYK Maths Team</title>
-  <link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  
-  <script src="/assets/js/core/ui.js?v=fa21308b"></script>
-  <script src="/assets/js/core/net.js?v=fa21308b"></script>
-  <script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-  <script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-  <script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-  <script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-  <script src="/assets/js/core/page.js?v=fa21308b"></script>
-  
+
+  <script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/net.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/page.js?v=ba972f7e"></script>
+
   <style>
-    .tm-container { max-width: 1100px; margin: 20px auto; padding: 24px; background: var(--card-bg); border-radius: 6px; border: 1px solid var(--border-color); box-shadow: 0 4px 24px rgba(0,0,0,0.15); display: flex; flex-direction: column; gap: 20px; }
-    
+    .tm-container { max-width: 1100px; margin: 20px auto; padding: 24px; background: var(--card-bg); border-radius: 6px; border: 1px solid var(--border-color); box-shadow: 0 4px 24px color-mix(in srgb, var(--color-ink) 15%, transparent); display: flex; flex-direction: column; gap: 20px; }
+
     /* Balance Card */
-    .tm-balance-card { background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 6px; padding: 20px; }
-    [data-theme="dark"] .tm-balance-card { background: rgba(0,0,0,0.2); }
+    .tm-balance-card { background: color-mix(in srgb, var(--color-text-inverse) 2%, transparent); border: 1px solid var(--border-color); border-radius: 6px; padding: 20px; }
+    [data-theme="dark"] .tm-balance-card { background: color-mix(in srgb, var(--color-ink) 20%, transparent); }
     .tm-balance-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .tm-balance-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
     .tm-balance-content { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; }
@@ -45,45 +45,45 @@
 
     .tm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 16px; }
     .tm-title { margin: 0; color: var(--text-primary); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.5px; display:flex; align-items:center; gap:8px; }
-    
+
     .tm-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .tm-search { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-color); color: var(--text-primary); font-family: inherit; font-size: 0.9rem; outline: none; min-width: 260px; }
     .tm-search:focus { border-color: var(--accent); }
     .tm-select { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-color); color: var(--text-primary); font-family: inherit; font-size: 0.9rem; outline: none; cursor: pointer; }
-    
-    .tm-btn { 
+
+    .tm-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      background: #2c3e50; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; 
+      background: var(--color-text); color: var(--color-text-inverse); border: none; padding: 8px 16px; border-radius: 4px;
       cursor: pointer; font-weight: 600; font-size: 0.9rem; font-family: inherit;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: all 0.1s; 
+      box-shadow: 0 4px 6px color-mix(in srgb, var(--color-ink) 30%, transparent); transition: all 0.1s;
     }
-    .tm-btn:hover { background: #1a252f; }
-    .tm-btn:active { transform: translateY(2px); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-    .tm-btn:disabled { background: #555; cursor: not-allowed; box-shadow: none; transform: none; opacity: 0.7; }
-    .tm-btn.warn { background: #d35400; } .tm-btn.warn:hover { background: #e67e22; }
+    .tm-btn:hover { background: var(--color-code-panel); }
+    .tm-btn:active { transform: translateY(2px); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+    .tm-btn:disabled { background: var(--color-code-line-muted); cursor: not-allowed; box-shadow: none; transform: none; opacity: 0.7; }
+    .tm-btn.warn { background: var(--color-warning-solid); } .tm-btn.warn:hover { background: var(--color-warning-solid); }
     .tm-btn.icon-only { padding: 8px 12px; }
-    .tm-btn.small { padding: 4px 10px; font-size: 0.8rem; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-    .tm-btn.small:active { transform: translateY(1px); box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
-    .tm-btn.success { background: #27ae60; } .tm-btn.success:hover { background: #2ecc71; }
+    .tm-btn.small { padding: 4px 10px; font-size: 0.8rem; box-shadow: 0 2px 4px color-mix(in srgb, var(--color-ink) 20%, transparent); }
+    .tm-btn.small:active { transform: translateY(1px); box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 20%, transparent); }
+    .tm-btn.success { background: var(--color-success-solid-hover); } .tm-btn.success:hover { background: var(--color-success-solid); }
 
     .tm-table-wrapper { overflow-x: auto; border: 1px solid var(--border-color); border-radius: 4px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
     th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
-    th { background: rgba(0,0,0,0.03); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; }
-    [data-theme="dark"] th { background: rgba(255,255,255,0.03); }
+    th { background: color-mix(in srgb, var(--color-ink) 3%, transparent); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; }
+    [data-theme="dark"] th { background: color-mix(in srgb, var(--color-text-inverse) 3%, transparent); }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(0,0,0,0.01); }
-    [data-theme="dark"] tr:hover td { background: rgba(255,255,255,0.02); }
-    
+    tr:hover td { background: color-mix(in srgb, var(--color-ink) 1%, transparent); }
+    [data-theme="dark"] tr:hover td { background: color-mix(in srgb, var(--color-text-inverse) 2%, transparent); }
+
     .num { font-family: 'Consolas', 'Monaco', monospace; font-size: 14px; }
-    .num.neg { color: #e74c3c; font-weight: bold; }
-    .num.pos { color: #2ecc71; }
-    
+    .num.neg { color: var(--color-danger); font-weight: bold; }
+    .num.pos { color: var(--color-success-solid); }
+
     .tm-input-edit { width: 120px; padding: 4px 8px; border: 1px solid var(--accent); background: transparent; color: var(--text-primary); border-radius: 3px; font-family: 'Consolas', monospace; font-weight: bold; }
-    
+
     @keyframes numPop {
       0% { transform: scale(1); color: var(--accent); }
-      50% { transform: scale(1.15); color: var(--accent); text-shadow: 0 0 8px rgba(74,144,217,0.5); }
+      50% { transform: scale(1.15); color: var(--accent); text-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent); }
       100% { transform: scale(1); color: inherit; }
     }
     .num-pop { animation: numPop 0.4s ease-out; display: inline-block; }
@@ -95,7 +95,7 @@
     <aside class="sidebar" id="sidebarContainer"></aside>
     <main class="main-content" id="mainContent">
       <div class="tm-container">
-        
+
         <!--  余额监控 -->
         <div class="tm-balance-card">
           <div class="tm-balance-header">
@@ -112,12 +112,12 @@
               <span style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary);"><i class="fas fa-chart-pie"></i> Token Reserve Ratio</span>
               <span id="reserveRatioText" style="font-family: monospace; font-size: 0.9rem;"></span>
             </div>
-            
+
             <div style="height: 12px; background: var(--border-color); border-radius: 6px; overflow: hidden; position: relative;">
               <!-- 进度条填充 -->
               <div id="reserveProgressBar" style="height: 100%; width: 0%; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s;"></div>
             </div>
-            
+
             <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 8px; color: var(--text-secondary);">
               <span>Circulating: <strong id="circText" style="color: var(--text-primary); font-family: monospace;">0</strong></span>
               <span>Reserve: <strong id="resvText" style="color: var(--text-primary); font-family: monospace;">0</strong></span>
@@ -132,7 +132,7 @@
         <div>
           <div class="tm-header">
             <h2 class="tm-title"><i class="fas fa-coins" style="color:#f1c40f;"></i> Token Management</h2>
-            
+
             <div class="tm-toolbar">
               <input type="text" id="searchInput" class="tm-search" placeholder="Search username / realname...">
               <select id="sortSelect" class="tm-select">
@@ -171,15 +171,15 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
-<!-- moj-core-body:end -->            
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
+<!-- moj-core-body:end -->
   <script>
     Page.boot({ title: 'Token Management', requireAuth: true, skeleton: true });
-    
+
     let currentUsers = [];
     let searchTimeout = null;
     let currentOrder = 'desc'; // 默认降序
-    let globalEstTokens = 0; 
+    let globalEstTokens = 0;
     let circulatingTokens = 0;
 
     Page.ready(async (user) => {
@@ -187,14 +187,14 @@
         document.getElementById('mainContent').innerHTML = '<h2 style="text-align:center;padding:40px;">403 Forbidden</h2>';
         Page.hideSkeleton(); return;
       }
-      
+
       document.getElementById('searchInput').addEventListener('input', () => {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => loadTokens(), 300);
       });
-      
+
       document.getElementById('sortSelect').addEventListener('change', () => loadTokens());
-      
+
       // 排序方向切换
       document.getElementById('sortOrderBtn').addEventListener('click', () => {
         currentOrder = currentOrder === 'desc' ? 'asc' : 'desc';
@@ -204,7 +204,7 @@
       });
 
       document.getElementById('btnInit').addEventListener('click', initHistory);
-      
+
       // 加载余额和列表
       loadDeepSeekBalance();
       loadTokens();
@@ -215,17 +215,17 @@
       const content = document.getElementById('balanceContent');
       const icon = document.getElementById('refreshIcon');
       if (!content) return;
-      
+
       icon.classList.add('fa-spin');
       content.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem;">Fetching...</div>';
 
       try {
-        const res = await API.get('/api/admin-balance'); 
+        const res = await API.get('/api/admin-balance');
         if (!res.success) throw new Error(res.message || 'Failed to load');
 
         const { totalBalance, grantedBalance, toppedUpBalance, estTokens, estUnit, available, currency,
                 totalUsd, currencyUsd, usdSource, estUnitUsd } = res;
-        
+
         //  存入全局变量
         globalEstTokens = estTokens;
         updateEconomyStats();
@@ -302,9 +302,9 @@ function formatTokens(n) {
       const tbody = document.querySelector('#tokenTable tbody');
       const search = document.getElementById('searchInput').value.trim();
       const sortBy = document.getElementById('sortSelect').value;
-      
+
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 40px;"><span class="spinner"></span> Loading...</td></tr>';
-      
+
       try {
         //  修复：手动构造 URLSearchParams，而不是用一个不存在的 url 变量
         const params = new URLSearchParams({
@@ -312,12 +312,12 @@ function formatTokens(n) {
           sortBy: sortBy,
           order: currentOrder
         });
-        
+
         const res = await API.get(`/api/admin-tokens?${params.toString()}`);
         if (!res.success) throw new Error(res.message);
-        
+
         currentUsers = res.users;
-        
+
         //  计算流通中的总 Token
         circulatingTokens = currentUsers.reduce((sum, u) => sum + (u.daily || 0) + (u.global || 0), 0);
         updateEconomyStats();
@@ -335,7 +335,7 @@ function formatTokens(n) {
       if (isNaN(num)) return '0';
       const absNum = Math.abs(num);
       const sign = num < 0 ? '-' : '';
-      
+
       if (absNum >= 1_000_000) return sign + (absNum / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
       if (absNum >= 10_000) return sign + (absNum / 1_000).toFixed(0) + 'K';
       if (absNum >= 1_000) return sign + (absNum / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
@@ -377,7 +377,7 @@ function formatTokens(n) {
         function updateEconomyStats() {
       // 如果两个数据都没加载完，先不显示
       if (globalEstTokens === 0 && circulatingTokens === 0) return;
-      
+
       const tracker = document.getElementById('economyTracker');
       tracker.style.display = 'block';
 
@@ -429,12 +429,12 @@ function formatTokens(n) {
 
       dailyTd.innerHTML = `<input type="number" id="input-daily-${username}" class="tm-input-edit" value="${u.daily}">`;
       globalTd.innerHTML = `<input type="number" id="input-global-${username}" class="tm-input-edit" value="${u.global}">`;
-      
+
       actionTd.innerHTML = `
         <button class="tm-btn small success" onclick="saveEdit('${username}')"><i class="fas fa-check"></i> Save</button>
         <button class="tm-btn small" onclick="renderTable(currentUsers)" style="background:#7f8c8d; margin-left:4px;"><i class="fas fa-times"></i></button>
       `;
-      
+
       document.getElementById(`input-daily-${username}`).focus();
     }
 
@@ -454,31 +454,31 @@ function formatTokens(n) {
       try {
         const res = await API.post('/api/admin-tokens?action=updateUser', { username, daily, global });
         if (!res.success) throw new Error(res.message);
-        
+
         DSHUI.toast('Tokens updated successfully', 'ok');
-        
+
         const u = currentUsers.find(x => x.username === username);
         if (u) { u.daily = daily; u.global = global; }
 
         const tr = document.getElementById(`row-${username}`);
         tr.dataset.editing = 'false';
-        
+
         const dailyTd = document.getElementById(`daily-${username}`);
         const globalTd = document.getElementById(`global-${username}`);
-        
+
         dailyTd.innerHTML = formatTokens(daily);
         globalTd.innerHTML = formatTokens(global);
         dailyTd.title = daily.toLocaleString();
         globalTd.title = global.toLocaleString();
         dailyTd.className = `num ${daily <= 0 ? 'neg' : ''} num-pop`;
         globalTd.className = `num ${global < 0 ? 'neg' : (global > 100000 ? 'pos' : '')} num-pop`;
-        
+
         tr.lastElementChild.innerHTML = `
           <button class="tm-btn small" onclick="startEdit('${username}')">
             <i class="fas fa-edit"></i> Edit
           </button>
         `;
-        
+
         setTimeout(() => {
           dailyTd.classList.remove('num-pop');
           globalTd.classList.remove('num-pop');
@@ -494,7 +494,7 @@ function formatTokens(n) {
       const btn = document.getElementById('btnInit');
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Recalculating...';
-      
+
       try {
         const res = await API.post('/api/admin-tokens?action=initHistory', {});
         if (res.success) {
