@@ -1,19 +1,19 @@
 /* assets/css/ban-index.css —— 被封账号的首页只读模式 */
 
 html.banned-mode {
-  --banned-red: #7f1d1d;
-  --banned-red-deep: #450a0a;
+  --banned-red: var(--color-banned-red);
+  --banned-red-deep: var(--color-banned-red-deep);
 }
 
 /* 整页转红：背景、顶栏、侧栏统一换色，内容区压暗 */
 html.banned-mode body {
-  background: linear-gradient(180deg, #2a0808 0%, #1a0505 100%) !important;
+  background: linear-gradient(180deg, var(--color-banned-gradient-top) 0%, var(--color-banned-gradient-bottom) 100%) !important;
 }
 
 html.banned-mode .topbar,
 html.banned-mode .sidebar {
   background: var(--banned-red-deep) !important;
-  border-color: rgba(248, 113, 113, .25) !important;
+  border-color: color-mix(in srgb, var(--color-banned-bright) 25%, transparent) !important;
 }
 
 html.banned-mode .main-content,
@@ -27,37 +27,37 @@ html.banned-mode .main-content * {
   align-items: center;
   gap: 16px;
   padding: 16px 24px;
-  background: linear-gradient(90deg, #7f1d1d, #991b1b);
-  border-bottom: 2px solid #f87171;
-  color: #fee2e2;
+  background: linear-gradient(90deg, var(--color-banned-red), var(--color-banned-red-bright));
+  border-bottom: 2px solid var(--color-banned-bright);
+  color: var(--color-banned-pale);
   position: relative;
   z-index: 50;
 }
 
 .ban-banner__icon {
   font-size: 1.8rem;
-  color: #fca5a5;
+  color: var(--color-banned-light);
 }
 
 .ban-banner__title {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--color-primary-contrast);
   letter-spacing: .01em;
 }
 
 .ban-banner__line {
   font-size: .86rem;
   line-height: 1.6;
-  color: #fecaca;
+  color: var(--color-banned-soft);
 }
 
-.ban-banner__line strong { color: #fff; font-weight: 800; }
+.ban-banner__line strong { color: var(--color-primary-contrast); font-weight: 800; }
 
 .ban-banner__line--muted {
   margin-top: 4px;
   font-size: .78rem;
-  color: rgba(254, 226, 226, .62);
+  color: color-mix(in srgb, var(--color-banned-pale) 62%, transparent);
 }
 
 @media (max-width: 640px) {
