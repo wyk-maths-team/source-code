@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -14,25 +14,25 @@
 <title>Messages - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
-<script src="/assets/js/core/ui.js?v=fa21308b"></script>
-<script src="/assets/js/core/net.js?v=fa21308b"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa21308b"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa21308b"></script>
-<script src="/assets/js/core/status-badge.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-  <script src="/assets/js/core/script-panel.js?v=fa21308b"></script>
-<script src="/assets/js/core/api.js?v=fa21308b"></script>
-  <script src="/assets/js/core/padstore.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-  <script src="/assets/js/core/radial-menu.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-  <script src="/assets/js/core/ban-screen.js?v=fa21308b"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
-  <script src="/assets/js/core/ban-index.js?v=fa21308b"></script>
-<script src="/assets/js/core/page.js?v=fa21308b"></script>
+<script src="/assets/js/core/ui.js?v=ba972f7e"></script>
+<script src="/assets/js/core/net.js?v=ba972f7e"></script>
+<script src="/assets/js/core/ban-guard.js?v=ba972f7e"></script>
+<script src="/assets/js/core/latex-doc.js?v=ba972f7e"></script>
+<script src="/assets/js/core/status-badge.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+  <script src="/assets/js/core/script-panel.js?v=ba972f7e"></script>
+<script src="/assets/js/core/api.js?v=ba972f7e"></script>
+  <script src="/assets/js/core/padstore.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+  <script src="/assets/js/core/radial-menu.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-screen.js?v=ba972f7e"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
+  <script src="/assets/js/core/ban-index.js?v=ba972f7e"></script>
+<script src="/assets/js/core/page.js?v=ba972f7e"></script>
 
 <style>
   /* 这个页面要刚好占满可视区：抵消 .main-content 的 28/32px padding，
@@ -70,13 +70,13 @@
     cursor: pointer; border-bottom: 1px solid var(--border-color);
     transition: background .12s ease;
   }
-  .thread-item:hover { background: rgba(74,144,217,.07); }
-  .thread-item.active { background: rgba(74,144,217,.14); }
+  .thread-item:hover { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
+  .thread-item.active { background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
   .avatar {
     width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: .9rem; color: #fff; overflow: hidden;
-    background: linear-gradient(135deg, #8e5cf7, #4a90d9);
+    font-weight: 700; font-size: .9rem; color: var(--color-primary-contrast); overflow: hidden;
+    background: linear-gradient(135deg, var(--color-violet), var(--color-primary));
   }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
   .thread-meta { flex: 1; min-width: 0; }
@@ -86,7 +86,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .thread-unread {
-    background: #d93025; color: #fff; border-radius: 10px;
+    background: var(--color-danger); color: var(--color-primary-contrast); border-radius: 10px;
     padding: 1px 7px; font-size: .7rem; font-weight: 700;
   }
 
@@ -118,7 +118,7 @@
     max-width: 72%; padding: 8px 12px; border-radius: 14px;
     font-size: .88rem; line-height: 1.45; word-break: break-word;
   }
-  .bubble-row.mine .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble-row.mine .bubble { background: var(--accent); color: var(--color-primary-contrast); border-bottom-right-radius: 4px; }
   .bubble-row.theirs .bubble {
     background: var(--card-bg); color: var(--text-primary);
     border: 1px solid var(--border-color); border-bottom-left-radius: 4px;
@@ -127,10 +127,10 @@
   .bubble a.chip-link, .bubble span.chip-link {
     display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
     border-radius: 8px; font-weight: 700; font-size: .82rem; text-decoration: none;
-    background: rgba(39,165,103,.16); color: inherit;
+    background: color-mix(in srgb, var(--color-success) 16%, transparent); color: inherit;
   }
   .bubble-row.theirs .bubble a.chip-link { color: var(--text-primary); }
-  .bubble a.chip-link.purple { background: rgba(142,92,247,.18); }
+  .bubble a.chip-link.purple { background: color-mix(in srgb, var(--color-violet) 18%, transparent); }
 
   /* 输入区 */
   .chat-input { border-top: 1px solid var(--border-color); padding: 10px 12px; background: var(--card-bg); }
@@ -139,10 +139,10 @@
   .word-block {
     min-width: 70px; padding: 8px 14px; border-radius: 9px; cursor: pointer;
     font-weight: 700; font-size: .84rem; font-family: inherit;
-    background: rgba(74,144,217,.12); border: 1px solid rgba(74,144,217,.4);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
     color: var(--text-primary);
   }
-  .word-block:hover { background: rgba(74,144,217,.22); }
+  .word-block:hover { background: color-mix(in srgb, var(--color-primary) 22%, transparent); }
   .chat-input input[type="text"] {
     padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 7px;
     background: var(--bg-color); color: var(--text-primary); font-size: .84rem;
@@ -160,7 +160,7 @@
   .ac-dropdown {
     display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 60;
     background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.18); max-height: 220px; overflow: auto; margin-top: 4px;
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--color-ink) 18%, transparent); max-height: 220px; overflow: auto; margin-top: 4px;
     max-width: 100%;
   }
   /* 位于页面底部时向上弹，避免被裁掉 */
@@ -168,7 +168,7 @@
   .ac-dropdown .ac-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ac-item { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--border-color); font-size: .82rem; }
   .ac-item:last-child { border-bottom: none; }
-  .ac-item:hover, .ac-item.active { background: rgba(74,144,217,.12); }
+  .ac-item:hover, .ac-item.active { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
 
   .back-btn { display: none; }
 
@@ -246,7 +246,7 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->            
   <script>
     Page.boot({ title: 'Messages', requireAuth: true, skeleton: true });

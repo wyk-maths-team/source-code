@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -18,67 +18,11 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）────────────── */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
-    :root {
-      --card-bg: #fff;
-      --border-color: var(--c-border);
-      --text-primary: #212529;
-      --text-secondary: #6c757d;
-      /* --accent 不再在这里覆盖：原来写死 #337ab7（Bootstrap 蓝），
-         导致登录页按钮比全站慢半拍。统一跟随 styles.css 的 --accent。 */
-      --danger: #dc3545;
-      --input-bg: #fff;
-    }
-    [data-theme="dark"] {
-      --card-bg: #1e1e1e;
-      --border-color: #444;
-      --text-primary: #e0e0e0;
-      --text-secondary: #aaa;
-      --input-bg: #2d2d2d;
-    }
-    [data-theme="scifi"] {
-      --card-bg: #09101a;
-      --border-color: #14313f;
-      --text-primary: #c6eeff;
-      --text-secondary: #6c8fa3;
-      --input-bg: #0b1420;
-    }
+    /* Palette + input colours come from styles.css (--color-*, --input-bg). */
 
     .login-container {
       display: flex;
@@ -94,7 +38,7 @@
       padding: 2rem;
       width: 100%;
       max-width: 420px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      box-shadow: var(--shadow-md);
     }
     .login-card h2 {
       margin: 0 0 1.5rem 0;
@@ -123,20 +67,9 @@
       color: var(--text-primary);
       box-sizing: border-box;
     }
-    .login-btn {
-      width: 100%;
-      padding: 0.7rem;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
+    .login-btn { width: 100%; }
     .login-btn:hover:not(:disabled) {
-      background: #286090;
+      background: var(--color-primary-hover);
     }
     .login-btn:disabled {
       opacity: 0.6;
@@ -207,7 +140,7 @@
     
     /*  加载状态 */
     .login-btn.loading {
-      background: #7a99b8;
+      background: color-mix(in srgb, var(--color-primary) 48%, var(--color-surface));
       cursor: wait;
       position: relative;
     }
@@ -217,8 +150,8 @@
       width: 12px;
       height: 12px;
       margin-left: 8px;
-      border: 2px solid rgba(255,255,255,.4);
-      border-top-color: #fff;
+      border: 2px solid color-mix(in srgb, var(--color-text-inverse) 40%, transparent);
+      border-top-color: var(--color-text-inverse);
       border-radius: 50%;
       vertical-align: -2px;
       animation: loginSpin .7s linear infinite;
@@ -236,7 +169,7 @@
 
     #loginVeil {
       position: fixed; inset: 0; z-index: 99999;
-      background: var(--accent, #337ab7);
+      background: var(--color-primary);
       pointer-events: none;
       display: none;
     }
@@ -252,7 +185,7 @@
     #loginVeil::before {
       content: '';
       position: absolute; inset: 0;
-      background: radial-gradient(circle at var(--fx,50%) var(--fy,50%), rgba(255,255,255,.28) 0%, transparent 55%);
+      background: radial-gradient(circle at var(--fx,50%) var(--fy,50%), color-mix(in srgb, var(--color-text-inverse) 28%, transparent) 0%, transparent 55%);
       opacity: .9;
     }
 
@@ -289,7 +222,7 @@
     }
     /* 未勾选就点登录时抖一下 */
     .terms-group.shake { animation: tgShake .5s ease; }
-    .terms-group.shake input[type="checkbox"] { outline: 2px solid var(--danger, #d93025); outline-offset: 2px; border-radius: 3px; }
+    .terms-group.shake input[type="checkbox"] { outline: 2px solid var(--color-danger); outline-offset: 2px; border-radius: 3px; }
     @keyframes tgShake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-6px); }
@@ -303,20 +236,19 @@
       margin: .2rem 0 1.1rem;
       padding: 10px 13px;
       border-radius: 9px;
-      border: 1px solid rgba(224, 161, 11, .55);
-      border-left: 4px solid #e0a10b;
-      background: rgba(224, 161, 11, .10);
+      border: 1px solid color-mix(in srgb, var(--color-warning-solid) 55%, transparent);
+      border-left: 4px solid var(--color-warning-solid);
+      background: var(--color-warning-soft);
       color: var(--text-primary);
       font-size: .82rem;
       line-height: 1.5;
     }
     .username-notice-title {
       display: flex; align-items: center; gap: 7px;
-      font-weight: 700; font-size: .85rem; margin-bottom: 4px; color: #b07d05;
+      font-weight: 700; font-size: .85rem; margin-bottom: 4px; color: var(--color-warning);
     }
-    [data-theme="dark"] .username-notice-title { color: #f0b93b; }
     .username-notice code {
-      background: rgba(224, 161, 11, .20);
+      background: color-mix(in srgb, var(--color-warning-solid) 20%, transparent);
       padding: 1px 5px; border-radius: 4px;
       font-family: ui-monospace, Menlo, Consolas, monospace;
       font-size: .95em; font-weight: 600;
@@ -331,10 +263,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="loginVeil"></div>
@@ -404,8 +336,8 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->            
-  <script src="/assets/js/pages/login.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/login.js?v=ba972f7e"></script>
   </body>
 </html>

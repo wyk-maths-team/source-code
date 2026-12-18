@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end --><!-- <script>
 (function(){
   try {
@@ -38,46 +38,9 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours are defined once in styles.css (imported above). */
 
     .status-container {
       background: var(--card-bg);
@@ -140,11 +103,11 @@
   font-size: .7rem;
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgba(0,0,0,.06);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
   color: var(--text-secondary);
   font-weight: 500;
 }
-[data-theme="dark"] .vc-section h3 .vc-badge { background: rgba(255,255,255,.08); }
+[data-theme="dark"] .vc-section h3 .vc-badge { background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent); }
 
 .vc-loading {
   text-align: center;
@@ -155,8 +118,8 @@
 .vc-error {
   padding: 1rem 1.2rem;
   border-radius: 8px;
-  background: rgba(220,50,50,.08);
-  border: 1px solid rgba(220,50,50,.3);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 30%, transparent);
   color: var(--danger);
   font-size: .88rem;
   margin-bottom: 1rem;
@@ -181,7 +144,7 @@
 .vc-card:hover {
   border-color: var(--accent);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(74,144,217,.12);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 .vc-card::before {
   content: '';
@@ -191,7 +154,7 @@
   background: var(--accent);
   opacity: .8;
 }
-.vc-card.warn::before { background: #f0ad4e; }
+.vc-card.warn::before { background: var(--color-warning-solid); }
 .vc-card.danger::before { background: var(--danger); }
 
 .vc-card-head {
@@ -213,7 +176,7 @@
   opacity: .7;
   font-size: .9rem;
 }
-.vc-card.warn .vc-card-label i { color: #f0ad4e; }
+.vc-card.warn .vc-card-label i { color: var(--color-warning-solid); }
 .vc-card.danger .vc-card-label i { color: var(--danger); }
 
 .vc-card-cost {
@@ -222,7 +185,7 @@
   font-weight: 700;
   color: var(--accent);
 }
-.vc-card.warn .vc-card-cost { color: #f0ad4e; }
+.vc-card.warn .vc-card-cost { color: var(--color-warning-solid); }
 .vc-card.danger .vc-card-cost { color: var(--danger); }
 .vc-card-cost.none { color: var(--text-secondary); opacity: .5; }
 
@@ -248,20 +211,20 @@
 
 .vc-bar {
   height: 5px;
-  background: rgba(0,0,0,.06);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
   border-radius: 3px;
   overflow: hidden;
   margin-top: 6px;
 }
-[data-theme="dark"] .vc-bar { background: rgba(255,255,255,.08); }
+[data-theme="dark"] .vc-bar { background: color-mix(in srgb, var(--color-text-inverse) 8%, transparent); }
 .vc-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), #6ba7e3);
+  background: linear-gradient(90deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 55%, var(--color-text-inverse)));
   border-radius: 3px;
   transition: width .5s ease;
 }
-.vc-card.warn .vc-bar-fill { background: linear-gradient(90deg, #f0ad4e, #f7c46c); }
-.vc-card.danger .vc-bar-fill { background: linear-gradient(90deg, var(--danger), #f77b6c); }
+.vc-card.warn .vc-bar-fill { background: linear-gradient(90deg, var(--color-warning-solid), color-mix(in srgb, var(--color-warning-solid) 60%, var(--color-text-inverse))); }
+.vc-card.danger .vc-bar-fill { background: linear-gradient(90deg, var(--color-danger), color-mix(in srgb, var(--color-danger) 60%, var(--color-text-inverse))); }
 
 .vc-card-pct {
   display: flex;
@@ -287,8 +250,8 @@
 .vc-split-item { display: flex; align-items: center; gap: 7px; }
 .vc-split-item b { font-family: 'Consolas', monospace; font-size: .9rem; }
 .vc-split-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.vc-split-dot.included { background: #2e9e6b; }
-.vc-split-dot.ondemand { background: #d9534f; }
+.vc-split-dot.included { background: var(--color-success); }
+.vc-split-dot.ondemand { background: var(--color-danger); }
 .vc-split-label { color: var(--text-secondary); }
 
 .vc-tag {
@@ -300,16 +263,16 @@
   letter-spacing: .02em;
   margin-left: 6px;
 }
-.vc-tag.included { background: rgba(46,158,107,.14); color: #2e9e6b; }
-.vc-tag.ondemand { background: rgba(217,83,79,.14); color: #d9534f; }
+.vc-tag.included { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
+.vc-tag.ondemand { background: color-mix(in srgb, var(--color-danger) 14%, transparent); color: var(--color-danger); }
 
 
 .vc-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, rgba(74,144,217,.08), rgba(74,144,217,.02));
-  border: 1px solid rgba(74,144,217,.25);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 8%, transparent), color-mix(in srgb, var(--color-primary) 2%, transparent));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
   border-radius: 10px;
   padding: 14px 18px;
   margin-bottom: 1rem;
@@ -356,10 +319,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -372,9 +335,9 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/status-page.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/status-page.js?v=ba972f7e"></script>
 </body>
 </html>
