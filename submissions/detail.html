@@ -3,10 +3,10 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa21308b';</script>
+<script>window.__BUILD_V='ba972f7e';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="head"></script>
 <!-- moj-core-head:end -->  
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -23,87 +23,29 @@
   <link rel="preconnect" href="https://cdn.amcharts.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa21308b" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=ba972f7e" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
   <style>
-    /* ── 中性色变量（由 tools/extract-colors.mjs 生成）──────────────
-       原先写死在内联样式里的浅色背景 / 深色文字 / 浅灰边框，抽取成
-       变量后暗色与科幻主题只需覆盖取值，不必逐条重写规则。
-       语义色（成功绿、错误红、警告橙）与代码高亮色刻意保留，
-       它们在深色背景下依然成立。 */
-    :root {
-      --c-surface: #ffffff;
-      --c-surface-sunken: #f8f9fa;
-      --c-surface-raised: #f0f0f0;
-      --c-surface-muted: #e9ecef;
-      --c-border: #dddddd;
-      --c-border-strong: #bbbbbb;
-      --c-text: #333333;
-      --c-text-muted: #666666;
-      --c-text-subtle: #999999;
-    }
-    :root[data-theme="dark"] {
-      --c-surface: #161b22;
-      --c-surface-sunken: #0d1117;
-      --c-surface-raised: #21262d;
-      --c-surface-muted: #21262d;
-      --c-border: #30363d;
-      --c-border-strong: #484f58;
-      --c-text: #c9d1d9;
-      --c-text-muted: #8b949e;
-      --c-text-subtle: #6e7681;
-    }
-    :root[data-theme="scifi"] {
-      --c-surface: #09101a;
-      --c-surface-sunken: #070d15;
-      --c-surface-raised: #0f2231;
-      --c-surface-muted: #101b26;
-      --c-border: #14313f;
-      --c-border-strong: #1e4a5e;
-      --c-text: #c6eeff;
-      --c-text-muted: #6c8fa3;
-      --c-text-subtle: #546f80;
-    }
+    /* Semantic colours + neutral --c-* aliases are defined in styles.css. */
 
-    :root{--card-bg:#fff;--border-color:var(--c-border);--text-primary:#212529;--text-secondary:#6c757d;--accent:#337ab7;--accent-hover:#23527c;--success-bg:#d4edda;--success-text:#155724;--danger-bg:#f8d7da;--danger-text:#721c24;--warning-bg:#fff3cd;--warning-text:#856404;--pending-bg:#eee;--pending-text:#666;--comment-bg:#f9f9f9}
-    [data-theme="dark"]{--card-bg:#1e1e1e;--border-color:#444;--text-primary:#e0e0e0;--text-secondary:#aaa;--comment-bg:#2a2a2a}
-    [data-theme="dark"] .badge{background:#3a3a3a;color:var(--c-border);border-color:#555}
-    [data-theme="dark"] .badge.status-accepted{background:#1b4d2e;color:#8fdf8f;border-color:#2e6b3e}
-    [data-theme="dark"] .badge.status-wrong{background:#4d1b1b;color:#df8f8f;border-color:#6b2e2e}
-    [data-theme="dark"] .badge.status-partial{background:#4d3e1b;color:#dfc88f;border-color:#6b562e}
-    [data-theme="dark"] .badge.status-system{background:#2d2d2d;color:var(--c-border-strong);border-color:#444}
-    [data-theme="dark"] .badge.status-pending{background:#2d2d2d;color:var(--c-text-subtle);border-color:#444}
-    [data-theme="dark"] .badge.status-violation{background:#2e1b4d;color:#d8b4fe;border-color:#4c2e7a}
-    [data-theme="dark"] .comment-box{background:#2a2a2a;border-left-color:var(--accent)}
-    [data-theme="scifi"]{--card-bg:#09101a;--border-color:#14313f;--text-primary:#c6eeff;--text-secondary:#6c8fa3;--comment-bg:#0f2231}
-    [data-theme="scifi"] .badge{background:#0f2231;color:#9fe8ff;border-color:#1e4a5e}
-    [data-theme="scifi"] .badge.status-accepted{background:#0b2a24;color:#7ef2c8;border-color:#14524a}
-    [data-theme="scifi"] .badge.status-wrong{background:#2a1118;color:#ff9db8;border-color:#5a2430}
-    [data-theme="scifi"] .badge.status-partial{background:#2e2410;color:#ffd166;border-color:#5a4a1e}
-    [data-theme="scifi"] .badge.status-system{background:#0f2231;color:#7fa3b8;border-color:#1e4a5e}
-    [data-theme="scifi"] .badge.status-pending{background:#0f2231;color:#7fa3b8;border-color:#1e4a5e}
-    [data-theme="scifi"] .badge.status-violation{background:#22103a;color:#d8b4fe;border-color:#4c2e7a}
-    [data-theme="scifi"] .comment-box{background:#0f2231;border-left-color:var(--accent)}
-    [data-theme="scifi"] .no-comment{color:var(--c-text-muted)}
-    [data-theme="dark"] .no-comment{color:var(--c-text-muted)}
     .main-content{font-size:1rem}
     .detail-container{width:100%;padding:1.5rem;background:var(--card-bg);border-radius:0;box-sizing:border-box}
     .submission-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
     .submission-header h2{margin:0;font-size:1.5rem;color:var(--text-primary)}
     .badge-group{display:flex;gap:.5rem;flex-wrap:wrap}
     .badge{display:inline-block;padding:.3rem .8rem;border-radius:4px;font-size:.85rem;font-weight:600;background:var(--c-surface-raised);color:var(--c-text);border:1px solid var(--c-border)}
-    .badge.status-accepted{background:var(--success-bg);color:var(--success-text);border-color:#c3e6cb}
-    .badge.status-wrong{background:var(--danger-bg);color:var(--danger-text);border-color:#f5c6cb}
-    .badge.status-partial{background:var(--warning-bg);color:var(--warning-text);border-color:#ffeeba}
-    .badge.status-system{background:var(--c-surface-muted);color:#383d41;border-color:#d6d8db}
-    .badge.status-pending{background:var(--pending-bg);color:var(--pending-text);border-color:#d6d8db}
+    .badge.status-accepted{background:var(--color-success-soft);color:var(--color-success);border-color:var(--color-success-border)}
+    .badge.status-wrong{background:var(--color-danger-soft);color:var(--color-danger);border-color:var(--color-danger-border)}
+    .badge.status-partial{background:var(--color-warning-soft);color:var(--color-warning);border-color:var(--color-warning-border)}
+    .badge.status-system{background:var(--color-surface-muted);color:var(--color-text);border-color:var(--color-border)}
+    .badge.status-pending{background:var(--color-surface-raised);color:var(--color-text-muted);border-color:var(--color-border)}
     /* 违规：紫色独立状态。分数和评语照旧保留，只是多这一层标记 */
-    .badge.status-violation{background:#efe4ff;color:#6b21a8;border-color:#d8b4fe}
+    .badge.status-violation{background:var(--color-ai-badge-bg);color:var(--color-ai-badge-fg);border-color:var(--color-ai-badge-border)}
     .meta-row{display:flex;flex-wrap:wrap;gap:1.2rem;margin:1rem 0;font-size:.9rem;color:var(--text-secondary)}
     .meta-item strong{color:var(--text-primary)}
     .answer-image{max-width:100%;border:1px solid var(--border-color);border-radius:4px;margin:1rem 0;display:block}
-    .comment-box{background:var(--comment-bg);border-left:3px solid var(--accent);padding:.8rem 1rem;margin:1rem 0;border-radius:4px}
+    .comment-box{background:var(--color-surface-sunken);border-left:3px solid var(--color-primary);padding:.8rem 1rem;margin:1rem 0;border-radius:4px}
     .comment-box h3{margin:0 0 .5rem 0;font-size:1rem;color:var(--text-primary)}
     .comment-box p{color:var(--text-secondary)}
     .no-comment{color:var(--c-text-subtle);font-style:italic}
@@ -111,7 +53,7 @@
     .answer-text{margin:1rem 0;font-size:1rem;color:var(--text-primary)}
     .back-link{display:inline-block;margin-top:1rem;color:var(--accent);text-decoration:none}
     .back-link:hover{text-decoration:underline}
-    .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(0,0,0,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin:0 4px}
+    .spinner{display:inline-block;width:16px;height:16px;border:2px solid color-mix(in srgb, var(--color-ink) 15%, transparent);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin:0 4px}
     @keyframes spin{to{transform:rotate(360deg)}}
 
     /* === 動態亂碼佔位符 === */
@@ -160,7 +102,7 @@
     .ae-label{font-size:.74rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.03em}
     .ae-score{width:72px;padding:.3rem .45rem;border-radius:6px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);font:inherit;font-size:.85rem}
     .ae-comment{flex:1 1 260px;min-width:160px;padding:.35rem .5rem;border-radius:6px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);font:inherit;font-size:.85rem;resize:vertical}
-    .ae-save{padding:.35rem .9rem;border-radius:6px;border:none;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-size:.82rem;font-weight:600}
+    .ae-save{display:inline-flex;align-items:center;justify-content:center;gap:var(--button-gap);height:var(--button-height-sm);min-height:var(--button-height-sm);padding:var(--button-padding-sm);border-radius:var(--button-radius);border:var(--button-border-width) solid var(--color-primary);cursor:pointer;background:var(--color-primary);color:var(--color-primary-contrast);font-family:inherit;font-size:var(--button-font-sm);font-weight:var(--button-font-weight);line-height:var(--button-line-height);transition:var(--button-transition)}
     .ae-save:disabled{opacity:.6;cursor:default}
 
 
@@ -176,7 +118,7 @@
       background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 18px;
-      box-shadow: 0 14px 34px -28px rgba(15,23,42,.26), 0 1px 3px rgba(15,23,42,.04);
+      box-shadow: 0 14px 34px -28px color-mix(in srgb, var(--color-ink) 26%, transparent), 0 1px 3px color-mix(in srgb, var(--color-ink) 4%, transparent);
       box-sizing: border-box;
     }
     .submission-header {
@@ -230,18 +172,13 @@
       transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
     }
     .sub-action i { font-size: .73rem; }
-    .sub-action:hover { transform: translateY(-1px); box-shadow: 0 4px 10px -4px rgba(15,23,42,.22); }
-    .sub-action--danger { color: #b42318; background: #fef3f2; border-color: #fecdca; }
-    .sub-action--amber { color: #92400e; background: #fffbeb; border-color: #fde68a; }
-    .sub-action--violet { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
-    .sub-action--success { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+    .sub-action:hover { transform: translateY(-1px); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--color-ink) 22%, transparent); }
+    .sub-action--danger { color: var(--color-danger); background: var(--color-danger-soft); border-color: var(--color-danger-border); }
+    .sub-action--amber { color: var(--color-warning); background: var(--color-warning-soft); border-color: var(--color-warning-border); }
+    .sub-action--violet { color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 10%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-violet) 30%, var(--color-border)); }
+    .sub-action--success { color: var(--color-success); background: var(--color-success-soft); border-color: var(--color-success-border); }
     .sub-action--icon { color: var(--text-secondary); background: var(--card-bg); padding: 7px 10px; }
-    .sub-action--icon:hover { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
-    :root[data-theme="dark"] .sub-action--danger, :root[data-theme="scifi"] .sub-action--danger { color: #ff9b95; background: rgba(220,38,38,.14); border-color: rgba(220,38,38,.36); }
-    :root[data-theme="dark"] .sub-action--amber, :root[data-theme="scifi"] .sub-action--amber { color: #fcd34d; background: rgba(245,158,11,.13); border-color: rgba(245,158,11,.32); }
-    :root[data-theme="dark"] .sub-action--violet, :root[data-theme="scifi"] .sub-action--violet { color: #c4b5fd; background: rgba(139,92,246,.16); border-color: rgba(139,92,246,.36); }
-    :root[data-theme="dark"] .sub-action--success, :root[data-theme="scifi"] .sub-action--success { color: #86efac; background: rgba(34,197,94,.13); border-color: rgba(34,197,94,.30); }
-    :root[data-theme="dark"] .sub-action--icon:hover, :root[data-theme="scifi"] .sub-action--icon:hover { color: #ff9b95; border-color: rgba(220,38,38,.4); background: rgba(220,38,38,.14); }
+    .sub-action--icon:hover { color: var(--color-danger); border-color: var(--color-danger-border); background: var(--color-danger-soft); }
 
     .meta-row {
       display: grid;
@@ -355,7 +292,7 @@
     .ae-save {
       height: 36px; padding: 0 1.1rem;
       border: none; border-radius: 8px;
-      background: var(--accent); color: #fff;
+      background: var(--accent); color: var(--color-primary-contrast);
       font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer;
       box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--accent) 55%, transparent);
       transition: filter .15s;
@@ -395,10 +332,10 @@
   <meta name="apple-mobile-web-app-title" content="WYK Maths">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa21308b">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa21308b">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa21308b">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=ba972f7e">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=ba972f7e">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=ba972f7e">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -408,12 +345,12 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa21308b" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=ba972f7e" data-part="body"></script>
 <!-- moj-core-body:end -->      
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
-  <script src="/assets/js/pages/submissions-detail.js?v=fa21308b"></script>
-  <script src="/assets/js/tour.js?v=fa21308b"></script>
+  <script src="/assets/js/pages/submissions-detail.js?v=ba972f7e"></script>
+  <script src="/assets/js/tour.js?v=ba972f7e"></script>
 </body>
 </html>
