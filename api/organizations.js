@@ -81,12 +81,34 @@ export default wrapHandler(async (req, res) => {
     const rawId = req.query.id || req.query.school;
     const id = normalizeSchoolId(rawId);
     if (!id) return fail(res, 400, 'Invalid school id');
+
     const doc = await db.collection('schools').findOne({ _id: id });
     if (!doc) return fail(res, 404, 'School not found');
+
     const members = await loadMembers(db, id);
     const manage = isSchoolAdmin(decoded, id);
-    const admins = members.filter((u) => u.role === 'admin')
-      .map((u) => ({ username: u.username, displayName: u.displayName || u.username, pfp: u.pfp || '' }));
+
+    const admins = members
+      .filter((u) => u.role === 'admin')
+      .map((u) => ({ 
+        username: u.username, 
+        displayName: u.displayName || u.username, 
+        pfp: u.pfp || '' 
+      }));
+    const usernames=members.map((u)=>u.username).filter(Boolean);
+    const statsDocs=usernames.length
+    ?await db.collection('userstats')
+    .find(
+      {username:{$in:usernames}},
+      {projection:{_id:0,username:1,ratingSolvedCount:1}}
+    ).toArray():[];
+    const username_solves=new Map(
+      statsDocs.map((s)=>[s.username,s.ratingSolvedCount??0])
+    );
+    let solvescount=0;
+    for( const t of username_solves.values()){
+      solvescount+=Number(t??0);
+    }
     const users = members
       .slice()
       .sort((a, b) => (roleRank(a.role) - roleRank(b.role)) || String(a.username).localeCompare(String(b.username)))
@@ -98,6 +120,7 @@ export default wrapHandler(async (req, res) => {
           pfp: u.pfp || '',
           role: u.role || 'student',
           banned: manage ? !!u.banned : false,
+          // solves:username_solves.get(u.username)??0
         };
         if (decoded.role === 'root') out.smallGroup = u.smallGroup === true;
         return out;
@@ -111,6 +134,7 @@ export default wrapHandler(async (req, res) => {
       school: serializeSchool(doc, { memberCount: members.length, adminCount: admins.length }),
       admins,
       users,
+      solvescount,
     });
   }
 
