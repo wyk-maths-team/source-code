@@ -250,6 +250,7 @@
           '<div class="org-info-item"><span>Name</span><strong>' + esc(s.name || s.id) + '</strong></div>' +
           '<div class="org-info-item"><span>中文名稱</span><strong>' + esc(s.nameZh || '—') + '</strong></div>' +
           '<div class="org-info-item"><span>Website</span>' + (site ? '<a href="' + esc(site) + '" target="_blank" rel="noopener noreferrer">' + esc(hostOf(site)) + '</a>' : '<strong>—</strong>') + '</div>' +
+          '<div class="org-info-item"><span>Solves</span><strong>'+state.detail.solvescount+'</strong></div>'+
         '</div>' +
         '<section><h2 class="org-section-title">' + icon('fa-user-shield') + ' School Admins <span class="org-tab-count">' + esc((d.admins || []).length) + '</span></h2><div class="org-chips">' + adminsHtml + '</div></section>' +
         '<section><h2 class="org-section-title">' + icon('fa-users') + ' Users <span class="org-tab-count">' + esc(s.memberCount || 0) + '</span></h2>' +
@@ -336,7 +337,13 @@
     try {
       const data = await apiCall('/api/organizations?action=detail&id=' + encodeURIComponent(id));
       if (!data || !data.success) throw new Error((data && data.message) || 'School not found');
+      console.log("fetch ok");
       state.detail = data;
+      // let counter=0;
+      // for(const t of data.users){
+      //   counter+=t.solves;
+      // }
+      // state.detail.school.solves=counter;
       state.editing = false;
       renderDetail();
     } catch (err) {
