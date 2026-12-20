@@ -54,8 +54,9 @@ Page.ready(async (user) => {
     }
   }
 
-  async function load() {
-    root.innerHTML = '<div class="pkc-empty">Loading…</div>';
+  async function load({ silent = false } = {}) {
+    // Background refresh keeps the current list visible instead of flashing Loading.
+    if (!silent) root.innerHTML = '<div class="pkc-empty">Loading…</div>';
     let res;
     try {
       res = await apiCall('/api/pk-bet?action=outgoing');
@@ -133,6 +134,6 @@ Page.ready(async (user) => {
 
   // 每 20 秒刷新一次，倒计时和对手接受与否都能及时反映
   setInterval(() => {
-    if (!document.hidden) load();
+    if (!document.hidden) load({ silent: true });
   }, 20000);
 });

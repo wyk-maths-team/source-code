@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.__BUILD_V='a499054f';</script>
+<script>window.__BUILD_V='fa0ab920';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=a499054f" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=fa0ab920" data-part="head"></script>
 <!-- moj-core-head:end -->
 <meta charset="UTF-8">
 <script>(function(){try{
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=a499054f" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=fa0ab920" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <style>
@@ -288,10 +288,10 @@
 <meta name="apple-mobile-web-app-title" content="WYK Maths">
 <meta name="mobile-web-app-capable" content="yes">
 
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=a499054f">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=a499054f">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=a499054f">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=a499054f">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa0ab920">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa0ab920">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa0ab920">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa0ab920">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -562,11 +562,11 @@
             <thead><tr><th style="width:34%">Rule</th><th>Value</th></tr></thead>
             <tbody>
               <tr><td>Duration</td><td>30 minutes</td></tr>
-              <tr><td>Problems</td><td>3, public, chosen near the difficulty implied by your average rating</td></tr>
+              <tr><td>Problems</td><td>3, public, chosen near the difficulty implied by the weighted average rating; the target is capped at difficulty 5 so elite matches stay decisive</td></tr>
               <tr><td>Excluded problems</td><td>Any problem either player has already solved</td></tr>
-              <tr><td>Fee</td><td>20% of the pool is taken before settlement</td></tr>
-              <tr><td>Each problem's score</td><td><code>(1800 &#8722; T) &#215; S</code>, where T is the second you last submitted (1–1800) and S is your score on it</td></tr>
-              <tr><td>Which attempt counts</td><td>Your <strong>last</strong> submission per problem — a later wrong answer replaces an earlier correct one</td></tr>
+              <tr><td>Fee</td><td>1% of the pool is taken before settlement (rounded down to whole tokens)</td></tr>
+              <tr><td>Each problem's score</td><td><code>round((1.5 + 3 &#215; (1 &#8722; T/1800)<sup>1.5</sup>) &#215; difficulty&#178; &#215; S)</code>, where T is the second of your last recorded verdict and S is its score (AC 100, WA 0, partial 1–99)</td></tr>
+              <tr><td>Which attempt counts</td><td>Your last recorded verdict per problem — AC, WA, partial or violation; a later wrong answer replaces an earlier correct one. System errors and pending manual marking do not erase a previous verdict.</td></tr>
               <tr><td>Winner</td><td>Higher total across the three problems</td></tr>
             </tbody>
           </table>
@@ -591,11 +591,11 @@
           </ul>
 
           <h3>7.5 Settlement</h3>
-          <p>The pool is paid out by score share, with a subsidy for the player who is behind in tokens:</p>
+          <p>The pool (both stakes minus the 1% fee) is paid out by score share, with a subsidy for the lower-scoring side when it is poorer in <strong>permanent (global)</strong> tokens. A score tie is a draw: neither player is marked winner, but the same payout rule applies with a 50/50 score share.</p>
           <ul>
             <li>The <strong>weaker</strong> side (lower total score) receives <code>prize &#215; share &#215; F</code>.</li>
             <li>The <strong>stronger</strong> side receives the remainder, always non-negative.</li>
-            <li><code>F</code> is between 1 and 1.25, rising as the token gap between the two players widens. With equal balances F = 1 and the split is a plain score share.</li>
+            <li><code>F</code> is between 1 and 1.25, rising as the permanent-token gap between the two players widens. Daily quota is ignored for both staking and subsidy. With equal permanent balances F = 1 and the split is a plain score share. Result pages show both gross payout and net profit/loss after subtracting your own stake.</li>
           </ul>
           <p>Every match produces a permanent result page at <code>/pk-bet-result?id=…</code> showing both players' per-problem attempts, times, weights and payouts. It does not expire.</p>
         </section>
@@ -738,6 +738,6 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=a499054f" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=fa0ab920" data-part="body"></script>
 <!-- moj-core-body:end -->            </body>
 </html>

@@ -282,8 +282,9 @@ async function handler(req, res) {
 
       for (const room of stale) {
         try {
-          await settleRoom(db, room);
-          settled++;
+          const out = await settleRoom(db, room);
+          if (out && out.result) settled++;
+          else failed.push({ id: room.id, error: 'settlement pending or busy' });
         } catch (e) {
           failed.push({ id: room.id, error: String(e.message || e).slice(0, 120) });
         }
