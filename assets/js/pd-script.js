@@ -48,6 +48,25 @@
     timer: { seconds: 0, interval: null, running: false },
   };
 
+  // 本地 token 先决定管理员专属 UI；API 完成后再由 syncAccessUi() 复核。
+  function getAuthRole() {
+    try {
+      var tk = '';
+      try { tk = localStorage.getItem('auth_token') || ''; } catch (e) { tk = ''; }
+      if (!tk) return '';
+      var payload = null;
+      if (typeof window.decodeJwtPayload === 'function') payload = window.decodeJwtPayload(tk);
+      else if (typeof window.getCurrentUser === 'function') { var u = window.getCurrentUser(); payload = u ? { role: u.role } : null; }
+      if (!payload) return '';
+      if (payload.exp && Number(payload.exp) * 1000 <= Date.now()) return '';
+      return String(payload.role || 'student');
+    } catch (e) { return ''; }
+  }
+  function isAdminRole() {
+    var r = getAuthRole();
+    return r === 'admin' || r === 'root';
+  }
+
   // ─────────────────────────────────────────────────────────────
   // [2] 工具函式
   // ─────────────────────────────────────────────────────────────
@@ -137,6 +156,56 @@
       document.head.appendChild(link);
     });
   }
+
+  // ── Tutor：只保留一個 fixed 的輕量入口；點擊時才下載 tutor.css / tutor.js 並探測權限 ──
+  let _tutorLoading = false;
+  window.__mojTutorReady = function () {
+    _tutorLoading = false;
+    const f = document.getElementById('mojTutorFab');
+    if (f) {
+      f.classList.remove('is-loading');
+      f.removeAttribute('aria-busy');
+      f.disabled = false;
+      delete f.dataset.loading;
+    }
+  };
+  window.__mojTutorLoadFailed = function () {
+    window.__mojTutorReady();
+    window.__mojTutorAutoOpen = false;
+    if (window.DSHUI && typeof window.DSHUI.toast === 'function') {
+      try { window.DSHUI.toast('Could not load the tutor. Please try again.', 'err'); } catch (e) {}
+    }
+  };
+  window.__mojTutorUnavailable = function () {
+    _tutorLoading = false;
+    window.__mojTutorAutoOpen = false;
+    const f = document.getElementById('mojTutorFab');
+    if (f) f.remove();
+    if (window.DSHUI && typeof window.DSHUI.toast === 'function') {
+      try { window.DSHUI.toast('Tutor is not available for this problem.', 'warn'); } catch (e) {}
+    }
+  };
+  document.addEventListener('click', function (e) {
+    const fab = e.target && e.target.closest ? e.target.closest('#mojTutorFab') : null;
+    if (!fab || _tutorLoading || fab.dataset.loading === '1' || window.__mojTutorMounted) return;
+    _tutorLoading = true;
+    fab.dataset.loading = '1';
+    fab.classList.add('is-loading');
+    fab.setAttribute('aria-busy', 'true');
+    window.__mojTutorAutoOpen = true;
+    if (typeof window.__mojTutorProbe === 'function') {
+      // 模組已載入、之前只是探查失敗：直接重試探測，不重下載。
+      window.__mojTutorProbe();
+      return;
+    }
+    // 先讓面板樣式到位再執行 tutor.js：避免探查回來很快時，面板先無樣式彈出再跳成有樣式。
+    loadCssOnce('/assets/css/tutor.css' + assetV()).then(function () {
+      return loadScript('/assets/js/tutor.js' + assetV());
+    }).catch(function (err) {
+      console.warn('[tutor] lazy load failed:', err && err.message);
+      window.__mojTutorLoadFailed();
+    });
+  });
 
   // ─────────────────────────────────────────────────────────────
   // [3] 本地儲存：Answers
@@ -256,6 +325,9 @@
     if (!pid || !state) return;
     S.userStates[pid] = state;
     setCachedState(pid, state);
+    if (pid === problemId) {
+      try { syncAccessUi(); } catch (e) {}
+    }
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -287,6 +359,13 @@
     }
   }
 
+  let _statementReady = Promise.resolve();
+  let _resolveStatementReady = null;
+  let _statementSeq = 0;
+  let _hintsSettled = false;
+  let _hintsResolve = null;
+  const _hintsReadyPromise = new Promise((resolve) => { _hintsResolve = resolve; });
+
   //  全局註冊表
   window.PD = {
     S, problemId, mainContainer, PAGE_LOAD_AT,
@@ -299,6 +378,16 @@
     getCachedState,
     setCachedState,
     setProblemState,
+    isAdminRole,
+    getAuthRole,
+    syncAccessUi,
+    whenStatementReady: () => _statementReady,
+    whenHintsSettled: () => _hintsReadyPromise,
+    notifyHintsSettled: function () {
+      if (_hintsSettled) return;
+      _hintsSettled = true;
+      if (_hintsResolve) { _hintsResolve(); _hintsResolve = null; }
+    },
     //  數學渲染（新增）
     waitForKaTeX,
     renderMath,
@@ -412,14 +501,18 @@
     const state = opts.state || 'not_started';
     const isFav = !!opts.favorited;
 
-    // 题解栏：AC 过才看得到（管理员也放行，方便审阅）
-    const canSeeSolutions = (() => {
-      if (opts.state === 'passed') return true;
-      try {
-        const u = typeof window.getCurrentUser === 'function' ? window.getCurrentUser() : null;
-        return !!u && (u.role === 'admin' || u.role === 'root');
-      } catch (e) { return false; }
-    })();
+    // 先用本地 token / 已缓存的解答状态把入口画出来；API 返回后 syncAccessUi() 会复核。
+    const isAdminNow = isAdminRole();
+    const canSeeSolutions = state === 'passed' || isAdminNow;
+    const editHtml = isAdminNow
+      ? '<a href="/admin/problems/' + encodeURIComponent(problemId) + '" class="back-btn" style="margin-left:0.5rem;">edit</a>'
+      : '';
+    const validateHtml = isAdminNow
+      ? '<div class="pdv-bar" id="pdvBar">'
+        + '<button type="button" id="pdValidateBtn" class="pdv-btn"><i class="fas fa-stethoscope"></i> Validate</button>'
+        + '<div class="pdv-out" id="pdvOut" hidden></div>'
+        + '</div>'
+      : '';
 
     // 命中快取時，用戶狀態未知 → 先按 not_started / 未收藏渲染
     const starClass = isFav ? 'fas fa-star' : 'far fa-star';
@@ -438,7 +531,7 @@
               <i class="${starClass}" style="font-size:1.2rem;color:${starColor}"></i>
             </span>
           </span>
-          <span id="detailEditBtn"></span>
+          <span id="detailEditBtn">${editHtml}</span>
           <span style="margin-left:auto;font-size:.8rem">
             ${problem.dimensions
               ? '<button type="button" class="diff-btn" id="detailDifficulty" data-dims="' + JSON.stringify(problem.dimensions).replace(/"/g, '&quot;') + '">Lv.' + (diff === 0 ? '∞' : diff.toFixed(2)) + '</button>'
@@ -454,6 +547,7 @@
             <button id="reportBtn" class="back-btn" style="color:var(--danger);">Report</button>
           </span>
         </div>
+        ${validateHtml}
 
         <div class="answer-workbench" id="answerWorkbench">
           ${(() => {
@@ -522,6 +616,7 @@
           <div class="wb-footer">
             <span class="wb-status" id="wbStatus"></span>
             <div class="wb-footer-actions">
+              <button type="button" class="wb-btn-secondary" id="scratchpadBtn" title="Open a full-screen scratchpad"><i class="fas fa-tablet-screen-button"></i> Scratchpad</button>
               <button type="button" class="wb-btn-secondary" id="submissionsBtn">Submissions</button>
               <button type="button" class="wb-btn-secondary" id="timerToggleBtn">Timer</button>
               <button type="button" class="wb-btn-secondary" id="drawToggleBtn" title="Draw on page (full-screen overlay)">
@@ -583,8 +678,62 @@
             </div>
           </div>
         </div>
+
+        <button type="button" class="moj-tutor-fab" id="mojTutorFab" aria-label="Open the tutor for this problem" aria-expanded="false"><i class="fas fa-graduation-cap"></i><span>Tutor</span></button>
       </div>`;
   }
+
+
+  // 管理员专属按钮与题解 tab 的最终裁决。首屏先信任 localStorage token / 已缓存的解答状态，
+  // 页面 API、extras 初始化完成后统一再跑一次，把不该出现的入口移除。
+  function syncAccessUi() {
+    const admin = isAdminRole();
+
+    // Validate 只属于管理员
+    if (!admin) {
+      document.querySelectorAll('.pdv-bar, #pdValidateBtn').forEach((el) => el.remove());
+    }
+
+    // Edit 链接只属于管理员
+    const editHolder = document.getElementById('detailEditBtn');
+    if (editHolder) {
+      if (!admin) editHolder.innerHTML = '';
+      else if (!editHolder.querySelector('a, button')) {
+        editHolder.innerHTML = '<a href="/admin/problems/' + encodeURIComponent(problemId) + '" class="back-btn" style="margin-left:0.5rem;">edit</a>';
+      }
+    }
+
+    // Solution：本地缓存的 passed 先信任；API 回来后若权威 state 不是 passed 且非管理员 → 移除
+    const allowSolution = admin || S.userStates[problemId] === 'passed';
+    const tabs = document.querySelector('.wb-tabs');
+    if (tabs) {
+      let tab = tabs.querySelector('.wb-tab[data-mode="solution"]');
+      if (allowSolution && !tab) {
+        tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'wb-tab';
+        tab.dataset.mode = 'solution';
+        tab.setAttribute('role', 'tab');
+        tab.title = 'Solutions';
+        tab.innerHTML = '<i class="fas fa-book-open"></i><br>Solution';
+        tabs.appendChild(tab);
+      } else if (!allowSolution && tab) {
+        const wasActive = tab.classList.contains('active');
+        tab.remove();
+        const wb = window.PD && window.PD.workbench;
+        if (wb && typeof wb.setMode === 'function' && (wasActive || wb.mode === 'solution')) {
+          try { wb.setMode('none'); } catch (e) {}
+        }
+      }
+    }
+
+    // 讨论区只给 AC 过的人 / 管理员
+    if (!allowSolution) {
+      const area = document.getElementById('discussionToggleArea');
+      if (area) area.style.display = 'none';
+    }
+  }
+
 
   // ─────────────────────────────────────────────────────────────
   // [7] 動態載入器
@@ -669,26 +818,27 @@ function waitForKaTeX({ timeoutMs = 10_000 } = {}) {
 
   if (ready()) return Promise.resolve(true);
 
-  // 頁面還沒載完 → 等 load 事件（瀏覽器保證所有同步/defer 腳本已執行）
-  if (document.readyState !== 'complete') {
-    return new Promise((resolve) => {
-      window.addEventListener('load', () => resolve(ready()), { once: true });
-    });
-  }
-
-  // 已 complete 但 KaTeX 還沒掛上 → 短輪詢兜底（未來若改動態載入會用到）
+  // KaTeX 是 defer 腳本，DOMContentLoaded 時已執行完；不必等外鏈圖片 / 字體的 load 事件。
   return new Promise((resolve) => {
     const start = Date.now();
-    const iv = setInterval(() => {
-      if (ready()) {
-        clearInterval(iv);
-        resolve(true);
-      } else if (Date.now() - start > timeoutMs) {
-        clearInterval(iv);
-        console.warn('[math] KaTeX not ready after', timeoutMs, 'ms');
-        resolve(false);
-      }
+    let done = false;
+    let iv = null;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      if (iv) clearInterval(iv);
+      document.removeEventListener('DOMContentLoaded', onDcl);
+      if (!ok) console.warn('[math] KaTeX not ready after', timeoutMs, 'ms');
+      resolve(ok);
+    };
+    const check = () => { if (ready()) finish(true); };
+    const onDcl = () => check();
+    document.addEventListener('DOMContentLoaded', onDcl);
+    iv = setInterval(() => {
+      if (ready()) finish(true);
+      else if (Date.now() - start > timeoutMs) finish(false);
     }, 50);
+    check();
   });
 }
 
@@ -898,17 +1048,20 @@ window.__chainGate = { apply: applyChainGate, lock: setChainLocked, prevOf: func
 async function renderStatement(statement, allowScript) {
   const stmt = document.getElementById('statementContent');
   if (!stmt) return false;
+  const seq = ++_statementSeq;
+  _statementReady = new Promise((resolve) => { _resolveStatementReady = resolve; });
+
+  // 題面在排版、字體、圖片都就緒前先保持骨架佔位：原始 $...$ 與稍後到來的 KaTeX 字體不會把
+  // 已顯示的文字推來推去（CLS）。題面下方的 Hints / 討論區由 whenStatementReady 一起把關。
+  stmt.classList.add('pd-statement-pending');
+  stmt.setAttribute('aria-busy', 'true');
+
   // 重新渲染时清除上一次图片化的状态，并允许重新生成作者栏。
   stmt.classList.remove('is-image');
   delete stmt.dataset.imaged;
   delete stmt.dataset.imaging;
 
-  // 題目 HTML 是管理員寫的富文本，但它同時也是一個使用者可見的渲染點。
-  // 這裡必須淨化：不能執行題面裡的 <script>，也不能讓 <img onerror> 之類
-  // 的東西跑起來 —— 一條巧妙的 statement 就能把 localStorage.auth_token
-  // 送到外部（2026-11-13 就有人在試，庫裡還留著四個 webhook.site 探針）。
-  //
-  // 管理員例外：腳本不執行，但原樣顯示出來（關鍵字標紅），按 Execute 才跑。
+  // 題目 HTML 是管理員寫的富文本，但它同時也是一個使用者可見的渲染點，必須先淨化。
   var split = (window.ScriptPanel && window.ScriptPanel.split)
     ? window.ScriptPanel.split(statement)
     : { clean: statement, scripts: [] };
@@ -916,31 +1069,38 @@ async function renderStatement(statement, allowScript) {
   stmt.innerHTML = sanitizeStatement(split.clean);
   attachPostby(stmt);
 
-  // 连锁题的前置提示（放在题面上方）
-  applyChainGate().catch(function (e) { console.warn('[chain]', e && e.message); });
+  // 连鎖题的前置提示（放在题面上方）
+  var gateReady = Promise.resolve();
+  try { gateReady = applyChainGate(); } catch (e) { console.warn('[chain]', e && e.message); }
 
-  // 题面里如果写了 PDF + 答题卡的容器（<div id="pdf-quiz-split" data-pdf="...">），
-  // 这时候才刚出现在 DOM 里；启动阶段的 needMcq 检查已经错过了，
-  // 所以渲染完必须再挂一次，否则 Answer Sheet 永远不出现。
+  // 题面里如果写了 PDF + 答题卡的容器，这时候才刚出现在 DOM 里，需要再挂一次。
   try { mountPdfQuizIfPresent(); } catch (e) { console.warn('[mcq] mount failed:', e && e.message); }
 
   if (split.scripts.length && window.ScriptPanel && window.ScriptPanel.isAdmin()) {
-    // 管理员：永远只显示、不自动执行 —— 即使是自己打开了 allowScript 的题。
-    // root 的 token 比学生的更值钱，别让「打开一道题」就等于运行它的脚本。
     window.ScriptPanel.render(stmt, split.scripts, { autoForStudents: allowScript === true });
   }
 
-  // 等 KaTeX 就緒
-  const ok = await waitForKaTeX();
-  if (!ok) return false;
-
-  // 再次確認 stmt 還在 DOM（可能被後續渲染替換掉）
-  if (!document.body.contains(stmt)) {
-    console.warn('[math] statementContent detached before render');
-    return false;
-  }
+  const finish = (ok) => {
+    if (seq === _statementSeq) {
+      stmt.classList.remove('pd-statement-pending');
+      stmt.removeAttribute('aria-busy');
+      try { fitWideFormulas(stmt); observeStatementWidth(stmt); } catch (e) {}
+      requestAnimationFrame(() => { if (seq === _statementSeq) { try { fitWideFormulas(stmt); } catch (e) {} } });
+      if (_resolveStatementReady) { const done = _resolveStatementReady; _resolveStatementReady = null; done(true); }
+    }
+    return ok;
+  };
 
   try {
+    const gateWait = Promise.race([
+      Promise.resolve(gateReady).catch(function () {}),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
+    const ok = await waitForKaTeX();
+    if (seq !== _statementSeq) return false;
+    if (!stmt.isConnected) return finish(false);
+    if (!ok) return finish(false);
+
     window.renderMathInElement(stmt, {
       delimiters: [
         { left: '$$', right: '$$', display: true },
@@ -948,14 +1108,21 @@ async function renderStatement(statement, allowScript) {
         { left: '\\[', right: '\\]', display: true  },
         { left: '\\(', right: '\\)', display: false },
       ],
+      throwOnError: false,
+      errorColor: '#cc0000',
+      ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'],
     });
-    // KaTeX 刚塞完节点，量一次宽度做自适应；之后宽度变化由 observer 负责
-    fitWideFormulas(stmt);
-    observeStatementWidth(stmt);
 
-    // 题目被显式标记 allowScript 时，学生端也执行题面里的脚本。
-    // 放在 KaTeX 渲染之后：脚本常常要读已经排版好的题面，或者挂到
-    // 后面才出现的答题区上。失败不影响页面 —— 脚本是附加能力。
+    // 先量一次會觸發字體載入；等連鎖提示、題面圖片、KaTeX 字體全部到位後才揭曉。
+    fitWideFormulas(stmt);
+    await Promise.all([
+      gateWait,
+      waitForImages(stmt, 5000),
+      waitForDocumentFonts(7000),
+    ]);
+    if (seq !== _statementSeq) return false;
+    if (!stmt.isConnected) return finish(false);
+
     if (allowScript && split.scripts.length && window.ScriptPanel && window.ScriptPanel.run
         && !window.ScriptPanel.isAdmin()) {
       try {
@@ -965,18 +1132,30 @@ async function renderStatement(statement, allowScript) {
       }
     }
 
-    // 渲染完再拍成图片，学生没法直接框选复制题面
     // 作者栏始终放在题面渲染的最尾部。
     var byline = stmt.querySelector('.pd-postby');
     if (byline) stmt.appendChild(byline);
 
-    imageifyStatement(stmt).catch((e) => console.warn('[stmt-image]', e));
-    return true;
+    const done = finish(true);
+    if (done) imageifyStatement(stmt).catch((e) => console.warn('[stmt-image]', e));
+    return done;
   } catch (e) {
     console.error('[math] renderMathInElement failed:', e);
-    return false;
+    return finish(false);
   }
 }
+
+// 等瀏覽器把這題排版實際用到的字體載完；最多等 maxMs，失敗或超時就先用回退字體顯示。
+function waitForDocumentFonts(maxMs = 7000) {
+  try {
+    if (!document.fonts || !document.fonts.ready) return Promise.resolve(true);
+    return Promise.race([
+      document.fonts.ready.then(() => true),
+      new Promise((resolve) => setTimeout(() => resolve(false), maxMs)),
+    ]);
+  } catch (e) { return Promise.resolve(true); }
+}
+
 // 在题面末尾渲染 Posted by <username>；旧题目没有 postby/pb 时不显示。
 function attachPostby(stmt) {
   if (!stmt) return;
@@ -1017,20 +1196,13 @@ function waitForImages(el, timeout = 8000) {
 
 function waitForHtml2Canvas(timeout = 6000) {
   if (typeof window.html2canvas === 'function') return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const timer = setInterval(() => {
-      if (typeof window.html2canvas === 'function') {
-        clearInterval(timer);
-        resolve(true);
-        return;
-      }
-      if (Date.now() - started > timeout) {
-        clearInterval(timer);
-        resolve(false);
-      }
-    }, 100);
-  });
+  // 只有开启「题面图片化」才按需下载，不再在每次打开题目时阻塞解析。
+  return Promise.race([
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')
+      .then(() => typeof window.html2canvas === 'function')
+      .catch(() => false),
+    new Promise((resolve) => setTimeout(() => resolve(typeof window.html2canvas === 'function'), timeout)),
+  ]);
 }
 
 async function imageifyStatement(el) {
@@ -1159,6 +1331,22 @@ async function renderRichText(target, text) {
   // ─────────────────────────────────────────────────────────────
   // [8] 主流程
   // ─────────────────────────────────────────────────────────────
+  function buildSkeletonHTML() {
+    return [
+      '<div class="problem-detail pd-skeleton" id="problemSkeleton" aria-busy="true" aria-label="Loading problem">',
+      '  <div class="detail-header pd-skeleton-header">',
+      '    <span class="back-btn pd-sk-back">← Back</span>',
+      '    <span class="pd-sk pd-sk-title"></span>',
+      '    <span class="pd-sk pd-sk-pill"></span>',
+      '  </div>',
+      '  <div class="pd-sk pd-sk-tabs"></div>',
+      '  <div class="pd-sk pd-sk-pane"></div>',
+      '  <div class="pd-sk pd-sk-footer"></div>',
+      '  <div class="pd-sk-statement"><span></span><span></span><span></span><span></span><span></span></div>',
+      '</div>',
+    ].join('');
+  }
+
   async function initPage() {
     try {
       mainContainer.innerHTML = '';
@@ -1193,23 +1381,16 @@ async function renderRichText(target, text) {
           favorited: false,
         });
         renderStatement(cached.statement, cached.allowScript === true);
+        try { syncAccessUi(); } catch (e) {}
+        document.dispatchEvent(new CustomEvent('pd:page-rendered'));
 
         updateProblemDetailIcon();
         document.title = S.problemName + ' - WYK Maths Team';
 
         // ✅ 用戶已經看到題目了（從快取）
       } else {
-        // 沒快取 → 顯示骨架 loading
-        mainContainer.innerHTML = `
-          <div class="problem-detail">
-            <div class="detail-header">
-              <button class="back-btn" id="backToListBtn">← Back</button>
-            </div>
-            <div class="pd-loading">
-              <span class="spinner"></span>
-              <span>Loading problem…</span>
-            </div>
-          </div>`;
+        // 沒快取 → 先給與最終版面相近的骨架，API 回來後一次性渲染
+        mainContainer.innerHTML = buildSkeletonHTML();
       }
 
       // ═══════════════════════════════════════════════════
@@ -1244,6 +1425,8 @@ async function renderRichText(target, text) {
           favorited: pageData.favorited,
         });
         renderStatement(problem.statement, problem.allowScript === true);
+        try { syncAccessUi(); } catch (e) {}
+        document.dispatchEvent(new CustomEvent('pd:page-rendered'));
         updateProblemDetailIcon();
         document.title = S.problemName + ' - WYK Maths Team';
       } else {
@@ -1296,6 +1479,8 @@ async function renderRichText(target, text) {
           starIcon.style.color = isFav ? '#f1c40f' : '#aaa';
         }
       }
+      // 伺服器 state 已回來：把本地先渲染的 Solution / 討論區按權威結果校一次
+      try { syncAccessUi(); } catch (e) {}
       //  FS 檢查：若強制 steps，禁用 text tab
       if (S.problem && S.problem.FS === true) {
         const textTab = document.querySelector('.wb-tab[data-mode="text"]');
@@ -1344,6 +1529,8 @@ async function renderRichText(target, text) {
         try { await window.PD.extras.init(); }
         catch (e) { console.error('[extras init]', e); }
       }
+      // 所有初始 API / extras 完成後最後一次檢查：不該看到的按鈕與 tab 一律移除。
+      try { syncAccessUi(); } catch (e) {}
 
     } catch (err) {
       console.error('initPage error:', err);

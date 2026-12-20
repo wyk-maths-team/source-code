@@ -717,8 +717,17 @@ function fetchNekoAndShow() {
 }
 
 function bindAnswerInteractions() {
-  document.querySelectorAll('.wb-tab:not(:disabled)').forEach(tab => tab.addEventListener('click', () => workbench.setMode(tab.dataset.mode)));
-  
+  // 事件委派：Solution tab 可能在 API 回來後才由 syncAccessUi() 動態補上 / 移除
+  const tabList = document.querySelector('.wb-tabs');
+  if (tabList && tabList.dataset.pdBound !== '1') {
+    tabList.dataset.pdBound = '1';
+    tabList.addEventListener('click', (e) => {
+      const tab = e.target && e.target.closest ? e.target.closest('.wb-tab') : null;
+      if (!tab || tab.disabled || !tabList.contains(tab)) return;
+      workbench.setMode(tab.dataset.mode);
+    });
+  }
+
   const answerInput = document.getElementById('answerInput');
   if(answerInput) {
     answerInput.addEventListener('input', () => {
@@ -1117,25 +1126,43 @@ window.__PD_EXTRAS__ = {
     // 画板是按题目存的：换题时先丢掉上一题的笔迹，再载入这道题自己的
     try { window.DrawTool && window.DrawTool.reload && window.DrawTool.reload(); } catch (e) { /* 未加载画板时忽略 */ }
 
-    const isAdmin = getCurrentUser()?.role === 'admin' || getCurrentUser()?.role === 'root';
+    const isAdmin = (typeof PD.isAdminRole === 'function') ? PD.isAdminRole() : false;
     const state = S.userStates[problemId] || 'not_started';
     const hasAccess = isAdmin || state === 'passed';
     const isFav = S.favorites.has(problemId);
 
-    if (isAdmin) { const el = document.getElementById('detailEditBtn'); if (el) el.innerHTML = `<a href="/admin/problems/${encodeURIComponent(problemId)}" class="back-btn" style="margin-left:0.5rem;">edit</a>`; }
+    // edit / validate / solution 已在 pd-script 首屏按本地 token / 快取狀態渲染；
+    // 這裡只做最終一致性校正，不再延遲插入按鈕。
+    if (typeof PD.syncAccessUi === 'function') { try { PD.syncAccessUi(); } catch (e) {} }
     const starIcon = document.querySelector('#detailFavorite i');
     if (starIcon) { starIcon.className = isFav ? 'fas fa-star' : 'far fa-star'; starIcon.style.color = isFav ? '#f1c40f' : '#aaa'; }
 
     if (hasAccess) {
       const area = document.getElementById('discussionToggleArea');
       if (area) {
-        area.style.display = 'block';
-        document.getElementById('expandDiscussionsBtn').addEventListener('click', function () {
-          const section = document.getElementById('discussionSection');
-          const hidden = section.style.display === 'none' || !section.style.display;
-          if (hidden) { section.style.display = 'block'; this.innerHTML = 'Hide Discussions'; if (!section.dataset.loaded) { loadDiscussions(problemId); section.dataset.loaded = 'true'; } }
-          else { section.style.display = 'none'; this.innerHTML = 'Expand Discussions'; }
-        });
+        // 討論區在 Hints 上方仍可能被 Hints 的到來推下去：等題面排版與 Hints 都落定後才顯示。
+        const revealDiscussion = () => {
+          if (area.dataset.revealed === '1') return;
+          const current = S.userStates[problemId] || 'not_started';
+          const adminNow = (typeof PD.isAdminRole === 'function') ? PD.isAdminRole() : isAdmin;
+          if (current !== 'passed' && !adminNow) return;
+          area.dataset.revealed = '1';
+          area.style.display = 'block';
+          const btn = document.getElementById('expandDiscussionsBtn');
+          if (btn) btn.addEventListener('click', function () {
+            const section = document.getElementById('discussionSection');
+            const hidden = section.style.display === 'none' || !section.style.display;
+            if (hidden) { section.style.display = 'block'; this.innerHTML = 'Hide Discussions'; if (!section.dataset.loaded) { loadDiscussions(problemId); section.dataset.loaded = 'true'; } }
+            else { section.style.display = 'none'; this.innerHTML = 'Expand Discussions'; }
+          });
+        };
+        const parts = [];
+        if (typeof PD.whenStatementReady === 'function') parts.push(Promise.resolve(PD.whenStatementReady()).catch(() => {}));
+        if (typeof PD.whenHintsSettled === 'function') parts.push(Promise.resolve(PD.whenHintsSettled()).catch(() => {}));
+        Promise.race([
+          Promise.all(parts),
+          new Promise((resolve) => setTimeout(resolve, 12000)),
+        ]).then(revealDiscussion);
       }
     }
 
@@ -1179,6 +1206,8 @@ window.__PD_EXTRAS__ = {
     await setupNavigation(problem);
     updateExprPreview();
     if (window.PD.cooldown) window.PD.cooldown.refresh();
+    // setupNavigation 等 API 完成後最後一次檢查，移除不該看見的按鈕。
+    if (typeof PD.syncAccessUi === 'function') { try { PD.syncAccessUi(); } catch (e) {} }
   },
 };
 /**

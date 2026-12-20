@@ -113,7 +113,7 @@
     });
 
     // 侧边栏链接高亮
-    const sidebarLinks = document.querySelectorAll('.sidebar-link');
+    const sidebarLinks = document.querySelectorAll('a.sidebar-link');
     const currentPath = window.location.pathname;
     sidebarLinks.forEach(link => {
       const href = link.getAttribute('href');

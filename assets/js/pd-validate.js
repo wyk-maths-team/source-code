@@ -2,11 +2,10 @@
 //
 // 管理员在题目页上多出来的一个按钮：让模型读一遍这道题，看它自相矛盾不矛盾。
 //
-// 为什么不塞进 pd-script.js：那个文件是学生也在跑的判题主流程，
-// 加一段只有管理员用得上的东西不划算，而且它已经很长了。
-// 这里改成自己挂载：拿不到管理员身份就什么都不做。
-//
-// 链式题（MO{年}FI{序号}）由后端补上一题的答案，前端不用管。
+// 渲染：pd-script.js 的 buildPageHTML() 先用 localStorage token 判断管理员，并在首帧渲染
+//   #pdValidateBtn / #pdvOut（与 edit 按钮同一套规则）；这里只负责绑定点击。
+//   页面 API / extras 完成后 pd-script 的 syncAccessUi() 会再次核对，非管理员一律移除。
+// 链式题（MO{年}FI{序号}）由后端补上一题答案，前端不用管。
 
 (function () {
   'use strict';
@@ -15,43 +14,32 @@
     try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; }
   }
 
-  function mount() {
+  function isAdminToken() {
     var token = getToken();
-    if (!token) return;
+    if (!token) return false;
+    try {
+      var payload = (typeof window.decodeJwtPayload === 'function')
+        ? window.decodeJwtPayload(token)
+        : null;
+      if (!payload) return false;
+      if (payload.exp && Number(payload.exp) * 1000 <= Date.now()) return false;
+      return payload.role === 'admin' || payload.role === 'root';
+    } catch (e) { return false; }
+  }
 
-    // 只在题目页出现，而且只挂一次
-    if (document.getElementById('pdValidateBtn')) return;
-
-    var host = document.querySelector('.pd-header-actions')
-      || document.querySelector('[data-pd-actions]')
-      || document.querySelector('.pd-meta')
-      || document.querySelector('.pd-title')
-      || document.querySelector('main')
-      || document.body;
-
-    var bar = document.createElement('div');
-    bar.className = 'pdv-bar';
-
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'pdValidateBtn';
-    btn.className = 'pdv-btn';
-    btn.innerHTML = '<i class="fas fa-stethoscope"></i> Validate';
-
-    var out = document.createElement('div');
-    out.className = 'pdv-out';
-    out.hidden = true;
-
-    bar.appendChild(btn);
-    bar.appendChild(out);
-
-    if (host === document.body) document.body.appendChild(bar);
-    else host.parentNode.insertBefore(bar, host.nextSibling);
+  function wire() {
+    if (!isAdminToken()) return;
+    var btn = document.getElementById('pdValidateBtn');
+    if (!btn || btn.dataset.pdvBound === '1') return;
+    var out = document.getElementById('pdvOut');
+    if (!out) return;
+    btn.dataset.pdvBound = '1';
 
     var busy = false;
-
     btn.addEventListener('click', function () {
       if (busy) return;
+      var token = getToken();
+      if (!token) return;
       var pid = new URLSearchParams(location.search).get('id')
         || (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
       if (!pid) return;
@@ -106,10 +94,11 @@
     });
   }
 
-  // 题目页的数据是异步加载的，等 DOM 稳定再挂
+  // 題面是快取同步渲染（本檔執行時按鈕已在）或 API 回來後渲染（pd:page-rendered）。
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(mount, 1200); });
+    document.addEventListener('DOMContentLoaded', wire);
   } else {
-    setTimeout(mount, 1200);
+    wire();
   }
+  document.addEventListener('pd:page-rendered', wire);
 })();

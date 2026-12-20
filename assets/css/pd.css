@@ -531,3 +531,89 @@ img.stmt-shot {
 }
 .pd-postby-link:hover { text-decoration: underline; }
 .pd-postby-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }
+
+/* ── Problem detail loading stability (2026-12-20) ── */
+/* Prev/Next 是异步填入的；預留兩個按鈕的寬度，避免到達時把 Similar / Report 往右推。 */
+#navButtons { min-width: 131px; }
+@media (max-width: 480px) { #navButtons { min-width: 0; } }
+
+/* 題面在 KaTeX / 字體 / 圖片就緒前保持固定佔位：子節點 visibility:hidden（保留高度），
+   容器只畫骨架底紋；完成後一次性揭曉，不讓文字與公式前後重排。 */
+.statement-content.pd-statement-pending {
+  position: relative;
+  min-height: 11rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--color-ink) 4%, transparent) 20%,
+    color-mix(in srgb, var(--color-ink) 9%, transparent) 40%,
+    color-mix(in srgb, var(--color-ink) 4%, transparent) 60%);
+  background-size: 220% 100%;
+  animation: pdStmtSkeleton 1.6s linear infinite;
+}
+.statement-content.pd-statement-pending > * { visibility: hidden; }
+@keyframes pdStmtSkeleton { from { background-position: 180% 0; } to { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .statement-content.pd-statement-pending { animation: none; } }
+
+/* 首次訪問（無快取）的 API 等待骨架：與最終題頁相近的高度與分區，減少小 loading 卡 → 整頁的突兀跳動。 */
+.pd-skeleton { min-height: 640px; }
+.pd-skeleton-header { align-items: center; min-height: 38px; }
+.pd-sk {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  animation: pdSkPulse 1.5s ease-in-out infinite;
+}
+.pd-sk-back { opacity: .55; pointer-events: none; }
+.pd-sk-title { width: min(340px, 45%); height: 22px; }
+.pd-sk-pill { margin-left: auto; width: 76px; height: 22px; border-radius: 999px; }
+.pd-sk-tabs { height: 58px; margin-bottom: 14px; border-radius: var(--radius-md); }
+.pd-sk-pane { height: 72px; margin-bottom: 14px; border-radius: var(--radius-md); }
+.pd-sk-footer { height: 52px; margin-bottom: 24px; border-radius: var(--radius-md); }
+.pd-sk-statement { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.pd-sk-statement span { display: block; height: 16px; border-radius: 6px; background: color-mix(in srgb, var(--color-ink) 7%, transparent); animation: pdSkPulse 1.5s ease-in-out infinite; }
+.pd-sk-statement span:nth-child(1) { width: 86%; }
+.pd-sk-statement span:nth-child(2) { width: 64%; height: 46px; }
+.pd-sk-statement span:nth-child(3) { width: 92%; }
+.pd-sk-statement span:nth-child(4) { width: 78%; }
+.pd-sk-statement span:nth-child(5) { width: 58%; }
+@keyframes pdSkPulse { 0%, 100% { opacity: .55; } 50% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .pd-sk, .pd-sk-statement span { animation: none; } }
+
+/* Tutor 入口固定在右下角；tutor.css（面板樣式）改為點擊時才下載，所以入口本體樣式放在這裡。 */
+.moj-tutor-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 24px;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.moj-tutor-fab:hover {
+  background: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+}
+.moj-tutor-fab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.moj-tutor-fab i { font-size: 0.95rem; }
+.moj-tutor-fab.is-loading i { animation: fa-spin 1s linear infinite; }
+.moj-tutor-fab[aria-busy="true"] { cursor: progress; }
+@media (max-width: 768px) {
+  .moj-tutor-fab { right: 16px; bottom: 16px; height: 44px; padding: 0; width: 44px; justify-content: center; border-radius: 50%; }
+  .moj-tutor-fab span { display: none; }
+}
