@@ -54,7 +54,7 @@ window.addEventListener('hashchange', function () {
   if (k === MAP_KEY) return;
   location.replace('/map?map=' + k + '#' + k);
 });
-var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [], energy: 0, quests: [], daily: null, shop: null };
+var S = { steles: [], starts: [], links: [], config: [], claims: [], user: null, draw: [], energy: 0, quests: [], daily: null, shop: null, submissionAnswerLock: false };
 var current = null, currentProblem = null;
 var BUSY = new Set();
 function busy(k) { if (BUSY.has(k)) return true; BUSY.add(k); return false; }
@@ -210,6 +210,17 @@ function api(action, method, body) {
     });
   });
 }
+// Targeted answer-lookup shield: cache only this user's currently doable, uncleared map questions.
+// Submission list/detail pages read the same-origin localStorage cache for the signed-in username.
+function syncSubmissionAnswerLock() {
+  var lock = window.MojMapAnswerLock;
+  if (!lock || !S || !S.user || !S.user.username) return;
+  try {
+    lock.writeMapSnapshot(S.user.username, MAP_KEY, S.submissionAnswerLock === true,
+      { steles: S.steles || [], starts: S.starts || [], links: S.links || [] }, window.localStorage);
+  } catch (e) {}
+}
+
 function showSignin() { var v = document.getElementById('signinVeil'); if (v) v.classList.add('on'); }
 
 function syncHud() {
@@ -238,8 +249,10 @@ function refresh() {
         config: r.data.config || [], claims: r.data.claims || [], user: r.data.user || null,
         draw: r.data.draw || [],
         token: r.data.token || 0, rating: r.data.rating || 0,
-        energy: Number(r.data.energy) || 0, quests: r.data.quests || [], daily: r.data.daily || null, shop: r.data.shop || null
+        energy: Number(r.data.energy) || 0, quests: r.data.quests || [], daily: r.data.daily || null, shop: r.data.shop || null,
+        submissionAnswerLock: r.data.submissionAnswerLock === true
       };
+      syncSubmissionAnswerLock();
     }
     // 局部更新：道路/水晶数量变了才重建静态层，否则只重画动态层
     var sig = MAP_KEY + '|' +
@@ -1900,6 +1913,7 @@ function markSolved(stele, pid, answer) {
   var wasCleared = stele.cleared.indexOf(pid) >= 0;
   if (!wasCleared) stele.cleared.push(pid);
   stele.solved = stele.cleared.length;
+  syncSubmissionAnswerLock(); // winning this task removes it from X immediately (rolled back below on failure)
   ballLoop.popPid = pid; ballLoop.popAt = performance.now();
   // 通行证代过的题：自己 AC 后紫环立即消失（乐观更新），并炸一圈紫金色的环
   var markedUpsolve = false;
@@ -1921,6 +1935,7 @@ function markSolved(stele, pid, answer) {
       if (j >= 0) stele.upsolved.splice(j, 1);
     }
     stele.solved = (stele.cleared || []).length;
+    syncSubmissionAnswerLock();
     if (ballLoop.ringPopPid === pid) ballLoop.ringPopPid = null;
     markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
   }
@@ -1946,6 +1961,7 @@ function markSolved(stele, pid, answer) {
     }
     if (d.cleared) stele.cleared = d.cleared;
     stele.solved = d.solved;
+    syncSubmissionAnswerLock();
     if (d.refundPass) {
       ITEMS.devilpass = (ITEMS.devilpass || 0) + 1;
       syncShop();
@@ -2302,6 +2318,7 @@ function doSubmit(goBtn) {
           if (!stele.cleared) stele.cleared = [];
           if (stele.cleared.indexOf(pid) < 0) stele.cleared.push(pid);
           stele.solved = adv.data.solved;
+          syncSubmissionAnswerLock();
           ballLoop.popPid = pid; ballLoop.popAt = performance.now();
           markRewardDirty(); syncHud(); draw(); hotspots(); drawReward();
           shatterCard();

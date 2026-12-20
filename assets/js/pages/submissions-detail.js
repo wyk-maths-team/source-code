@@ -128,6 +128,13 @@ async function loadDetail() {
   try {
     const data = await apiCall(`/api/submissions?action=detail&subid=${encodeURIComponent(subid)}`);
     if (!data.success) throw new Error(data.message || 'Failed to load');
+    // Same targeted local shield as the submission list: active, uncleared map questions
+    // cannot be inspected through a detail URL either. Completed/locked questions are unaffected.
+    const viewer = (typeof getCurrentUser === 'function' && getCurrentUser()) || {};
+    if (window.MojMapAnswerLock && data.submission && window.MojMapAnswerLock.isProblemLocked(viewer.username, data.submission.problemId, window.localStorage)) {
+      container.innerHTML = '<div class="detail-container error-msg">Submission not found or access denied.</div>';
+      return;
+    }
     // 权限标志由后端决定，前端只负责渲染
     CAN_REPORT = !!data.canReport;
     IS_ADMIN = !!data.isAdmin;

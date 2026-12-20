@@ -4,6 +4,13 @@
   const mainContainer = document.getElementById('mainContent');
   const currentUser = getCurrentUser() || {};
   const currentUsername = currentUser.username || '';
+  const mapAnswerLock = window.MojMapAnswerLock || null;
+  // Targeted local shield written by map.js for the configured account(s).
+  // Missing/corrupt cache means no extra filtering, matching the normal submission list.
+  function getMapProtectedProblemIds() {
+    try { return mapAnswerLock ? new Set(mapAnswerLock.readProtectedProblemIds(currentUsername, window.localStorage).map(String)) : new Set(); }
+    catch (e) { return new Set(); }
+  }
   const catalog = window.MojCatalog || null;
   let schoolOptions = [];
   let mySchoolId = currentUser.schoolId || '';
@@ -446,9 +453,14 @@
 
   function renderTable(submissions) {
     const tbody = document.getElementById('submissionsBody');
-    if (!submissions || submissions.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="loading-msg">No submissions found.</td></tr>'; return; }
+    // While a map question is currently doable and not yet cleared for this user, hide
+    // every submission row for it (all users, all results, including the user's own).
+    // Locked map questions and already-cleared map questions stay in the cache-free set.
+    const mapProtected = getMapProtectedProblemIds();
+    const visibleSubmissions = (submissions || []).filter(s => !mapProtected.has(String(s.problemId)));
+    if (visibleSubmissions.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="loading-msg">No submissions found.</td></tr>'; return; }
     let html = '';
-    submissions.forEach(s => {
+    visibleSubmissions.forEach(s => {
       const time = formatTime(s.timestamp); const rawStatus = s.status || ''; const statusText = statusLabel(rawStatus); const cls = statusClass(rawStatus);
       const subId = s.subid || '-'; const problemDisplay = `${escapeHtml(s.problemId)} - ${escapeHtml(s.problemName || '')}`;
       const isMine = currentUsername && s.username === currentUsername; const answerHtml = renderAnswerCell(s);
