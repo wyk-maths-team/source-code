@@ -1,7 +1,8 @@
 // assets/js/pages/pk-bet-room.js —— 下注 PK 比赛房间（色块版）
 //
-// 页面上不出现任何题目内容，只有三个色块。颜色即状态：
-//   灰 todo / 绿 AC / 红 WA / 黄 PS(部分分)
+// 页面上不出现任何题目内容，只有三个色块。颜色 + 文字共同表示最终判定：
+//   灰 todo / 绿 AC / 红 WA 或违规 / 黄 PS(部分分)
+// 同一题只取窗口内最后一次有效判定；SE 与未批改不会覆盖已有判定。
 // 块里显示该题当前占的时间分。点块跳到真实题目页去作答。
 Page.boot({ title: 'PK Room', requireAuth: true });
 
@@ -43,10 +44,14 @@ Page.ready(async (user) => {
 
   function stateOf(a) {
     if (!a) return 'todo';
+    if (a.verdict === 'AC') return 'ac';
+    if (a.verdict === 'PS') return 'ps';
+    if (a.verdict === 'WA' || a.verdict === 'V' || a.verdict === 'SE') return 'wa';
     if (Number(a.score) >= 100) return 'ac';
     if (Number(a.score) <= 0) return 'wa';
     return 'ps';
   }
+  const STATE_LABEL = { todo: 'Not attempted', ac: 'Accepted', wa: 'Incorrect / violation', ps: 'Partial score' };
 
   function render() {
     if (!room) return;
@@ -79,14 +84,14 @@ Page.ready(async (user) => {
       const a = attemptOf(me, pid);
       const st = stateOf(a);
       const value = a ? Number(a.weighted).toLocaleString() : '—';
-      const unit = a ? 'time score' : 'not attempted';
+      const unit = a ? `${STATE_LABEL[st]} · ${a.status || ''} · ${a.score}/100` : STATE_LABEL.todo;
       const at = a ? `at ${a.timeSec}s` : '';
       return `
         <a class="pkb-block ${st}" href="/problems/${encodeURIComponent(pid)}" target="_blank" rel="noopener"
-           title="Open ${esc(pid)}">
+           title="Open ${esc(pid)}" aria-label="Question ${i + 1}, ${esc(STATE_LABEL[st])}, ${esc(pid)}">
           <div class="qname">Q${i + 1}</div>
           <div class="value">${value}</div>
-          <div class="unit">${unit}</div>
+          <div class="unit">${esc(unit)}</div>
           ${at ? `<div class="at">${at}</div>` : ''}
         </a>`;
     }).join('');
@@ -96,7 +101,7 @@ Page.ready(async (user) => {
       const submitted = attempts.filter(a => a.username === p.username).length;
       const pips = room.problemIds.map(pid => {
         const st = stateOf(attemptOf(p.username, pid));
-        return `<div class="pip ${st === 'todo' ? '' : st}"></div>`;
+        return `<div class="pip ${st === 'todo' ? '' : st}" role="img" aria-label="${esc(pid)}: ${esc(STATE_LABEL[st])}" title="${esc(pid)}: ${esc(STATE_LABEL[st])}"></div>`;
       }).join('');
       return `
         <div class="pkb-side">
@@ -113,8 +118,8 @@ Page.ready(async (user) => {
         <div class="pkb-timer${cls}">${mm}:${ss}</div>
         <div class="pkb-moneys">
           ${isSpectator ? 'spectating<br>' : 'stake ' + Number(myStake).toLocaleString() + ' each<br>'}
-          prize pool <b>${Number(room.prize).toLocaleString()}</b>
-          <span style="opacity:.7">(fee ${Number(room.fee).toLocaleString()})</span>
+          prize <b>${Number(room.prize).toLocaleString()}</b>
+          <span class="pkb-fee">(fee ${Number(room.fee).toLocaleString()} · ${((Number(room.feeRate) || 0.01) * 100).toLocaleString()}%)</span>
         </div>
       </div>
 

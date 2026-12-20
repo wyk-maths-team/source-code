@@ -84,7 +84,7 @@
       const fromName = invite.fromDisplay || invite.from;
       const stakeLine = invite.stake !== undefined
         ? `<div class="pk-inv-sub" style="margin-top:6px;">Stake: <b>${Number(invite.stake).toLocaleString()}</b> tokens each
-             · prize pool ${Number(invite.stake * 1.6).toLocaleString()} after 20% fee</div>`
+             · prize pool ${(Number(invite.stake) * 2 - Math.floor(Number(invite.stake) * 2 * 0.01)).toLocaleString()} after 1% fee</div>`
         : '';
       cardEl.innerHTML = `
         <div class="pk-inv-icon"><i class="fas fa-swords"></i></div>
