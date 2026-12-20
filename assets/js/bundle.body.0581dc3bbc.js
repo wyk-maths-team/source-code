@@ -2513,8 +2513,9 @@ const CFG = Object.assign({
     if (p.indexOf('/pk/') === 0 && p !== '/pk') return true;
     if (p.indexOf('pk-') === 0) return true;          // pk-room / pk-waiting / pk-invite
     if (p.indexOf('/pk-') >= 0) return true;
-    if (localStorage.getItem('pkInviteEnabled')==='true')return true;
-    if (localStorage.getItem('pkInviteEnabled')==='false'||!localStorage.getItem('pkInviteEnabled'))return false;
+    // Settings labels this toggle "Accept PK requests". Missing means enabled (same
+    // default as settings.js: !== 'false'); only an explicit 'false' disables it.
+    if (localStorage.getItem('pkInviteEnabled') === 'false') return true;
     return false;
   }
   function esc(s) {
@@ -2680,8 +2681,9 @@ const CFG = Object.assign({
   }
   function start() {
     tryRestoreDismissed();
-    if (shouldSkip()) return;
     if (!localStorage.getItem('auth_token')) return;
+    // poll() itself checks shouldSkip() every tick, so enabling/disabling the setting
+    // takes effect without a reload and pk pages still make no network requests.
     setTimeout(function () {
       poll();
       pollTimer = setInterval(poll, POLL_MS);

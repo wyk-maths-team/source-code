@@ -18,6 +18,9 @@ import { getUserRating } from '../lib/userRating.js';
 import { combineDimensions } from '../lib/difficulty-model.js';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw', PG='game_progress', IT='items';
+// Singleton policy in the existing settings collection. Only listed usernames get
+// active map-question ids cached in localStorage for the main submission-list shield.
+const MAP_ANSWER_LOCK_ID='map:submission-answer-lock';
 const cleanStroke=(st)=>{
   if(!st||typeof st!=='object'||!Array.isArray(st.p)) return null;
   const p=st.p.map(q=>Array.isArray(q)?[Number(q[0]),Number(q[1])]:null).filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).slice(0,4000);
@@ -102,7 +105,7 @@ async function handler(req,res){
 
   if(req.method==='GET'&&action==='state'){
     if(!needUser()) return;
-    const [docs,pts,ls,cfgs,mine,me,drawDoc,progs]=await Promise.all([
+    const [docs,pts,ls,cfgs,mine,me,drawDoc,progs,answerLockPolicy]=await Promise.all([
       steles.find(mapMatch(MAP),{projection:{_id:0}}).sort({createdAt:1}).toArray(),
       startPoints(MAP),
       links.find(mapMatch(MAP),{projection:{_id:0}}).toArray(),
@@ -111,6 +114,7 @@ async function handler(req,res){
       db.collection('users').findOne({username:who},{projection:{token:1,rating:1}}),
       drawCol.findOne({key:MAP},{projection:{_id:0,strokes:1}}),
       progressCol.find({user:who,map:MAP},{projection:{_id:0}}).toArray(),
+      db.collection('settings').findOne({_id:MAP_ANSWER_LOCK_ID},{projection:{enabled:1,usernames:1}}),
     ]);
     const progMap=new Map((progs||[]).map(q=>[q.steleId,q]));
     docs.forEach(function(x){
@@ -148,7 +152,9 @@ async function handler(req,res){
       return { id:q.id, label:q.label, reward:q.reward, target:q.target||0, progress:prog,
         claimed:claimed, ready: !claimed && (q.target? (_dd.solved||0)>=q.target : true) };
     });
+    const submissionAnswerLock=!!(answerLockPolicy && answerLockPolicy.enabled===true && Array.isArray(answerLockPolicy.usernames) && answerLockPolicy.usernames.includes(who));
     return json(200,{ok:true,map:MAP,chapters:chapters,steles:docs,starts:pts,links:ls,config:cfgs,claims:mine,
+      submissionAnswerLock:submissionAnswerLock,
       draw:((drawDoc&&drawDoc.strokes)||[]),
       token: totalTokens(me && me.token), rating: rating, user:{username:who,role:user.role},
       energy:_energy, quests:_quests, daily:{day:_dd.day,solved:_dd.solved||0}, shop:_shop});

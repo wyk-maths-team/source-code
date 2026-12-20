@@ -3,7 +3,7 @@
 <head>
 <script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='fa0ab920';</script>
+<script>window.__BUILD_V='34676e89';</script>
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
@@ -14,25 +14,25 @@
 <title>Messages - WYK Maths Team</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=fa0ab920" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=34676e89" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
-<script src="/assets/js/core/ui.js?v=fa0ab920"></script>
-<script src="/assets/js/core/net.js?v=fa0ab920"></script>
-<script src="/assets/js/core/ban-guard.js?v=fa0ab920"></script>
-<script src="/assets/js/core/latex-doc.js?v=fa0ab920"></script>
-<script src="/assets/js/core/status-badge.js?v=fa0ab920"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=fa0ab920">
-  <script src="/assets/js/core/script-panel.js?v=fa0ab920"></script>
-<script src="/assets/js/core/api.js?v=fa0ab920"></script>
-  <script src="/assets/js/core/padstore.js?v=fa0ab920"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=fa0ab920">
-  <script src="/assets/js/core/radial-menu.js?v=fa0ab920"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=fa0ab920">
-  <script src="/assets/js/core/ban-screen.js?v=fa0ab920"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css?v=fa0ab920">
-  <script src="/assets/js/core/ban-index.js?v=fa0ab920"></script>
-<script src="/assets/js/core/page.js?v=fa0ab920"></script>
+<script src="/assets/js/core/ui.js?v=34676e89"></script>
+<script src="/assets/js/core/net.js?v=34676e89"></script>
+<script src="/assets/js/core/ban-guard.js?v=34676e89"></script>
+<script src="/assets/js/core/latex-doc.js?v=34676e89"></script>
+<script src="/assets/js/core/status-badge.js?v=34676e89"></script>
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=34676e89">
+  <script src="/assets/js/core/script-panel.js?v=34676e89"></script>
+<script src="/assets/js/core/api.js?v=34676e89"></script>
+  <script src="/assets/js/core/padstore.js?v=34676e89"></script>
+  <link rel="stylesheet" href="/assets/css/radial-menu.css?v=34676e89">
+  <script src="/assets/js/core/radial-menu.js?v=34676e89"></script>
+  <link rel="stylesheet" href="/assets/css/ban-screen.css?v=34676e89">
+  <script src="/assets/js/core/ban-screen.js?v=34676e89"></script>
+  <link rel="stylesheet" href="/assets/css/ban-index.css?v=34676e89">
+  <script src="/assets/js/core/ban-index.js?v=34676e89"></script>
+<script src="/assets/js/core/page.js?v=34676e89"></script>
 
 <style>
   /* 这个页面要刚好占满可视区：抵消 .main-content 的 28/32px padding，
@@ -246,7 +246,7 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=fa0ab920" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=34676e89" data-part="body"></script>
 <!-- moj-core-body:end -->            
   <script>
     Page.boot({ title: 'Messages', requireAuth: true, skeleton: true });
@@ -324,13 +324,27 @@
         } else if (m.kind === 'submission' && safeId(m.submissionId)) {
           inner = '<a class="chip-link" href="/submissions/' + encodeURIComponent(m.submissionId) + '/detail">'
             + '<i class="fas fa-paper-plane"></i> Submission</a>';
-        } else if (m.kind === 'pk-invite' || m.kind === 'pk-accept') {
+        } else if (m.kind === 'pk-invite') {
+          // pk-invite messages are written when the challenge is sent, before a room exists:
+          // they carry inviteId (not roomId). Open the invitation page so the recipient can
+          // view/accept/decline it; once accepted, that page redirects into the room.
+          const inviteId = safeId(m.inviteId);
           const room = safeId(m.roomId);
-          const label = m.kind === 'pk-invite' ? 'PK challenge' : 'PK accepted';
+          if (inviteId) {
+            inner = '<a class="chip-link purple" href="/pk-bet-invite?id=' + encodeURIComponent(inviteId) + '" title="View PK invitation">'
+              + '<i class="fas fa-swords"></i> PK challenge · view invite</a>';
+          } else if (room) {
+            inner = '<a class="chip-link purple" href="/pk-bet-room?id=' + encodeURIComponent(room) + '">'
+              + '<i class="fas fa-swords"></i> PK challenge · open room</a>';
+          } else {
+            inner = '<span class="chip-link purple"><i class="fas fa-swords"></i> PK challenge</span>';
+          }
+        } else if (m.kind === 'pk-accept') {
+          const room = safeId(m.roomId);
           inner = room
             ? '<a class="chip-link purple" href="/pk-bet-room?id=' + encodeURIComponent(room) + '">'
-              + '<i class="fas fa-swords"></i> ' + label + ' · open room</a>'
-            : '<span class="chip-link purple"><i class="fas fa-swords"></i> ' + label + '</span>';
+              + '<i class="fas fa-swords"></i> PK accepted · open room</a>'
+            : '<span class="chip-link purple"><i class="fas fa-swords"></i> PK accepted</span>';
         } else {
           inner = esc(m.content || '');
         }
