@@ -19,7 +19,7 @@
 
 (function () {
   var BUNDLE_HEAD = 'bundle.head.e398925327.js';   // 由构建脚本改写
-  var BUNDLE_BODY = 'bundle.body.0581dc3bbc.js';   // 由构建脚本改写
+  var BUNDLE_BODY = 'bundle.body.bf7ec3eb39.js';   // 由构建脚本改写
 
   var self = document.currentScript;
   var part = (self && self.getAttribute('data-part')) || 'body';

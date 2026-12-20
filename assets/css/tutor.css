@@ -166,23 +166,40 @@
   padding: 2px 2px 6px;
 }
 
+/* 等待中的「思考中」氣泡：固定為與回覆氣泡相同的外形（同一節點稍後原地變成回覆），
+   三點只做透明度 / 縮放的平滑呼吸，不再上下跳動，避免低 clock rate 下看起來抖動。 */
 .moj-tutor-typing {
   align-self: flex-start;
   display: inline-flex;
-  gap: 4px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  /* 對齊單行回覆氣泡：上下 padding 9px + 上下 border 1px + 一行 1.55em（.86rem） */
+  min-height: calc(18px + 2px + 1.55em);
+  padding: 9px 14px;
+  font-size: .86rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  border-bottom-left-radius: 4px;
+  contain: layout paint style;
 }
 .moj-tutor-typing span {
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--color-text-muted);
-  opacity: .45;
-  animation: mojTutorBlink 1.2s infinite ease-in-out;
+  opacity: .4;
+  transform-origin: center;
+  will-change: opacity, transform;
+  animation: mojTutorThink 1.4s infinite ease-in-out;
 }
-.moj-tutor-typing span:nth-child(2) { animation-delay: .15s; }
-.moj-tutor-typing span:nth-child(3) { animation-delay: .3s; }
-@keyframes mojTutorBlink {
-  0%, 80%, 100% { opacity: .25; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-2px); }
+.moj-tutor-typing span:nth-child(2) { animation-delay: .18s; }
+.moj-tutor-typing span:nth-child(3) { animation-delay: .36s; }
+@keyframes mojTutorThink {
+  0%, 100% { opacity: .3; transform: scale(.86); }
+  50% { opacity: .95; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moj-tutor-typing span { animation: none; opacity: .55; }
 }
 
 .moj-tutor-foot {

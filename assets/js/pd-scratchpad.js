@@ -238,6 +238,7 @@
   }
 
   function open() {
+    ensureCss();
     if (!root) buildDom();
     const titleEl = document.getElementById('detailProblemName');
     root.querySelector('#spTitle').textContent = titleEl ? titleEl.textContent.trim() : 'Scratchpad';
@@ -348,13 +349,24 @@
   }
 
   function mount() {
-    ensureCss();
+    ensureCss();   // 先把隱藏畫板的樣式載好，點開時不會先看到無樣式的閃動
+    // 題目頁的 Scratchpad 按鈕由 pd-script 首幀直接輸出（避免晚到插入推開 Submit 等按鈕）；
+    // 這裡只綁定點擊。舊頁面 / 兼容路徑仍在找不到按鈕時補建。
+    const existing = document.getElementById('scratchpadBtn');
+    if (existing) {
+      if (existing.dataset.spBound !== '1') {
+        existing.dataset.spBound = '1';
+        existing.addEventListener('click', open);
+      }
+      return;
+    }
     const btn = document.getElementById('submissionsBtn');
-    if (!btn || document.getElementById('scratchpadBtn')) return;
+    if (!btn) return;
     const sp = el('button', 'wb-btn-secondary', '<i class="fas fa-tablet-screen-button"></i> Scratchpad');
     sp.type = 'button';
     sp.id = 'scratchpadBtn';
     sp.title = 'Open a full-screen scratchpad';
+    sp.dataset.spBound = '1';
     sp.addEventListener('click', open);
     btn.parentNode.insertBefore(sp, btn);
   }
@@ -363,19 +375,16 @@
     if (root && root.style.display === 'flex') fit();
   });
 
-  // 题目正文是异步渲染的，按钮不一定立刻在。轮询等它出现，不要押在某一次定时上。
+  // 题目正文是异步渲染的，按钮不一定立刻在。出现即绑定（不再延迟 200ms / 轮询）。
   function waitAndMount() {
-    if (document.getElementById('scratchpadBtn')) return;
-    const btn = document.getElementById('submissionsBtn');
-    if (btn) { mount(); return; }
     mount();
     if (!document.getElementById('scratchpadBtn')) setTimeout(waitAndMount, 300);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(waitAndMount, 200));
+    document.addEventListener('DOMContentLoaded', waitAndMount);
   } else {
-    setTimeout(waitAndMount, 200);
+    waitAndMount();
   }
   // 换题（SPA 式重渲染）时按钮会被重建，再补几次
   setTimeout(waitAndMount, 1200);

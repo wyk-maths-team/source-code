@@ -83,8 +83,15 @@
   }
 
   function build() {
-    var fab = el('button', 'moj-tutor-fab');
+    // 題目頁靜態輸出的 #mojTutorFab 是唯一入口；使用者點擊後才載入本檔並在這裡接管它。
+    var fab = document.getElementById('mojTutorFab');
+    if (!fab) fab = el('button', 'moj-tutor-fab');
+    window.__mojTutorMounted = true;
     fab.type = 'button';
+    fab.disabled = false;
+    fab.classList.remove('is-loading');
+    fab.removeAttribute('aria-busy');
+    delete fab.dataset.loading;
     fab.setAttribute('aria-label', 'Open the tutor for this problem');
     fab.innerHTML = '<i class="fas fa-graduation-cap"></i><span>Tutor</span>';
 
@@ -283,9 +290,14 @@
           throw new Error(data.message || 'The tutor is unavailable right now.');
         }
 
-        // 开流：先建一个空气泡，逐块往里长
-        typing.remove();
-        streamNode = addMessage('tutor', '');
+        // 开流：仍让三点气泡留在原位，等第一个 delta 到达时原地变成回复气泡（同一节点），
+        // 中间不出现 0 字空气泡，高度 / 滚动位置都不会先缩再长。
+        if (typing.parentNode) {
+          streamNode = typing;
+          streamNode._isTyping = true;
+        } else {
+          streamNode = addMessage('tutor', '');
+        }
         streamNode._raw = '';
 
         var reader = res.body.getReader();
@@ -320,6 +332,11 @@
                 focus: payload.profile.focus,
               } : null);
             } else if (ev === 'delta' && payload.text) {
+              if (streamNode._isTyping) {
+                streamNode.className = 'moj-tutor-msg tutor';
+                streamNode._isTyping = false;
+                streamNode.innerHTML = '';
+              }
               streamNode._raw += payload.text;
               // 流式期间只更新纯文本，结束后再整体排版 —— 每个 token 都跑一次
               // KaTeX + markdown 会把面板卡死
@@ -340,7 +357,7 @@
         failed = true;
         reply = e.message || 'Network error — please try again.';
       } finally {
-        if (typing.parentNode) typing.remove();
+        if (typing !== streamNode && typing.parentNode) typing.remove();
         setBusy(false);
         if (nextTokens && typeof window.updateTopbarTokens === 'function') {
           window.updateTopbarTokens(nextTokens.daily, nextTokens.global);
@@ -348,6 +365,11 @@
       }
 
       if (streamNode) {
+        if (streamNode._isTyping) {
+          streamNode.className = 'moj-tutor-msg tutor';
+          streamNode._isTyping = false;
+          streamNode.innerHTML = '';
+        }
         // 收尾：把累积的原文一次性排版（markdown + KaTeX + 定义卡片）
         streamNode.innerHTML = rich(reply);
         // 顺序很重要：KaTeX 会把文本节点拆开（公式前后的文字变成独立节点），
@@ -369,9 +391,16 @@
     document.body.appendChild(fab);
     document.body.appendChild(panel);
     state.mounted = true;
+    window.__mojTutorMounted = true;
 
     // 打开面板时才拉历史：不打开就不该多打一次请求
     fab.addEventListener('click', function () { loadHistory(); });
+
+    // 使用者第一次點擊只是觸發 lazy load；模組就緒後替他打開剛要求的面板。
+    if (window.__mojTutorAutoOpen) {
+      window.__mojTutorAutoOpen = false;
+      fab.click();
+    }
   }
 
   /**
@@ -564,22 +593,35 @@
     node.style.display = 'block';
   }
 
+  function notifyUnavailable() {
+    if (typeof window.__mojTutorUnavailable === 'function') { try { window.__mojTutorUnavailable(); } catch (e) {} }
+  }
+  function notifyLoadFailed() {
+    if (typeof window.__mojTutorLoadFailed === 'function') { try { window.__mojTutorLoadFailed(); } catch (e) {} }
+  }
+
   async function probe() {
     try {
       var res = await fetch('/api/tutor?action=info&problemId=' + encodeURIComponent(problemId), {
         headers: { Authorization: 'Bearer ' + getToken() },
       });
-      if (!res.ok) return;                       // 401 / 403：不显示，静默
+      if (res.status === 401 || res.status === 403) { notifyUnavailable(); return; }
+      if (!res.ok) { notifyLoadFailed(); return; }
       var data = await res.json();
-      if (data && data.allowed && !state.mounted) {
-        build();
-        paintHint(data.hint);
+      if (data && data.allowed) {
+        if (!state.mounted) { build(); paintHint(data.hint); }
+        if (typeof window.__mojTutorReady === 'function') { try { window.__mojTutorReady(); } catch (e) {} }
+      } else {
+        notifyUnavailable();
       }
     } catch (e) {
       // tutor 是附加功能，任何失败都不能影响题目页本身
+      notifyLoadFailed();
     }
   }
 
+  // 由題目頁的 lazy loader 重試時直接再跑一次 probe（不必重新下載 / 執行本檔）。
+  window.__mojTutorProbe = probe;
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', probe);
   } else {

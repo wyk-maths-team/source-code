@@ -364,12 +364,23 @@
 
   async function loadHints() {
     const sec = document.getElementById('hintsSection');
-    if (!sec || sec.dataset.loaded === '1') return;
+    const settled = () => {
+      if (window.PD && typeof window.PD.notifyHintsSettled === 'function') {
+        try { window.PD.notifyHintsSettled(); } catch (e) {}
+      }
+    };
+    if (!sec) { settled(); return; }
+    if (sec.dataset.loaded === '1') return;
     sec.dataset.loaded = '1';
 
     try {
       const data = await apiCall('/api/hint?problemId=' + encodeURIComponent(problemId));
       if (!data.success || !Array.isArray(data.hints) || !data.hints.length) return;
+
+      // 題面仍在排版時先不要插 Hints：否則題面揭曉 / 變高會把已顯示的 Hints 推下去。
+      if (window.PD && typeof window.PD.whenStatementReady === 'function') {
+        try { await window.PD.whenStatementReady(); } catch (e) {}
+      }
 
       sec.style.display = '';
       sec.innerHTML =
@@ -377,12 +388,16 @@
         '<div class="hints-list">' + data.hints.map((h, i) => renderHint(h, i)).join('') + '</div>';
 
       renderMath(sec);
-      hydrateFigures(sec);        // 已经解锁过的 hint，进来就把图取好
+      const figures = hydrateFigures(sec);        // 已经解锁过的 hint，进来就把图取好
       sec.querySelectorAll('.hint-buy').forEach((btn) => {
         btn.addEventListener('click', () => buyHint(btn.dataset.id, btn));
       });
+      // 討論區在 Hints 下方；等提示圖也落定（最多等 5 秒）才通知 settled。
+      await Promise.race([figures, new Promise((resolve) => setTimeout(resolve, 5000))]);
     } catch (e) {
       console.warn('[hints]', e);
+    } finally {
+      settled();
     }
   }
 
@@ -448,9 +463,11 @@
   }
 
   function hydrateFigures(root) {
+    const tasks = [];
     (root || document).querySelectorAll('.hint-figure[data-hint]').forEach((el) => {
-      loadHintFigure(el, el.dataset.hint);
+      tasks.push(loadHintFigure(el, el.dataset.hint));
     });
+    return Promise.allSettled(tasks);
   }
 
   async function buyHint(hintId, btn) {
@@ -498,14 +515,26 @@
   }
 
   // ───────── 启动 ─────────
+  let _hintsBooted = false;
+  function startHintsOnce() {
+    if (_hintsBooted) return;
+    _hintsBooted = true;
+    loadHints();
+  }
   function boot() {
-    // 页面的 hints 区是 pd-script 渲染的，等它出现
+    // 快取命中時 pd-script 已同步建好整個頁面；否則等它建好 hintsSection 時發出的事件。
+    if (document.getElementById('hintsSection')) { startHintsOnce(); return; }
+    document.addEventListener('pd:page-rendered', function onRendered() {
+      if (!document.getElementById('hintsSection')) return;
+      document.removeEventListener('pd:page-rendered', onRendered);
+      startHintsOnce();
+    });
+    // 舊頁面若沒有觸發事件，仍保留低頻輪詢兜底。
     let tries = 0;
     const timer = setInterval(() => {
       tries++;
-      const sec = document.getElementById('hintsSection');
-      if (sec) { clearInterval(timer); loadHints(); }
-      else if (tries > 40) clearInterval(timer);
+      if (document.getElementById('hintsSection')) { clearInterval(timer); startHintsOnce(); }
+      else if (tries > 60) clearInterval(timer);
     }, 250);
   }
 

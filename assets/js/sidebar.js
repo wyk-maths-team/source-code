@@ -82,48 +82,131 @@
     { href: '/feedback', page: 'reports', icon: 'fa-flag', label: 'Reports' },
   ];
 
-  function renderExtraNav() {
-    return EXTRA_NAV
-      .filter((it) => !it.adminOnly || isAdmin)
-      .map((it) => {
-        const cls = 'sidebar-link' + (it.guestOk ? '' : ' require-login');
-        return '<li><a href="' + it.href + '" class="' + cls + '" data-page="' + it.page + '"><i class="fa-solid ' + it.icon + ' fa-fw"></i> ' + it.label + '</a></li>';
-      })
-      .join('\n        ');
+  function extraNavItem(page) {
+    const it = EXTRA_NAV.find((x) => x.page === page);
+    if (!it || (it.adminOnly && !isAdmin)) return null;
+    return it;
   }
+
+  // 侧栏分组：父项是按钮，点击平滑展开一组卡片；再次点击收起，多个分组可同时打开。
+  // 子项仍是真实链接，data-page 沿用原有页面键，所以高亮逻辑保持兼容。
+  // Study Materials 按需求包含 5 项：Mock papers / Course / Homework / Resources / My Skills。
+  const SIDEBAR_GROUPS = {
+    submissions: {
+      label: 'Submissions',
+      icon: 'fa-paper-plane',
+      items: [
+        { href: ownSubmissionsUrl, page: 'submissions', icon: 'fa-paper-plane', label: 'Your Submissions' },
+        { href: '/submissions/school', page: 'school-submissions', icon: 'fa-school', label: 'School Submissions' },
+        { href: '/submissions', page: 'all-submissions', icon: 'fa-pen-to-square', label: 'All Submissions' },
+      ],
+    },
+    study: {
+      label: 'Study Materials',
+      icon: 'fa-layer-group',
+      items: [
+        extraNavItem('genpapers'),
+        { href: '/course', page: 'course', icon: 'fa-graduation-cap', label: 'Course' },
+        { href: '/homework', page: 'homework', icon: 'fa-clipboard-list', label: 'Homework' },
+        { href: '/resources', page: 'resources', icon: 'fa-folder-open', label: 'Resources' },
+        { href: '/skills', page: 'my-skills', icon: 'fa-sitemap', label: 'My Skills' },
+      ],
+    },
+    help: {
+      label: 'Help',
+      icon: 'fa-circle-question',
+      items: [
+        { href: '/credits', page: 'credits', icon: 'fa-heart', label: 'Credits', guestOk: true },
+        { href: '/guide', page: 'guide', icon: 'fa-book-open', label: 'Guides', guestOk: true },
+        extraNavItem('reports'),
+      ],
+    },
+  };
+
+  function renderGroupItem(it) {
+    if (!it) return '';
+    const cls = 'sidebar-card sidebar-link' + (it.guestOk ? '' : ' require-login');
+    return '<a href="' + it.href + '" class="' + cls + '" data-page="' + it.page + '">'
+      + '<i class="fa-solid ' + it.icon + ' fa-fw"></i> <span>' + it.label + '</span></a>';
+  }
+
+  function renderSidebarGroup(key) {
+    const g = SIDEBAR_GROUPS[key];
+    if (!g) return '';
+    const panelId = 'sidebarGroup-' + key;
+    const cards = g.items.map(renderGroupItem).filter(Boolean);
+    if (!cards.length) return '';
+    return [
+      '<li class="sidebar-group" data-sidebar-group="' + key + '">',
+      '  <button type="button" class="sidebar-link sidebar-group-toggle" data-group-toggle="' + key + '" aria-expanded="false" aria-controls="' + panelId + '">',
+      '    <i class="fa-solid ' + g.icon + ' fa-fw"></i>',
+      '    <span class="sidebar-group-label">' + g.label + '</span>',
+      '    <i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i>',
+      '  </button>',
+      '  <div class="sidebar-group-panel" id="' + panelId + '" inert aria-hidden="true">',
+      '    <div class="sidebar-group-panel-inner">',
+      '      <div class="sidebar-cards">' + cards.join('') + '</div>',
+      '    </div>',
+      '  </div>',
+      '</li>',
+    ].join('');
+  }
+
   const sidebarHTML = `
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Main navigation">
       <ul>
         <li><a href="/problems" class="sidebar-link require-login" data-page="problems"><i class="fa-solid fa-list-check fa-fw"></i> Problems</a></li>
-        <li><a href="${ownSubmissionsUrl}" class="sidebar-link require-login" data-page="submissions"><i class="fa-solid fa-paper-plane fa-fw"></i> Your Submissions</a></li>
-        <li><a href="/submissions/school" class="sidebar-link require-login" data-page="school-submissions"><i class="fa-solid fa-school fa-fw"></i> School Submissions</a></li>
-        <li><a href="/submissions" class="sidebar-link require-login" data-page="all-submissions"><i class="fa-solid fa-pen-to-square fa-fw"></i> All Submissions</a></li>
+        ${renderSidebarGroup('submissions')}
         <li><a href="/leaderboard" class="sidebar-link require-login" data-page="ranklist"><i class="fa-solid fa-ranking-star fa-fw"></i> Leaderboard</a></li>
         <li><a href="/map?map=HA" class="sidebar-link require-login" data-page="map"><i class="fas fa-map fa-fw"></i> Game Map</a></li>
-        <li><a href="/skills" class="sidebar-link require-login" data-page="my-skills"><i class="fa-solid fa-sitemap fa-fw"></i> My Skills</a></li>
-        <li><a href="/course" class="sidebar-link require-login fx-course" data-page="course"><i class="fa-solid fa-graduation-cap fa-fw"></i> Course</a></li>
-        <li><a href="/homework" class="sidebar-link require-login" data-page="homework"><i class="fa-solid fa-clipboard-list fa-fw"></i> Homework</a></li>
-        <li><a href="/resources" class="sidebar-link require-login" data-page="resources"><i class="fa-solid fa-folder-open fa-fw"></i> Resources</a></li>
+        ${renderSidebarGroup('study')}
         <li><a href="/contest" class="sidebar-link require-login" data-page="contest"><i class="fa-solid fa-trophy fa-fw"></i> Contests</a></li>
-        ${isAdmin ? `
-          <li><a href="/organizations" class="sidebar-link require-login sidebar-link-admin" data-page="organizations"><i class="fa-solid fa-building-columns fa-fw"></i> Organizations</a></li>
-          <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
-          ${adminMenu}
-          <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
-        ` : ''}
         <li><a href="/settings" class="sidebar-link require-login" data-page="template"><i class="fa-solid fa-gear fa-fw"></i> Settings</a></li>
         <!-- Messages 放在 Settings 下面：原来埋在底部的 EXTRA_NAV 里没人点，
              393 条系统通知积到没人看。红点由 heartbeat 按未读数点亮。 -->
         <li><a href="/messages" class="sidebar-link require-login" data-page="messages"><i class="fa-solid fa-envelope fa-fw"></i> Messages<span class="nav-dot" id="navMsgDot" hidden></span></a></li>
         <li><a href="/tokens" class="sidebar-link require-login" data-page="tokens"><i class="fa-solid fa-coins fa-fw"></i> Tokens<span class="nav-dot" id="navQuestDot" hidden></span></a></li>
-        <li><a href="/credits" class="sidebar-link" data-page="credits"><i class="fa-solid fa-heart fa-fw"></i> Credits</a></li>
-        <li><a href="/guide" class="sidebar-link" data-page="guide"><i class="fa-solid fa-book-open fa-fw"></i> Guides</a></li>
-        ${renderExtraNav()}
+        ${renderSidebarGroup('help')}
+        ${isAdmin ? `
+          <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
+          <li><a href="/organizations" class="sidebar-link require-login sidebar-link-admin" data-page="organizations"><i class="fa-solid fa-building-columns fa-fw"></i> Organizations</a></li>
+          <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
+          ${adminMenu}
+          <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
+        ` : ''}
       </ul>
     </nav>
   `;
 
   sidebar.innerHTML = sidebarHTML;
+
+  // ---- 分组折叠：每个分组独立开合，可同时打开多个；再次点击同一父项即收起 ----
+  // 平滑开合由 CSS 的 grid-template-rows: 0fr -> 1fr + opacity 驱动；
+  // 关闭时用 inert / aria-hidden 阻止键盘与点击交互，不再用 display:none 硬切。
+  const sidebarGroups = Array.from(sidebar.querySelectorAll('.sidebar-group'));
+  function setGroupOpen(group, open) {
+    if (!group) return;
+    const toggle = group.querySelector('.sidebar-group-toggle');
+    const panel = group.querySelector('.sidebar-group-panel');
+    if (!toggle || !panel) return;
+    const next = !!open;
+    group.classList.toggle('open', next);
+    toggle.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (next) {
+      panel.removeAttribute('inert');
+      panel.removeAttribute('aria-hidden');
+    } else {
+      panel.setAttribute('inert', '');
+      panel.setAttribute('aria-hidden', 'true');
+    }
+  }
+  function toggleGroup(group) {
+    setGroupOpen(group, !group.classList.contains('open'));
+  }
+  sidebarGroups.forEach((group) => {
+    const toggle = group.querySelector('.sidebar-group-toggle');
+    if (toggle) toggle.addEventListener('click', () => toggleGroup(group));
+  });
 
   const isWide = window.innerWidth > 768;
   let isOpen;
@@ -252,66 +335,59 @@
   const path = window.location.pathname;
   const sidebarQuery = new URLSearchParams(window.location.search);
   const submissionsViewParam = path === '/submissions' ? (sidebarQuery.get('view') || 'all') : '';
-  const links = sidebar.querySelectorAll('.sidebar-link');
+  // 只处理真正导航的 <a>，不要把分组按钮算进移动端「点击链接收起侧栏」的逻辑。
+  const links = sidebar.querySelectorAll('a.sidebar-link');
   links.forEach(link => {
     const page = link.getAttribute('data-page');
+    const setActive = () => link.classList.add('active');
 
     // /admin 下有几个独立页面，要排在 Dashboard 的兜底之前，
     // 否则它们全都会点亮 Dashboard 那一行。
-    if (page === 'admin-classification' && path.startsWith('/admin/classification')) {
-      link.classList.add('active');
-      return;
-    }
-    if (page === 'admin-bots' && path.startsWith('/admin/bots')) {
-      link.classList.add('active');
-      return;
-    }
-    if (page === 'admin-homework' && path.startsWith('/admin/homework')) {
-      link.classList.add('active');
-      return;
-    }
-    if (page === 'homework' && path === '/homework') {
-      link.classList.add('active');
-      return;
-    }
-    if (page === 'admin-gen-paper' && path.startsWith('/admin/gen-paper')) {
-      link.classList.add('active');
-      return;
-    }
-    if (page === 'genpapers' && path === '/genpapers') {
-      link.classList.add('active');
-      return;
-    }
-
+    if (page === 'admin-classification' && path.startsWith('/admin/classification')) { setActive(); return; }
+    if (page === 'admin-bots' && path.startsWith('/admin/bots')) { setActive(); return; }
+    if (page === 'admin-homework' && path.startsWith('/admin/homework')) { setActive(); return; }
+    if (page === 'admin-gen-paper' && path.startsWith('/admin/gen-paper')) { setActive(); return; }
     // Admin Dashboard：只要路徑以 /admin 開頭就高亮
-    if (page === 'admin' && path.startsWith('/admin')) {
-      link.classList.add('active');
-      return;
-    }
+    if (page === 'admin' && path.startsWith('/admin')) { setActive(); return; }
 
-    if (page === 'problems' && path.startsWith('/problems')) link.classList.add('active');
-    else if (page === 'resources' && path.startsWith('/resources')) link.classList.add('active');
-    else if (page === 'submissions' && (path.startsWith('/submissions/user') || (path === '/submissions' && submissionsViewParam === 'your'))) link.classList.add('active');
-    else if (page === 'school-submissions' && (path.startsWith('/submissions/school') || (path === '/submissions' && submissionsViewParam === 'school'))) link.classList.add('active');
-    else if (page === 'all-submissions' && path === '/submissions' && submissionsViewParam !== 'your' && submissionsViewParam !== 'school') link.classList.add('active');
-    else if (page === 'organizations' && path.startsWith('/organizations')) link.classList.add('active');
-    else if (page === 'ranklist' && path.startsWith('/leaderboard')) link.classList.add('active');
-    else if (page === 'template' && path.startsWith('/settings')) link.classList.add('active');
-    else if (page === 'credits' && path.startsWith('/credits')) link.classList.add('active');
-    else if (page === 'contest' && path.startsWith('/contest')) link.classList.add('active');
-    else if (page === 'guide' && path.startsWith('/guide')) link.classList.add('active');
-    else if (page === 'token'&& path.startsWith('/tokens')) link.classList.add('active');
+    if (page === 'problems' && path.startsWith('/problems')) setActive();
+    else if (page === 'resources' && path.startsWith('/resources')) setActive();
+    else if (page === 'submissions' && (path.startsWith('/submissions/user') || (path === '/submissions' && submissionsViewParam === 'your'))) setActive();
+    else if (page === 'school-submissions' && (path.startsWith('/submissions/school') || (path === '/submissions' && submissionsViewParam === 'school'))) setActive();
+    else if (page === 'all-submissions' && path.startsWith('/submissions') && !path.startsWith('/submissions/user') && !path.startsWith('/submissions/school')) setActive();
+    else if (page === 'organizations' && path.startsWith('/organizations')) setActive();
+    else if (page === 'ranklist' && path.startsWith('/leaderboard')) setActive();
+    else if (page === 'template' && path.startsWith('/settings')) setActive();
+    else if (page === 'credits' && path.startsWith('/credits')) setActive();
+    else if (page === 'contest' && path.startsWith('/contest')) setActive();
+    else if (page === 'guide' && path.startsWith('/guide')) setActive();
+    else if (page === 'tokens' && path.startsWith('/tokens')) setActive();
+    else if (page === 'messages' && path.startsWith('/messages')) setActive();
+    else if (page === 'map' && path.startsWith('/map')) setActive();
+    else if (page === 'my-skills' && path.startsWith('/skills')) setActive();
+    else if (page === 'course' && path.startsWith('/course')) setActive();
+    else if (page === 'homework' && path.startsWith('/homework')) setActive();
+    else if (page === 'genpapers' && path === '/genpapers') setActive();
     else {
       // 扩展导航（EXTRA_NAV）：按 match / href 前缀自动高亮
       const extra = EXTRA_NAV.find((it) => it.page === page);
       if (extra) {
         const prefix = extra.match || extra.href;
-        if (path === extra.href || path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : prefix + '/')) {
-          link.classList.add('active');
-        }
+        if (path === extra.href || path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : prefix + '/')) setActive();
       }
     }
   });
+
+  // 当前页属于某个分组时，预设展开该分组；其余分组保持收缩（用户之后可独立展开任意多组）。
+  const activeLink = sidebar.querySelector('a.sidebar-link.active');
+  if (activeLink) {
+    const activeGroup = activeLink.closest('.sidebar-group');
+    if (activeGroup) {
+      setGroupOpen(activeGroup, true);
+      const activeToggle = activeGroup.querySelector('.sidebar-group-toggle');
+      if (activeToggle) activeToggle.classList.add('has-active-child');
+    }
+  }
 
   links.forEach(link => {
     link.addEventListener('click', function() {
