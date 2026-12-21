@@ -128,3 +128,26 @@ test('GitHub upload helper stores SVG data URLs as .svg files with base64 conten
     }
   }
 });
+
+test('GeoGebra toolbar exposes persisted grid, axes, snapping, undo/redo and reset controls', () => {
+  const js = read('assets/js/pages/admin-editproblem-geogebra.js');
+  const css = read('assets/css/editproblem.css');
+  assert.match(js, /PREFS_KEY = 'moj_ggb_view_prefs_v1'/);
+  for (const action of ['grid', 'axes', 'undo', 'redo', 'view']) {
+    assert.match(js, new RegExp('data-ggb-action="' + action + '"'));
+  }
+  assert.match(js, /data-ggb-control="capture"/);
+  assert.match(js, /api\.setGridVisible\(1, show\)/);
+  assert.match(js, /api\.setAxesVisible\(1, show, show, false\)/);
+  assert.match(js, /api\.setPointCapture\(1, n\)/);
+  assert.match(js, /\[0, 1, 2, 3\]\.indexOf\(n\)/);
+  assert.match(js, /api\.undo\(\)/);
+  assert.match(js, /api\.redo\(\)/);
+  assert.match(js, /api\.setCoordSystem\(-10, 10, -10, 10\)/);
+  assert.match(js, /localStorage\.setItem\(PREFS_KEY/);
+  assert.match(js, /aria-pressed/);
+  assert.match(css, /\.ggb-toolbar \{/);
+  assert.match(css, /\.ggb-tool\[aria-pressed="true"\] \{/);
+  assert.match(css, /\.ggb-snap-control select \{/);
+  assert.match(css, /flex-wrap: nowrap; overflow-x: auto/);
+});
