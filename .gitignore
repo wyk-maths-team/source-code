@@ -140,3 +140,4 @@ playwright-report/
 test-results/
 .audit-*/
 audit-output/
+!tools/serve.mjs

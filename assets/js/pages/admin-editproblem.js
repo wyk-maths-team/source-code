@@ -666,6 +666,10 @@
       const toolbar = document.getElementById('editToolbar');
       textarea.value = rawStatement;
       initCodeEditor(textarea, lineNumbers, highlightPre, toolbar);
+      // GeoGebra drawing panel (lazy loads deployggb.js only when opened).
+      if (window.MojGeogebraEditor && typeof window.MojGeogebraEditor.mount === 'function') {
+        try { window.MojGeogebraEditor.mount({ problemId: problem.id || problemId, textarea }); } catch (e) { console.warn('[geogebra]', e); }
+      }
 
       // ---- Statement 实时预览（HTML + KaTeX）----
       const stmtPreview = document.getElementById('stmtPreview');

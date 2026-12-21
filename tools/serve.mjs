@@ -159,26 +159,61 @@ function rewriteCdnUrls(html) {
   });
 }
 
-// 本地预览：补齐主页常用的 Vercel clean-URL 重写（只匹配页面路由，不接管 /api）。
-const LOCAL_PAGE_REWRITES = [
-  [/^\/problems\/bookmarked\/?$/, '/problems/bookmark.html'],
-  [/^\/problems\/[^/]+\/?$/, '/problems/[id].html'],
-  [/^\/problems\/?$/, '/problems.html'],
-  [/^\/organizations\/[^/]+\/?$/, '/organizations.html'],
-  [/^\/organizations\/?$/, '/organizations.html'],
-  [/^\/submissions\/school\/[^/]+\/?$/, '/submissions.html'],
-  [/^\/submissions\/school\/?$/, '/submissions.html'],
-  [/^\/submissions\/user\/[^/]+\/?$/, '/submissions.html'],
-  [/^\/submissions\/problem\/[^/]+\/?$/, '/submissions.html'],
-  [/^\/submissions\/[^/]+\/detail\/?$/, '/submissions/detail.html'],
-  [/^\/submissions\/?$/, '/submissions.html'],
-  [/^\/users\/edit\/?$/, '/editpassword.html'],
-  [/^\/users\/[^/]+\/?$/, '/user.html'],
-  [/^\/leaderboard\/?$/, '/ranklist.html'],
-  [/^\/admin\/users\/[^/]+\/?$/, '/admin/edituser.html'],
-  [/^\/admin\/users\/?$/, '/admin/users.html'],
-  [/^\/charts\/?$/, '/charts.html'],
-];
+// ── 本地预览：直接从 vercel.json 的 rewrites 生成页面 clean-URL 重写表 ──
+// 不再手写路由清单：vercel.json 新增/调整页面 rewrite 后，下次启动 serve.mjs 自动生效。
+// 规则保持 vercel.json 里的先后顺序（Vercel 按顺序匹配第一条）；只收录目标为本地 .html 文件的页面重写，
+// API rewrite（/game、/api/* 等）由上面的 /api 处理器负责，全站兜底 /(.*) -> /404.html 留给真正的 404 处理。
+const VERCEL_MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+
+function compileVercelSource(source) {
+  let pattern = String(source || '').trim();
+  if (!pattern.startsWith('/')) pattern = '/' + pattern;
+  if (pattern.length > 1) pattern = pattern.replace(/\/+$/, '');
+  let out = '^';
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === ':') {
+      const m = /^:([A-Za-z_][A-Za-z0-9_]*)([*+?])?/.exec(pattern.slice(i));
+      if (m) {
+        const mod = m[2] || '';
+        out += mod === '*' ? '(.*)' : mod === '+' ? '(.+)' : mod === '?' ? '([^/]*)?' : '([^/]+)';
+        i += m[0].length - 1;
+        continue;
+      }
+    }
+    if (ch === '(') {
+      // Vercel source 支持原始正则分组（例如 /(.*)）；平衡括号原样保留。
+      let depth = 0, j = i;
+      for (; j < pattern.length; j++) {
+        if (pattern[j] === '\\') { j++; continue; }
+        if (pattern[j] === '(') depth++;
+        else if (pattern[j] === ')') { depth--; if (depth === 0) { j++; break; } }
+      }
+      if (depth === 0) { out += pattern.slice(i, j); i = j - 1; continue; }
+    }
+    out += /[\\^$.*+?()[\]{}|]/.test(ch) ? '\\' + ch : ch;
+  }
+  out += '/?$';
+  return new RegExp(out);
+}
+
+const LOCAL_PAGE_REWRITES = (Array.isArray(VERCEL_MANIFEST.rewrites) ? VERCEL_MANIFEST.rewrites : [])
+  .filter((rule) => rule && typeof rule.source === 'string' && typeof rule.destination === 'string')
+  .map((rule) => {
+    let dest = rule.destination.trim();
+    if (!dest.startsWith('/')) dest = '/' + dest;
+    return { source: rule.source.trim(), dest };
+  })
+  .filter(({ source, dest }) => {
+    const cleanDest = dest.split(/[?#]/)[0];
+    if (!/\.html?$/i.test(cleanDest)) return false; // API / 静态透传等非页面 rewrite
+    if (cleanDest === '/api' || cleanDest.startsWith('/api/')) return false;
+    if (source === '/(.*)' || source === '/:path*') return false; // 全站兜底不接管 404
+    return true;
+  })
+  .filter(({ source, dest }, index, list) => list.findIndex((x) => x.source === source && x.dest === dest) === index)
+  .map(({ source, dest }) => [compileVercelSource(source), dest.split(/[?#]/)[0]]);
+
 function applyLocalPageRewrite(urlPath) {
   for (const [rx, dest] of LOCAL_PAGE_REWRITES) { if (rx.test(urlPath)) return dest; }
   return urlPath;
@@ -252,5 +287,6 @@ app.listen(PORT, '127.0.0.1', () => {
   console.log('');
   console.log('  cdn cache: ' + path.relative(ROOT, CACHE_DIR) + ' (delete anytime)');
   console.log('  html: ' + '(CDN urls rewritten to /__cdn, cached to disk on first hit)');
+  console.log('  page rewrites: ' + LOCAL_PAGE_REWRITES.length + ' generated from vercel.json');
   console.log('');
 });
