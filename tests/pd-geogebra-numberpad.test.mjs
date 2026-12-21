@@ -1,54 +1,33 @@
-// Regression tests for the student math numberpad + admin GeoGebra SVG upload flow.
+// Regression tests for the student math numberpad (always shown with Text input) + admin GeoGebra SVG upload flow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isPlainNumericAnswer, needsMathKeypad } from '../lib/answer-input.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('numberpad classifier: integers and plain decimals need no pad; symbolic exact answers do', () => {
-  for (const v of ['5', '-12', '0', '0.5', '-2.50', '.5', '1.', '3.14e-2']) {
-    assert.equal(isPlainNumericAnswer(v), true, 'expected plain numeric: ' + v);
-    assert.equal(needsMathKeypad({ exact: v }), false, 'no keypad for ' + v);
-  }
-  for (const v of ['1/128', '24*sqrt(3)', '(sqrt(5)-1)/2', 'pi/4', '2^3', 'sqrt(2)']) {
-    assert.equal(needsMathKeypad({ exact: v }), true, 'keypad expected for ' + v);
-  }
-  assert.equal(needsMathKeypad({ exact: '', ans: '5' }), false);
-  assert.equal(needsMathKeypad({ exact: '', ans: '3.464102' }), false);
-  assert.equal(needsMathKeypad({ exact: '', ans: 'sqrt(2)' }), true);
-  assert.equal(needsMathKeypad({}), false);
-  assert.equal(needsMathKeypad({ exactAns: '1/128' }), true);
-  assert.equal(needsMathKeypad({ exactAns: '0.125' }), false);
-  assert.equal(isPlainNumericAnswer(5), true);
-  assert.equal(isPlainNumericAnswer(0.5), true);
-});
-
-test('problem page API derives numberpad server-side and does not expose ans / exact / logic', () => {
+test('problem API does not judge numberpad need and never exposes answer fields', () => {
   const api = read('api/problem.js');
-  assert.match(api, /import \{ needsMathKeypad \} from '\.\.\/lib\/answer-input\.js';/);
-  assert.match(api, /const numberpad = needsMathKeypad\(problem\);/);
+  assert.ok(!api.includes('needsMathKeypad'), 'server-side numberpad classifier must be gone');
+  assert.ok(!api.includes('answer-input'), 'obsolete classifier import must be gone');
+  assert.ok(!api.includes('numberpad'), 'page API must not carry a numberpad flag');
   assert.match(api, /const \{ ans, logic, exact, exactAns, _id, \.\.\.safeProblem \} = problem;/);
-  assert.match(api, /favorited,\s*numberpad\s*\}\);/);
+  assert.equal(fs.existsSync(path.join(ROOT, 'lib/answer-input.js')), false, 'classifier library should be deleted');
 });
 
-test('problem detail page renders the keypad host, caches the flag and synchronises it after the API', () => {
+test('problem detail page always renders the keypad host and reads no numberpad flag', () => {
   const pd = read('assets/js/pd-script.js');
-  assert.match(pd, /id="wbNumberpad" role="group" aria-label="Math input keypad" hidden/);
-  assert.match(pd, /numberpad: problem\.numberpad === true,/);
-  assert.match(pd, /numberpad: apiData\.numberpad === true,/);
-  assert.match(pd, /numberpad: cached\.numberpad === true,/);
-  assert.match(pd, /function syncNumberpadUi\(\) \{[\s\S]{0,220}pad\.hidden = !\(S\.problem && S\.problem\.numberpad === true\);/);
-  assert.match(pd, /const problem = pageData\.problem;\s*problem\.numberpad = pageData\.numberpad === true;/);
-  assert.match(pd, /const pageData = await loadPageData\(\);/);
+  assert.ok(pd.includes('<div class="wb-numberpad" id="wbNumberpad" role="group" aria-label="Math input keypad"></div>'), 'keypad host must not be hidden');
+  assert.ok(!pd.includes('numberpad:'), 'no numberpad field stored in cache / loaded from API');
+  assert.ok(!pd.includes('syncNumberpadUi'), 'no conditional sync helper');
+  assert.ok(!pd.includes('apiData.numberpad') && !pd.includes('problem.numberpad') && !pd.includes('cached.numberpad'));
   const html = read('problems/[id].html');
   assert.ok(html.includes('/assets/js/pd-numberpad.js'), 'pd-numberpad.js must be loaded on the problem page');
 });
 
-test('numberpad module inserts mathjs syntax with caret handling and real input events', () => {
+test('numberpad module inserts mathjs syntax with caret handling and keeps the input directly editable', () => {
   const np = read('assets/js/pd-numberpad.js');
   for (const key of ["insert: 'sqrt()', caretBack: 1", "insert: 'pi'", "insert: '*'", "insert: '/'", "action: 'backspace'", "action: 'clear'", "action: 'left'", "action: 'right'"]) {
     assert.ok(np.includes(key), 'missing keypad spec: ' + key);
@@ -56,8 +35,10 @@ test('numberpad module inserts mathjs syntax with caret handling and real input 
   assert.match(np, /input\.dispatchEvent\(new Event\('input', \{ bubbles: true \}\)\)/);
   assert.match(np, /const wasFocused = document\.activeElement === input;/);
   assert.match(np, /e\.target\.closest\('#wbNumberpad button'\)/);
+  assert.ok(np.includes('The input stays freely editable'));
+  assert.ok(!np.includes('disabled = true'));
   const css = read('assets/css/pd.css');
-  assert.match(css, /\.wb-numberpad\[hidden\] \{ display: none; \}/);
+  assert.ok(!css.includes('.wb-numberpad[hidden]'));
   assert.match(css, /\.wbn-grid \{[\s\S]{0,200}repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.wbn-key \{ transition: none; \} \}/);
   const extras = read('assets/js/pd-extras.js');

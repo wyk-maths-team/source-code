@@ -618,7 +618,7 @@ img.stmt-shot {
   .moj-tutor-fab span { display: none; }
 }
 
-/* ── Math numberpad for exact answers that are not plain integers / decimals ── */
+/* ── Math numberpad for the Text answer input (always available alongside direct typing) ── */
 .wb-numberpad {
   margin-top: 12px;
   padding: 10px 12px 12px;
@@ -626,7 +626,6 @@ img.stmt-shot {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-ink) 2.5%, var(--color-surface));
 }
-.wb-numberpad[hidden] { display: none; }
 .wbn-head {
   display: flex;
   align-items: baseline;

@@ -276,7 +276,6 @@
       tags: Array.isArray(problem.tags) ? problem.tags : [],
       difficulty: Number(problem.difficulty) || 0,
       FS: problem.FS === true,        //  新增
-      numberpad: problem.numberpad === true,
       postby: problem.postby || problem.pb || '',
       pb: problem.pb || problem.postby || '',
       updatedAt: Date.now(),
@@ -382,7 +381,6 @@
     isAdminRole,
     getAuthRole,
     syncAccessUi,
-    syncNumberpadUi,
     whenStatementReady: () => _statementReady,
     whenHintsSettled: () => _hintsReadyPromise,
     notifyHintsSettled: function () {
@@ -411,7 +409,6 @@
       problem: apiData.problem,
       state: apiData.state || 'not_started',
       favorited: !!apiData.favorited,
-      numberpad: apiData.numberpad === true,
     };
   }
 
@@ -586,7 +583,7 @@
                 <span class="expr-label">preview:</span>
                 <span class="expr-value" id="wbExprResult"></span>
               </div>
-              <div class="wb-numberpad" id="wbNumberpad" role="group" aria-label="Math input keypad" hidden></div>
+              <div class="wb-numberpad" id="wbNumberpad" role="group" aria-label="Math input keypad"></div>
             </div>
             <div class="wb-pane" data-pane="photo">
 
@@ -738,14 +735,6 @@
     }
   }
 
-
-  // 只當題目的精確答案不是整數 / 純小數（例如 1/128、24*sqrt(3)）時才顯示數學鍵盤。
-  // 題目 API 只回傳 boolean，不會把 ans / exact 傳給學生端。
-  function syncNumberpadUi() {
-    const pad = document.getElementById('wbNumberpad');
-    if (!pad) return;
-    pad.hidden = !(S.problem && S.problem.numberpad === true);
-  }
 
   // ─────────────────────────────────────────────────────────────
   // [7] 動態載入器
@@ -1378,7 +1367,6 @@ async function renderRichText(target, text) {
           tags: cached.tags,
           difficulty: cached.difficulty,
           FS: cached.FS === true,
-          numberpad: cached.numberpad === true,
           postby: cached.postby || cached.pb || '',
           pb: cached.pb || cached.postby || '',
         };
@@ -1395,7 +1383,6 @@ async function renderRichText(target, text) {
         });
         renderStatement(cached.statement, cached.allowScript === true);
         try { syncAccessUi(); } catch (e) {}
-        try { syncNumberpadUi(); } catch (e) {}
         document.dispatchEvent(new CustomEvent('pd:page-rendered'));
 
         updateProblemDetailIcon();
@@ -1419,7 +1406,6 @@ async function renderRichText(target, text) {
       }
 
       const problem = pageData.problem;
-      problem.numberpad = pageData.numberpad === true;
       S.problem = problem;
       S.problemName = problem.name || problemId;
       S.userStates = (pageData.state && pageData.state !== 'not_started')
@@ -1494,9 +1480,8 @@ async function renderRichText(target, text) {
           starIcon.style.color = isFav ? '#f1c40f' : '#aaa';
         }
       }
-      // 伺服器 state / numberpad 已回來：把本地先渲染的入口按權威結果校一次
+      // 伺服器 state 已回來：把本地先渲染的入口按權威結果校一次
       try { syncAccessUi(); } catch (e) {}
-      try { syncNumberpadUi(); } catch (e) {}
       //  FS 檢查：若強制 steps，禁用 text tab
       if (S.problem && S.problem.FS === true) {
         const textTab = document.querySelector('.wb-tab[data-mode="text"]');
