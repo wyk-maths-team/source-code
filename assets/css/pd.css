@@ -626,6 +626,43 @@ img.stmt-shot {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-ink) 2.5%, var(--color-surface));
 }
+/* Clear fake cursor for numberpad / direct typing in the Text answer field. */
+.wb-answer-field { position: relative; }
+.wb-answer-field > .wb-input { display: block; }
+.wb-fake-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.5px;
+  min-height: 16px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-primary) 30%, transparent),
+    0 0 6px color-mix(in srgb, var(--color-primary) 38%, transparent);
+  pointer-events: none;
+  z-index: 3;
+  animation: wbFakeCaretBlink 1.05s steps(1, end) infinite;
+  will-change: left, top, opacity;
+}
+.wb-fake-caret[hidden] { display: none; }
+#answerInput.wbn-fake-caret { caret-color: transparent; }
+@keyframes wbFakeCaretBlink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: .32; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-fake-caret { animation: none; opacity: 1; }
+}
+.wb-caret-measure {
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  white-space: pre !important;
+}
 .wbn-head {
   display: flex;
   align-items: baseline;

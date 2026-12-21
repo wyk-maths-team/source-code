@@ -35,6 +35,12 @@
     { label: '→', action: 'right', title: 'Move cursor right', cls: 'wbn-key--sci', aria: 'Move cursor right' },
   ];
 
+  let caretBoundInput = null;
+  let caretMeasure = null;
+  let caretFrame = 0;
+  let caretObserver = null;
+  let globalCaretEventsBound = false;
+
   function buildHost(host) {
     if (!host || host.dataset.wbnReady === '1') return host;
     host.textContent = '';
@@ -80,9 +86,137 @@
   function hydrate() {
     const host = document.getElementById('wbNumberpad');
     if (host) buildHost(host);
+    setupFakeCaret();
   }
 
   function getInput() { return document.getElementById('answerInput'); }
+
+  // ── Clear fake cursor for the numberpad / text answer input ──────────────
+  // The native caret can be invisible on touch devices or when the input is blurred.
+  // This overlay bar always tracks the real selectionStart (same position used by the keypad),
+  // scrolls with long values, blinks, and hides whenever the Text pane is not active.
+  function ensureCaretMeasure() {
+    if (caretMeasure && caretMeasure.isConnected) return caretMeasure;
+    caretMeasure = document.createElement('span');
+    caretMeasure.className = 'wb-caret-measure';
+    caretMeasure.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(caretMeasure);
+    return caretMeasure;
+  }
+
+  function syncMeasureFont(input, mirror, cs) {
+    mirror.style.fontStyle = cs.fontStyle;
+    mirror.style.fontWeight = cs.fontWeight;
+    mirror.style.fontSize = cs.fontSize;
+    mirror.style.fontFamily = cs.fontFamily;
+    mirror.style.fontVariant = cs.fontVariant;
+    mirror.style.letterSpacing = cs.letterSpacing;
+    mirror.style.textTransform = cs.textTransform;
+    mirror.style.whiteSpace = 'pre';
+  }
+
+  function updateFakeCaret() {
+    const input = getInput();
+    const caret = document.getElementById('wbFakeCaret');
+    if (!input || !caret) return;
+    const field = input.closest('.wb-answer-field');
+    if (!field) {
+      caret.hidden = true;
+      input.classList.remove('wbn-fake-caret');
+      return;
+    }
+    const rect = input.getBoundingClientRect();
+    const pane = input.closest('.wb-pane');
+    const paneHidden = pane && getComputedStyle(pane).display === 'none';
+    const visible = !paneHidden && rect.width > 0 && rect.height > 0 && !input.disabled && !input.readOnly;
+    if (!visible) {
+      caret.hidden = true;
+      input.classList.remove('wbn-fake-caret');
+      return;
+    }
+
+    const cs = getComputedStyle(input);
+    const mirror = ensureCaretMeasure();
+    syncMeasureFont(input, mirror, cs);
+    mirror.textContent = 'Mg';
+    const fontSize = parseFloat(cs.fontSize) || 16;
+    const lineHeight = Math.max(14, mirror.getBoundingClientRect().height || fontSize * 1.25);
+
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const borderL = parseFloat(cs.borderLeftWidth) || 0;
+    const borderR = parseFloat(cs.borderRightWidth) || 0;
+    let pos = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+    pos = Math.max(0, Math.min(input.value.length, pos));
+    mirror.textContent = input.value.slice(0, pos);
+    const textWidth = mirror.getBoundingClientRect().width;
+
+    // Keep the insertion point visible for long answers by matching the input's horizontal scroll.
+    const contentWidth = Math.max(0, input.clientWidth - padL - padR);
+    let scroll = input.scrollLeft || 0;
+    if (textWidth <= contentWidth - 6) {
+      scroll = 0;
+    } else {
+      const margin = 6;
+      if (textWidth - scroll > contentWidth - margin) scroll = textWidth - contentWidth + margin;
+      if (textWidth - scroll < margin) scroll = Math.max(0, textWidth - margin);
+      scroll = Math.max(0, Math.min(scroll, Math.max(0, textWidth - contentWidth + margin)));
+    }
+    if (Math.abs((input.scrollLeft || 0) - scroll) > 0.5) {
+      try { input.scrollLeft = scroll; } catch (e) {}
+    }
+
+    const fieldRect = field.getBoundingClientRect();
+    const minX = rect.left - fieldRect.left + borderL + padL;
+    const maxX = rect.right - fieldRect.left - borderR - padR - 1;
+    let x = rect.left - fieldRect.left + borderL + padL + textWidth - (input.scrollLeft || 0);
+    x = Math.max(minX, Math.min(x, Math.max(minX, maxX)));
+    const top = rect.top - fieldRect.top + (rect.height - lineHeight) / 2;
+
+    caret.hidden = false;
+    input.classList.add('wbn-fake-caret');
+    caret.style.left = (Math.round(x * 2) / 2) + 'px';
+    caret.style.top = (Math.round(top * 2) / 2) + 'px';
+    caret.style.height = (Math.round(lineHeight * 2) / 2) + 'px';
+  }
+
+  function scheduleCaret() {
+    if (caretFrame) return;
+    caretFrame = requestAnimationFrame(function () {
+      caretFrame = 0;
+      updateFakeCaret();
+    });
+  }
+
+  function setupFakeCaret() {
+    const input = getInput();
+    const caret = document.getElementById('wbFakeCaret');
+    if (!input || !caret) return;
+    if (caretBoundInput !== input) {
+      caretBoundInput = input;
+      ['input', 'keyup', 'click', 'select', 'focus', 'blur', 'mouseup'].forEach(function (ev) {
+        input.addEventListener(ev, scheduleCaret);
+      });
+      input.addEventListener('keydown', function () { setTimeout(scheduleCaret, 0); });
+      input.addEventListener('scroll', scheduleCaret);
+      if (typeof MutationObserver === 'function') {
+        if (caretObserver) { try { caretObserver.disconnect(); } catch (e) {} }
+        caretObserver = new MutationObserver(scheduleCaret);
+        caretObserver.observe(input, { attributes: true, attributeFilter: ['disabled', 'readonly'] });
+      }
+    }
+    if (!globalCaretEventsBound) {
+      globalCaretEventsBound = true;
+      document.addEventListener('selectionchange', scheduleCaret);
+      document.addEventListener('click', scheduleCaret, true);
+      window.addEventListener('resize', scheduleCaret);
+      document.addEventListener('scroll', scheduleCaret, true);
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(scheduleCaret).catch(function () {});
+      }
+    }
+    scheduleCaret();
+  }
 
   function notifyInput(input) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -94,6 +228,7 @@
     }
     const p = Math.max(0, Math.min(input.value.length, pos));
     try { input.setSelectionRange(p, p); } catch (e) {}
+    updateFakeCaret();
   }
 
   function applyKey(btn) {
@@ -151,7 +286,7 @@
     if (e.target && e.target.closest && e.target.closest('#wbNumberpad button')) e.preventDefault();
   });
 
-  window.MojNumberpad = { hydrate, applyKey };
+  window.MojNumberpad = { hydrate, applyKey, updateFakeCaret };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrate);
   else hydrate();
   document.addEventListener('pd:page-rendered', hydrate);
