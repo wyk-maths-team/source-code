@@ -5,7 +5,6 @@ import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { sanitizeHTML } from '../lib/sanitize.js';
-import { needsMathKeypad } from '../lib/answer-input.js';
 // import { sanitizeDiscussion } from '../lib/sanitize.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
@@ -1022,8 +1021,7 @@ async function handler(req, res) {
         }
       }
 
-      // 精確答案只用來決定是否需要數學鍵盤；ans / logic / exact 都不發給學生端。
-      const numberpad = needsMathKeypad(problem);
+      // ans / logic / exact 都不發給學生端（精確答案只留在後端評分／AI 使用）。
       const { ans, logic, exact, exactAns, _id, ...safeProblem } = problem;
 
       // 小群体图片：不在圈内的人拿到的 HTML 里连 URL 都没有。
@@ -1066,8 +1064,7 @@ async function handler(req, res) {
         success: true,
         problem: safeProblem,
         state,
-        favorited,
-        numberpad
+        favorited
       });
     } catch (err) {
       console.error('Error in /api/problem?action=page:', err);

@@ -1,6 +1,7 @@
-// assets/js/pd-numberpad.js — math numberpad shown only when the exact answer is not a plain integer / decimal.
+// assets/js/pd-numberpad.js — math numberpad always shown with the Text answer input.
 // Markup lives in pd-script.js (#wbNumberpad inside the Text pane); this module hydrates the keys and
-// inserts mathjs-compatible text at the answer input's caret. Existing autosave + preview run via input event.
+// inserts mathjs-compatible text at the answer input's caret. The input stays freely editable (keyboard/touch),
+// and existing autosave + preview run via the input event.
 (function () {
   'use strict';
 
