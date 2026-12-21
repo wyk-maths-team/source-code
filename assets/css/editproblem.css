@@ -261,6 +261,35 @@ body.ggb-modal-open { overflow: hidden; }
 .ggb-dialog-title { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .ggb-dialog-title strong { display: block; font-size: .95rem; font-weight: 750; line-height: 1.35; }
 .ggb-dialog-title small { display: block; margin-top: 1px; color: var(--color-text-muted); font-size: .75rem; line-height: 1.45; }
+/* GeoGebra drawing aids toolbar */
+.ggb-toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 14px; border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
+}
+.ggb-tool-group { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ggb-tool-group + .ggb-tool-group { padding-left: 8px; border-left: 1px solid var(--color-border); }
+.ggb-tool, .ggb-snap-control {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  height: var(--button-height-sm); border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--color-border); background: var(--color-surface);
+  color: var(--color-text-muted); font-family: inherit; font-size: .76rem; font-weight: 650;
+  transition: color .15s, border-color .15s, background .15s, box-shadow .15s;
+}
+.ggb-tool { padding: 0 10px; cursor: pointer; }
+.ggb-tool i, .ggb-snap-control i { font-size: .72rem; pointer-events: none; }
+.ggb-tool:hover:not(:disabled), .ggb-snap-control:hover { color: var(--color-text); border-color: var(--color-border-strong); box-shadow: var(--shadow-sm); }
+.ggb-tool[aria-pressed="true"] { color: var(--color-primary); border-color: var(--color-primary-border); background: var(--color-primary-soft); }
+.ggb-tool:focus-visible, .ggb-snap-control:focus-within { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.ggb-tool:disabled, .ggb-snap-control:has(select:disabled) { opacity: .46; cursor: not-allowed; box-shadow: none; }
+.ggb-snap-control { padding: 0 4px 0 9px; color: var(--color-primary); border-color: var(--color-primary-border); background: var(--color-surface); }
+.ggb-snap-control select {
+  appearance: auto; max-width: 114px; height: calc(var(--button-height-sm) - 2px);
+  border: 0; outline: 0; background: transparent; color: var(--color-text);
+  font: inherit; font-weight: 600; cursor: pointer; padding: 0 2px;
+}
+.ggb-snap-control select:disabled { cursor: not-allowed; }
+
 .ggb-close {
   flex: none; width: 32px; height: 32px; padding: 0;
   border: 1px solid transparent; border-radius: var(--radius-sm);
@@ -305,6 +334,10 @@ body.ggb-modal-open { overflow: hidden; }
   .ggb-dialog-title small { display: none; }
   .ggb-stage { padding: 8px; }
   .ggb-overlay { inset: 8px; }
+  .ggb-toolbar { padding: 7px 8px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .ggb-tool-group { flex: none; gap: 4px; }
+  .ggb-tool-group + .ggb-tool-group { padding-left: 6px; }
+  .ggb-tool { padding: 0 8px; }
   .ggb-dialog-foot { padding: 10px 12px; }
   .ggb-foot-actions { width: 100%; justify-content: flex-end; }
 }

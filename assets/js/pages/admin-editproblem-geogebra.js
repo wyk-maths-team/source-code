@@ -8,6 +8,8 @@
   'use strict';
 
   var DEPLOY_URL = 'https://www.geogebra.org/apps/deployggb.js';
+  var PREFS_KEY = 'moj_ggb_view_prefs_v1';
+  var DEFAULT_PREFS = { grid: true, axes: true, capture: 0 };
   var state = {
     problemId: '',
     textarea: null,
@@ -33,7 +35,22 @@
     loadTimer: null,
     resizeTimer: null,
     keyHandler: null,
+    toolbar: null,
+    prefs: loadPrefs(),
   };
+
+  function loadPrefs() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return { grid: true, axes: true, capture: 0 };
+      var capture = Number(raw.capture);
+      return { grid: raw.grid !== false, axes: raw.axes !== false, capture: [0, 1, 2, 3].indexOf(capture) >= 0 ? capture : 0 };
+    } catch (e) { return { grid: true, axes: true, capture: 0 }; }
+  }
+
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {}
+  }
 
   function setStatus(text, kind) {
     if (!state.statusEl) return;
@@ -59,6 +76,7 @@
     if (state.errorEl) state.errorEl.hidden = false;
     if (state.errorText) state.errorText.textContent = message || 'GeoGebra failed to load.';
     setUploadReady(false);
+    setControlsEnabled(false);
   }
 
   function setUploadReady(ready) {
@@ -93,6 +111,120 @@
     return state.deployPromise;
   }
 
+  function setControlsEnabled(enabled) {
+    if (!state.toolbar) return;
+    var controls = state.toolbar.querySelectorAll('button[data-ggb-action], select[data-ggb-control]');
+    for (var i = 0; i < controls.length; i++) controls[i].disabled = !enabled;
+  }
+
+  function syncToolbar() {
+    if (!state.toolbar) return;
+    var gridBtn = state.toolbar.querySelector('[data-ggb-action="grid"]');
+    var axesBtn = state.toolbar.querySelector('[data-ggb-action="axes"]');
+    var snap = state.toolbar.querySelector('[data-ggb-control="capture"]');
+    if (gridBtn) gridBtn.setAttribute('aria-pressed', String(!!state.prefs.grid));
+    if (axesBtn) axesBtn.setAttribute('aria-pressed', String(!!state.prefs.axes));
+    if (snap) snap.value = String(state.prefs.capture);
+  }
+
+  function applyGrid(show) {
+    var api = state.api;
+    if (!api) throw new Error('GeoGebra is not ready.');
+    if (typeof api.setGridVisible === 'function') {
+      // HTML5 Apps API 5.0: target Graphics 1 explicitly, leaving Graphics 2 untouched.
+      try { api.setGridVisible(1, show); } catch (e) { api.setGridVisible(show); }
+    } else if (typeof api.evalCommand === 'function') {
+      api.evalCommand('ShowGrid[' + (show ? 'true' : 'false') + ']');
+    } else throw new Error('Grid control is unavailable in this GeoGebra build.');
+    if (typeof api.getGridVisible === 'function') {
+      try { var actual = api.getGridVisible(1); if (typeof actual === 'boolean') show = actual; } catch (e) {}
+    }
+    return !!show;
+  }
+
+  function applyAxes(show) {
+    var api = state.api;
+    if (!api) throw new Error('GeoGebra is not ready.');
+    if (typeof api.setAxesVisible === 'function') {
+      try { api.setAxesVisible(1, show, show, false); } catch (e) { api.setAxesVisible(show, show); }
+    } else if (typeof api.evalCommand === 'function') {
+      api.evalCommand('ShowAxes[' + (show ? 'true' : 'false') + ']');
+    } else throw new Error('Axes control is unavailable in this GeoGebra build.');
+    return !!show;
+  }
+
+  function applySnap(mode) {
+    var api = state.api;
+    var n = Number(mode);
+    if ([0, 1, 2, 3].indexOf(n) < 0) n = 0;
+    if (!api) throw new Error('GeoGebra is not ready.');
+    if (typeof api.setPointCapture !== 'function') throw new Error('Snapping is unavailable in this GeoGebra build.');
+    // Official Apps API: 0 off, 1 snap to grid, 2 fixed to grid, 3 automatic.
+    api.setPointCapture(1, n);
+    return n;
+  }
+
+  function applyViewPrefs() {
+    if (!state.api) return false;
+    var ok = true;
+    try { state.prefs.grid = applyGrid(state.prefs.grid); } catch (e) { ok = false; }
+    try { state.prefs.axes = applyAxes(state.prefs.axes); } catch (e) { ok = false; }
+    try { state.prefs.capture = applySnap(state.prefs.capture); } catch (e) { /* older builds: explicit toggle reports it */ }
+    syncToolbar();
+    return ok;
+  }
+
+  var TOOL_STATUS = {
+    gridOn: 'Grid shown.', gridOff: 'Grid hidden.',
+    axesOn: 'Axes shown.', axesOff: 'Axes hidden.',
+    undo: 'Undid the last construction action.', redo: 'Redid the next construction action.',
+    view: 'View reset to the default −10…10 window.',
+  };
+
+  function runToolAction(action) {
+    var api = state.api;
+    if (!api) return;
+    try {
+      if (action === 'grid') {
+        state.prefs.grid = applyGrid(!state.prefs.grid);
+        savePrefs(); syncToolbar(); setStatus(state.prefs.grid ? TOOL_STATUS.gridOn : TOOL_STATUS.gridOff, '');
+      } else if (action === 'axes') {
+        state.prefs.axes = applyAxes(!state.prefs.axes);
+        savePrefs(); syncToolbar(); setStatus(state.prefs.axes ? TOOL_STATUS.axesOn : TOOL_STATUS.axesOff, '');
+      } else if (action === 'undo') {
+        if (typeof api.undo !== 'function') throw new Error('Undo is unavailable in this GeoGebra build.');
+        api.undo(); if (typeof api.refreshViews === 'function') api.refreshViews(); setStatus(TOOL_STATUS.undo, '');
+      } else if (action === 'redo') {
+        if (typeof api.redo !== 'function') throw new Error('Redo is unavailable in this GeoGebra build.');
+        api.redo(); if (typeof api.refreshViews === 'function') api.refreshViews(); setStatus(TOOL_STATUS.redo, '');
+      } else if (action === 'view') {
+        if (typeof api.setCoordSystem !== 'function') throw new Error('Reset view is unavailable in this GeoGebra build.');
+        api.setCoordSystem(-10, 10, -10, 10);
+        if (typeof api.refreshViews === 'function') api.refreshViews();
+        setStatus(TOOL_STATUS.view, '');
+      }
+    } catch (err) {
+      setStatus((err && err.message) || 'Could not apply that view action.', 'err');
+    }
+  }
+
+  function onToolbarClick(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button[data-ggb-action]') : null;
+    if (!btn || btn.disabled) return;
+    runToolAction(btn.getAttribute('data-ggb-action'));
+  }
+
+  function onSnapChange(e) {
+    var sel = e.target;
+    if (!sel || sel.getAttribute('data-ggb-control') !== 'capture') return;
+    try {
+      state.prefs.capture = applySnap(sel.value);
+      savePrefs(); syncToolbar();
+      var labels = ['Snapping off.', 'Snap to grid enabled.', 'Points fixed to grid enabled.', 'Automatic point snapping enabled.'];
+      setStatus(labels[state.prefs.capture], '');
+    } catch (err) { setStatus((err && err.message) || 'Snapping is unavailable.', 'err'); }
+  }
+
   function onAppletReady(api) {
     clearTimeout(state.loadTimer);
     state.api = api;
@@ -100,7 +232,9 @@
     hideLoading();
     if (state.errorEl) state.errorEl.hidden = true;
     setUploadReady(true);
-    setStatus('Ready. Draw your figure, then upload the SVG.', 'ok');
+    setControlsEnabled(true);
+    var applied = applyViewPrefs();
+    setStatus(applied ? 'Ready. Draw your figure, then upload the SVG.' : 'Ready. Some view controls are unavailable in this GeoGebra build.', applied ? 'ok' : 'err');
   }
 
   function ensureApplet() {
@@ -108,12 +242,14 @@
       hideLoading();
       if (state.errorEl) state.errorEl.hidden = true;
       setUploadReady(true);
+      setControlsEnabled(true);
       return;
     }
     if (state.starting) return;
     state.starting = true;
     showLoading('Loading GeoGebra…');
     setUploadReady(false);
+    setControlsEnabled(false);
     setStatus('Loading GeoGebra — the first load can take a few seconds.', '');
     loadDeployScript().then(function () {
       var host = state.host;
@@ -315,6 +451,7 @@
     state.errorEl = null; state.errorText = null; state.retryBtn = null; state.statusEl = null;
     state.uploadBtn = null; state.uploadLabel = null; state.closeBtn = null; state.cancelBtn = null;
     state.api = null; state.applet = null; state.starting = false; state.uploading = false;
+    state.toolbar = null;
     try { window.removeEventListener('resize', onResize); } catch (e) {}
     if (state.keyHandler) { try { document.removeEventListener('keydown', state.keyHandler); } catch (e) {} state.keyHandler = null; }
     if (state.textarea && state.track) {
@@ -359,6 +496,17 @@
       + '<div><strong id="ggbModalTitle">GeoGebra diagram</strong>'
       + '<small>Draw your figure, then upload the SVG to GitHub and insert it into the statement.</small></div></div>'
       + '<button type="button" class="ggb-close" id="ggbCloseBtn" aria-label="Close GeoGebra"><i class="fa-solid fa-xmark"></i></button></div>'
+      + '<div class="ggb-toolbar" id="ggbToolbar" role="toolbar" aria-label="GeoGebra drawing aids">'
+      + '<div class="ggb-tool-group" role="group" aria-label="View visibility">'
+      + '<button type="button" class="ggb-tool" data-ggb-action="grid" aria-pressed="true" title="Show or hide the coordinate grid" disabled><i class="fa-solid fa-table-cells" aria-hidden="true"></i><span>Grid</span></button>'
+      + '<button type="button" class="ggb-tool" data-ggb-action="axes" aria-pressed="true" title="Show or hide the coordinate axes" disabled><i class="fa-solid fa-arrows-up-down-left-right" aria-hidden="true"></i><span>Axes</span></button>'
+      + '<label class="ggb-snap-control" title="Point snapping: snap to grid, fix points to grid, or automatically snap while drawing"><i class="fa-solid fa-magnet" aria-hidden="true"></i><span>Snap</span><select id="ggbSnapMode" data-ggb-control="capture" aria-label="GeoGebra point snapping mode" disabled><option value="0">Off</option><option value="1">Grid · snap</option><option value="2">Grid · fixed</option><option value="3">Automatic</option></select></label>'
+      + '</div>'
+      + '<div class="ggb-tool-group" role="group" aria-label="Construction history and view">'
+      + '<button type="button" class="ggb-tool" data-ggb-action="undo" title="Undo the last construction action" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Undo</span></button>'
+      + '<button type="button" class="ggb-tool" data-ggb-action="redo" title="Redo the next construction action" disabled><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Redo</span></button>'
+      + '<button type="button" class="ggb-tool" data-ggb-action="view" title="Reset the Graphics view to the default −10…10 window" disabled><i class="fa-solid fa-crosshairs" aria-hidden="true"></i><span>Reset view</span></button>'
+      + '</div></div>'
       + '<div class="ggb-stage"><div class="ggb-host" id="ggbHost"></div>'
       + '<div class="ggb-overlay" id="ggbLoading"><span class="ggb-spinner" aria-hidden="true"></span><span id="ggbLoadingText">Loading GeoGebra…</span></div>'
       + '<div class="ggb-overlay ggb-overlay--error" id="ggbError" hidden><i class="fa-solid fa-triangle-exclamation"></i><span id="ggbErrorText"></span><button type="button" class="pe-btn pe-btn--sm pe-btn--soft" id="ggbRetryBtn">Try again</button></div></div>'
@@ -381,6 +529,7 @@
     state.uploadLabel = modal.querySelector('#ggbUploadLabel');
     state.closeBtn = modal.querySelector('#ggbCloseBtn');
     state.cancelBtn = modal.querySelector('#ggbCancelBtn');
+    state.toolbar = modal.querySelector('#ggbToolbar');
 
     state.launchBtn.addEventListener('click', openModal);
     state.closeBtn.addEventListener('click', closeModal);
@@ -393,6 +542,9 @@
       ensureApplet();
     });
     state.uploadBtn.addEventListener('click', handleUpload);
+    state.toolbar.addEventListener('click', onToolbarClick);
+    state.toolbar.addEventListener('change', onSnapChange);
+    syncToolbar();
     if (state.keyHandler) document.removeEventListener('keydown', state.keyHandler);
     state.keyHandler = function (e) {
       if (e.key === 'Escape' && state.modal && !state.modal.hidden) {
