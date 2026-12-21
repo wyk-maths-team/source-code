@@ -576,8 +576,11 @@
 
           <div class="wb-panes">
             <div class="wb-pane" data-pane="text">
-              <input type="text" id="answerInput" class="wb-input"
-                    autocomplete="off" spellcheck="false">
+              <div class="wb-answer-field" id="wbAnswerField">
+                <input type="text" id="answerInput" class="wb-input"
+                      autocomplete="off" spellcheck="false">
+                <span class="wb-fake-caret" id="wbFakeCaret" aria-hidden="true" hidden></span>
+              </div>
               <div class="wb-expr-preview" id="wbExprPreview" hidden>
                 <i class="fas fa-calculator"></i>
                 <span class="expr-label">preview:</span>

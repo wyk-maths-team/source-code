@@ -20,6 +20,7 @@ test('problem API does not judge numberpad need and never exposes answer fields'
 test('problem detail page always renders the keypad host and reads no numberpad flag', () => {
   const pd = read('assets/js/pd-script.js');
   assert.ok(pd.includes('<div class="wb-numberpad" id="wbNumberpad" role="group" aria-label="Math input keypad"></div>'), 'keypad host must not be hidden');
+  assert.match(pd, /<div class="wb-answer-field" id="wbAnswerField">[\s\S]{0,300}<span class="wb-fake-caret" id="wbFakeCaret" aria-hidden="true" hidden><\/span>/);
   assert.ok(!pd.includes('numberpad:'), 'no numberpad field stored in cache / loaded from API');
   assert.ok(!pd.includes('syncNumberpadUi'), 'no conditional sync helper');
   assert.ok(!pd.includes('apiData.numberpad') && !pd.includes('problem.numberpad') && !pd.includes('cached.numberpad'));
@@ -37,10 +38,27 @@ test('numberpad module inserts mathjs syntax with caret handling and keeps the i
   assert.match(np, /e\.target\.closest\('#wbNumberpad button'\)/);
   assert.ok(np.includes('The input stays freely editable'));
   assert.ok(!np.includes('disabled = true'));
+  assert.match(np, /function updateFakeCaret\(\)/);
+  assert.match(np, /function scheduleCaret\(\)/);
+  assert.match(np, /function setupFakeCaret\(\)/);
+  assert.match(np, /caret\.style\.left =/);
+  assert.match(np, /caret\.style\.top =/);
+  assert.match(np, /caret\.style\.height =/);
+  assert.match(np, /input\.classList\.add\('wbn-fake-caret'\)/);
+  assert.match(np, /document\.addEventListener\('selectionchange', scheduleCaret\)/);
+  assert.match(np, /new MutationObserver\(scheduleCaret\)/);
+  assert.match(np, /input\.scrollLeft = scroll/);
+  assert.match(np, /try \{ input\.setSelectionRange\(p, p\); \} catch \(e\) \{\}\s*updateFakeCaret\(\);/);
   const css = read('assets/css/pd.css');
   assert.ok(!css.includes('.wb-numberpad[hidden]'));
   assert.match(css, /\.wbn-grid \{[\s\S]{0,200}repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.wbn-key \{ transition: none; \} \}/);
+  assert.match(css, /\.wb-fake-caret \{[\s\S]{0,600}width: 2\.5px;[\s\S]{0,500}animation: wbFakeCaretBlink/);
+  assert.match(css, /#answerInput\.wbn-fake-caret \{ caret-color: transparent; \}/);
+  assert.match(css, /@keyframes wbFakeCaretBlink/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.wb-fake-caret \{ animation: none; opacity: 1; \}/);
+  assert.match(css, /\.wb-fake-caret\[hidden\] \{ display: none; \}/);
+  assert.match(css, /\.wb-caret-measure \{/);
   const extras = read('assets/js/pd-extras.js');
   assert.ok(extras.includes('pi|e|tau|phi'));
   assert.ok(extras.includes('sqrt|sin|cos|tan|log|ln|exp|pi|e|tau|phi|abs'));
