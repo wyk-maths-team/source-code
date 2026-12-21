@@ -259,7 +259,10 @@ The codebase is in active production use. It retains the ordinary accumulation o
 Map and study-system state is persisted in dedicated collections (`game_steles`, `game_progress`, `game_claims`, `game_daily`, `items`, `userstats`). Purchases, chest claims and daily-quest claims use atomic conditional updates so concurrent requests cannot double-spend tokens or duplicate rewards. The description in this README reflects the code at the time of writing; when documentation and implementation disagree, read the implementation.
 
 ---
-
+### Start server
+You may run node on tools/serve.mjs, this will open a localhost port.<br>
+Or you may push the entire folder to vercel, and input your .env to start.
+---
 ## License
 
 See [LICENSE](LICENSE).

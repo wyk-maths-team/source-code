@@ -5,6 +5,7 @@ import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { sanitizeHTML } from '../lib/sanitize.js';
+import { needsMathKeypad } from '../lib/answer-input.js';
 // import { sanitizeDiscussion } from '../lib/sanitize.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
@@ -529,7 +530,12 @@ async function handler(req, res) {
         return res.status(400).json({ success: false, message: 'Missing image data' });
       }
 
-      const base64Data = image.replace(/^data:image\/\w+;base64,/, '');
+      // PNG / JPEG / GIF / WebP 之外也接受 GeoGebra 匯出的 SVG（data:image/svg+xml;base64,...）。
+      const dataMatch = String(image).match(/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,([A-Za-z0-9+/=\s]+)$/);
+      if (!dataMatch) {
+        return res.status(400).json({ success: false, message: 'Invalid image data URL (PNG, JPEG, GIF, WebP or SVG base64)' });
+      }
+      const base64Data = dataMatch[2].replace(/\s+/g, '');
       const approxBytes = Math.floor(base64Data.length * 3 / 4);
       if (approxBytes > 10 * 1024 * 1024) {
         return res.status(400).json({ success: false, message: 'Image too large (max 10MB)' });
@@ -1016,8 +1022,9 @@ async function handler(req, res) {
         }
       }
 
-      // 剝離 ans + logic
-      const { ans, logic, _id, ...safeProblem } = problem;
+      // 精確答案只用來決定是否需要數學鍵盤；ans / logic / exact 都不發給學生端。
+      const numberpad = needsMathKeypad(problem);
+      const { ans, logic, exact, exactAns, _id, ...safeProblem } = problem;
 
       // 小群体图片：不在圈内的人拿到的 HTML 里连 URL 都没有。
       // 管理员同样受此约束 —— 编辑页走的是 adminEditProblem，那条路径不过闸。
@@ -1059,7 +1066,8 @@ async function handler(req, res) {
         success: true,
         problem: safeProblem,
         state,
-        favorited
+        favorited,
+        numberpad
       });
     } catch (err) {
       console.error('Error in /api/problem?action=page:', err);

@@ -256,8 +256,10 @@ function updateStepsCounter() {
 // ============ 表达式求值 ============
 let _mathLoading = null;
 function looksLikeExpression(s) {
-  if (!s || s.length > 200 || !/\d/.test(s)) return false;
-  return /[+\-*/^()]|\b(?:sqrt|sin|cos|tan|log|ln|exp|pi|abs|pow|cbrt|asin|acos|atan|round|floor|ceil|max|min)\b/i.test(s);
+  if (!s || s.length > 200) return false;
+  // 允許純常數（pi / e / tau / phi）及含函數/運算符的式子，讓 numberpad 只按 π 也能算出預覽值。
+  if (!/\d|\b(?:pi|e|tau|phi)\b/i.test(s)) return false;
+  return /[+\-*/^()]|\b(?:sqrt|sin|cos|tan|log|ln|exp|pi|e|tau|phi|abs|pow|cbrt|asin|acos|atan|round|floor|ceil|max|min)\b/i.test(s);
 }
 function formatNumber(num) {
   if (!Number.isFinite(num)) return String(num);

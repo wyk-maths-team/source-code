@@ -617,3 +617,70 @@ img.stmt-shot {
   .moj-tutor-fab { right: 16px; bottom: 16px; height: 44px; padding: 0; width: 44px; justify-content: center; border-radius: 50%; }
   .moj-tutor-fab span { display: none; }
 }
+
+/* ── Math numberpad for exact answers that are not plain integers / decimals ── */
+.wb-numberpad {
+  margin-top: 12px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-ink) 2.5%, var(--color-surface));
+}
+.wb-numberpad[hidden] { display: none; }
+.wbn-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+  font-size: .78rem;
+  color: var(--color-text-muted);
+}
+.wbn-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.wbn-title i { color: var(--color-primary); }
+.wbn-hint { line-height: 1.45; }
+.wbn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 380px;
+}
+.wbn-key {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 38px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: background var(--transition), border-color var(--transition), transform .12s ease;
+}
+.wbn-key:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+}
+.wbn-key:active { transform: translateY(1px); }
+.wbn-key:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.wbn-key--op { color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)); }
+.wbn-key--sci { font-size: .8rem; font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-ink) 3%, var(--color-surface)); }
+.wbn-key--clear { color: var(--color-danger); font-size: .82rem; }
+@media (max-width: 480px) {
+  .wbn-grid { gap: 5px; }
+  .wbn-key { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .wbn-key { transition: none; } }

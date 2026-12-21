@@ -214,3 +214,98 @@
   .pe-shell { animation: none; }
   .pe-btn, .pe-shell .btn { transition: none; }
 }
+
+/* ── GeoGebra diagram panel (problem editor) ───────────────────────────── */
+.ggb-launch-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
+}
+.ggb-launch-text { display: flex; align-items: center; gap: 11px; min-width: 220px; flex: 1 1 320px; }
+.ggb-launch-icon, .ggb-logo {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 34px; height: 34px; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary); font-size: .95rem;
+}
+.ggb-launch-text strong { display: block; font-size: .88rem; font-weight: 700; color: var(--color-text); line-height: 1.35; }
+.ggb-launch-text small { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: .74rem; line-height: 1.5; }
+.ggb-launch-card .pe-btn { flex: none; }
+body.ggb-modal-open { overflow: hidden; }
+.ggb-modal {
+  position: fixed; inset: 0; z-index: 13000;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: color-mix(in srgb, var(--color-ink) 62%, transparent);
+  backdrop-filter: blur(3px);
+}
+.ggb-modal[hidden] { display: none; }
+.ggb-dialog {
+  display: flex; flex-direction: column;
+  width: min(1180px, 96vw); height: min(86vh, 840px); max-height: calc(100vh - 24px);
+  background: var(--color-surface); color: var(--color-text);
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.ggb-dialog-head {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-ink) 2%, var(--color-surface));
+}
+.ggb-dialog-title { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.ggb-dialog-title strong { display: block; font-size: .95rem; font-weight: 750; line-height: 1.35; }
+.ggb-dialog-title small { display: block; margin-top: 1px; color: var(--color-text-muted); font-size: .75rem; line-height: 1.45; }
+.ggb-close {
+  flex: none; width: 32px; height: 32px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--color-text-muted); font-size: .95rem; cursor: pointer;
+}
+.ggb-close:hover { color: var(--color-text); border-color: var(--color-border); background: var(--color-surface); }
+.ggb-close:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.ggb-stage { position: relative; flex: 1; min-height: 0; padding: 12px 14px; display: flex; background: var(--color-surface); }
+.ggb-host {
+  flex: 1; width: 100%; height: 100%; min-height: 320px;
+  background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden;
+}
+.ggb-overlay {
+  position: absolute; inset: 12px 14px; z-index: 2;
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 16px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 93%, transparent);
+  color: var(--color-text-muted); font-size: .86rem; text-align: center;
+}
+.ggb-overlay[hidden] { display: none; }
+.ggb-overlay--error { color: var(--color-danger); }
+.ggb-overlay--error i { font-size: 1.2rem; }
+.ggb-spinner {
+  width: 20px; height: 20px; flex: none; border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  border-top-color: var(--color-primary); animation: ggbSpin .8s linear infinite;
+}
+@keyframes ggbSpin { to { transform: rotate(360deg); } }
+.ggb-dialog-foot {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-ink) 2%, var(--color-surface));
+}
+.ggb-status { flex: 1; min-width: 140px; font-size: .78rem; line-height: 1.45; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.ggb-status--ok { color: var(--color-success); }
+.ggb-status--err { color: var(--color-danger); }
+.ggb-foot-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+@media (max-width: 640px) {
+  .ggb-modal { padding: 8px; }
+  .ggb-dialog { width: 100%; height: calc(100vh - 16px); max-height: none; border-radius: var(--radius-md); }
+  .ggb-dialog-head { padding: 10px 12px; }
+  .ggb-dialog-title small { display: none; }
+  .ggb-stage { padding: 8px; }
+  .ggb-overlay { inset: 8px; }
+  .ggb-dialog-foot { padding: 10px 12px; }
+  .ggb-foot-actions { width: 100%; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) { .ggb-spinner { animation-duration: 1.6s; } }
