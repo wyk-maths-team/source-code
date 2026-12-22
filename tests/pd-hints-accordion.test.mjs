@@ -1,39 +1,60 @@
-// Regression coverage: problem details show Hints between statement and a collapsed answer accordion;
-// every hint costs exactly 1000 tokens until solved, and revealed hints stay inline in the list.
+// Regression coverage: purchasable hints and the collapsible answer area belong to Course inline problems.
+// The normal /problems/:id detail page keeps its original always-visible workbench.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read = (p) => fs.readFileSync(p, 'utf8');
 
-test('problem detail layout is statement → hints → collapsible answer accordion with a green play triangle', () => {
+test('problem detail page has no Course green triangle / answer accordion', () => {
   const pd = read('assets/js/pd-script.js');
-  const css = read('assets/css/pd.css');
-  assert.ok(pd.includes('function enhanceProblemLayout()'));
-  assert.ok(pd.includes("header.after(split)"), 'statement moves directly under header');
-  assert.ok(pd.includes('shell.insertBefore(hints, split.nextSibling)'), 'hints sit directly after statement');
-  assert.ok(pd.includes("acc.id = 'answerAccordion'") && pd.includes("body.id = 'answerAccordionBody'"), 'workbench is wrapped in accordion body');
-  assert.ok(pd.includes('body.appendChild(wb)') && pd.includes("acc.className = 'pd-answer-accordion is-collapsed'"), 'answer area collapsed in initial DOM');
-  assert.ok(pd.includes("btn.className = 'pd-answer-toggle'") && pd.includes("btn.setAttribute('aria-controls', 'answerAccordionBody')"), 'toggle is accessible and tied to accordion body');
-  assert.ok(pd.includes('setAnswerExpanded(false)') && pd.includes("body.setAttribute('inert', '')") && pd.includes("btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false')"), 'collapsed controls are inert and state is mirrored to aria-expanded');
-  assert.ok(pd.includes('enhanceProblemLayout();\n        renderStatement(cached.statement'), 'cached render also gets accordion layout');
-  assert.ok(pd.includes('enhanceProblemLayout();\n        renderStatement(problem.statement'), 'fresh render gets accordion layout');
-  assert.ok(css.includes('.pd-answer-accordion {') && css.includes('grid-template-rows: 0fr;') && css.includes('.pd-answer-accordion.is-open {') && css.includes('grid-template-rows: 1fr;'), 'CSS collapse/expand animation');
-  assert.ok(css.includes("border-left: 17px solid currentColor;") && css.includes('.pd-answer-toggle') && css.includes('color: var(--color-success);'), 'green play triangle at statement far right');
-  assert.ok(css.includes(".pd-answer-toggle[aria-expanded=\"true\"] .pd-answer-toggle__tri") && css.includes('prefers-reduced-motion'), 'open rotation + reduced-motion fallback');
   const extras = read('assets/js/pd-extras.js');
-  assert.ok(extras.includes("document.getElementById('answerAccordionBody') || document.getElementById('splitContainer')"), 'timer lives inside answer accordion');
+  const css = read('assets/css/pd.css');
+  assert.ok(!pd.includes('answerToggleBtn'));
+  assert.ok(!pd.includes('enhanceProblemLayout'));
+  assert.ok(!pd.includes('pd-answer-accordion'));
+  assert.ok(!extras.includes('answerAccordionBody'));
+  assert.ok(extras.includes("const container = document.getElementById('splitContainer');"), 'timer stays on original detail target');
+  assert.ok(!css.includes('.pd-answer-toggle'));
+  assert.ok(!css.includes('.pd-answer-accordion'));
 });
 
-test('every problem renders a Hints section and each hint costs exactly 1000 until solved', () => {
+test('Course inline cards are statement → hints → collapsed answer accordion with far-right green triangle', () => {
+  const js = read('assets/js/pages/course.js');
+  const css = read('assets/css/course.css');
+  assert.ok(js.includes('function setInlineAnswerOpen(card, open, opts)'));
+  assert.ok(js.includes("ans.classList.toggle('is-open', isOpen)") && js.includes("body.setAttribute('inert', '')"), 'collapsed body is inert');
+  const tpl = js.slice(js.indexOf('const answerId = inlineAnswerId(pid);'), js.indexOf('// Hints are always shown'));
+  const iStmt = tpl.indexOf('class="ip-statement"');
+  const iToggle = tpl.indexOf('class="ip-answer-toggle"', iStmt);
+  const iHints = tpl.indexOf('class="ip-hints"');
+  const iAnswer = tpl.indexOf('class="ip-answer is-collapsed"');
+  const iModes = tpl.indexOf('class="ip-modes"');
+  const iSubmit = tpl.indexOf('class="ip-submit"');
+  assert.ok(iStmt >= 0 && iToggle > iStmt && iHints > iToggle && iAnswer > iHints && iModes > iAnswer && iSubmit > iModes, 'DOM order: statement(toggle) → hints → collapsed answer');
+  assert.ok(tpl.includes('class="ip-answer__body" inert aria-hidden="true"'), 'answer body starts inert + aria-hidden');
+  assert.ok(tpl.includes('aria-controls="${answerId}"') && tpl.includes('class="ip-answer-toggle__tri"'), 'toggle controls answer body');
+  assert.ok(js.includes('loadInlineHints(card, pid);') && js.includes('setInlineAnswerOpen(card, false);'), 'hints load and accordion starts closed');
+  assert.ok(js.includes('inlineAnswerBody(card).insertAdjacentHTML') && js.includes('inlineAnswerBody(card).appendChild(box)'), 'grading results stay inside accordion body');
+  assert.ok(css.includes('.ip-answer-toggle {') && css.includes('color: var(--color-success);') && css.includes('border-left: 17px solid currentColor;'), 'green play triangle');
+  assert.ok(css.includes('.ip-answer {') && css.includes('grid-template-rows: 0fr;') && css.includes('.ip-answer.is-open {') && css.includes('grid-template-rows: 1fr;'), 'accordion collapse/expand animation');
+  assert.ok(css.includes(".ip-answer-toggle[aria-expanded=\"true\"] .ip-answer-toggle__tri") && css.includes('prefers-reduced-motion'), 'open rotation and reduced-motion fallback');
+  assert.ok(css.includes('.ip-statement { position: relative; padding-right: 56px; }'), 'triangle sits at far right without overlapping statement text');
+});
+
+test('Course inline hints are always listed, priced 1000 server-side, and bought inline', () => {
+  const js = read('assets/js/pages/course.js');
   const api = read('api/hint.js');
-  const ui = read('assets/js/pd-solution.js');
+  assert.ok(js.includes('async function loadInlineHints(card, pid)') && js.includes("API.get('/api/hint?problemId='"), 'inline hints use the paid hints API');
+  assert.ok(js.includes("API.post('/api/hint', { problemId: pid, hintId: hintId })"), 'unlock posts to hint API');
+  assert.ok(js.includes("'Unlock · ' + fmtHintPrice(h.price) + ' tokens'"), 'locked hint shows token price');
+  assert.ok(js.includes("No hints for this problem yet.") && js.includes('ip-hints-empty'), 'empty state still renders Hints section');
+  assert.ok(js.includes("updateTopbarTokens(tok.daily, tok.global)"), 'topbar balance refreshes after purchase');
+  assert.ok(js.includes("hint.appendChild(body);") && js.includes('renderMath(body);'), 'purchased hint revealed inline with math rendering');
   assert.match(api, /export const HINT_PRICE = 1000;/);
-  assert.match(api, /out\.push\(\{ id: String\(h\.id \|\| 'h' \+ \(i \+ 1\)\), content, price: HINT_PRICE, order: i, image \}\);/);
-  assert.ok(!api.includes('Math.max(0, Math.round(Number(h.price) || 0))'), 'stored per-problem price no longer controls sale price');
-  assert.ok(api.includes('if (hint.price > 0 && !solved)') && api.includes('price: solved ? 0 : hint.price'), 'existing solved-free rule kept, unsolved charged fixed price');
-  assert.ok(ui.includes("sec.style.display = '';") && ui.includes("class=\"hints-empty\"") && ui.includes('No hints for this problem yet.'), 'section visible even for empty hint lists');
-  assert.ok(ui.includes("'Unlock · ' + fmt(h.price) + ' tokens'"), 'locked hint shows its token price');
-  assert.ok(ui.includes('updateTopbarTokens(tok.daily, tok.global)'), 'balance refreshes after purchase');
-  const imp = read('scripts/import-book1.mjs');
-  assert.ok(imp.includes("price: 1000"), 'Book1 re-import keeps the new default hint price');
+  assert.ok(api.includes('price: HINT_PRICE') && !api.includes('Math.max(0, Math.round(Number(h.price) || 0))'));
+  assert.ok(api.includes('if (hint.price > 0 && !solved)') && api.includes('price: solved ? 0 : hint.price'));
+  const imp = read('scripts/import-book1.mjs'); assert.ok(imp.includes('price: 1000'));
+  const detail = read('assets/js/pd-solution.js');
+  assert.ok(detail.includes('updateTopbarTokens(tok.daily, tok.global)'), 'detail hint purchase also refreshes balance');
+  assert.ok(detail.includes('No hints for this problem yet.'), 'detail hints keep explicit empty state');
 });
