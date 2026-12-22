@@ -374,9 +374,6 @@
     isAdminRole,
     getAuthRole,
     syncAccessUi,
-    enhanceProblemLayout,
-    setAnswerExpanded,
-    toggleAnswerExpanded,
     whenStatementReady: () => _statementReady,
     whenHintsSettled: () => _hintsReadyPromise,
     notifyHintsSettled: function () {
@@ -1331,90 +1328,6 @@ async function renderRichText(target, text) {
   // ─────────────────────────────────────────────────────────────
   // [8] 主流程
   // ─────────────────────────────────────────────────────────────
-  // ─────────────────────────────────────────────────────────────
-  // [6b] 作答手风琴：题面 → Hints → 作答区（默认收起）
-  // ─────────────────────────────────────────────────────────────
-  // 默认只露出题面；Hints 放在题面和作答区之间。作答区的 tabs/输入框/底部按钮全部包在
-  // #answerAccordionBody 里，收起时用 0fr 网格 + inert + visibility 隐藏（不可聚焦也不可误触）。
-  function setAnswerExpanded(open, opts) {
-    opts = opts || {};
-    const acc = document.getElementById('answerAccordion');
-    const body = document.getElementById('answerAccordionBody');
-    const btn = document.getElementById('answerToggleBtn');
-    if (!acc || !body) return false;
-    const isOpen = !!open;
-    acc.classList.toggle('is-open', isOpen);
-    acc.classList.toggle('is-collapsed', !isOpen);
-    acc.dataset.open = isOpen ? '1' : '0';
-    if (isOpen) body.removeAttribute('inert'); else body.setAttribute('inert', '');
-    body.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-    if (btn) {
-      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      btn.setAttribute('aria-label', isOpen ? 'Collapse answer area' : 'Start answering — expand answer area');
-      btn.title = isOpen ? 'Collapse answer area' : 'Start answering';
-    }
-    if (isOpen && opts.scroll !== false) {
-      setTimeout(function () {
-        try {
-          if (!acc.classList.contains('is-open')) return;
-          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          acc.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-        } catch (e) {}
-      }, 300);
-    }
-    return isOpen;
-  }
-
-  function toggleAnswerExpanded(force) {
-    const acc = document.getElementById('answerAccordion');
-    if (!acc) return false;
-    const next = (typeof force === 'boolean') ? force : !acc.classList.contains('is-open');
-    return setAnswerExpanded(next, { scroll: next });
-  }
-
-  // buildPageHTML 保持原有模板不变；DOM 就绪后用真实节点重排，避免大段字符串搬家出错。
-  function enhanceProblemLayout() {
-    const shell = document.getElementById('problemDetailShell');
-    if (!shell || document.getElementById('answerAccordion')) return;
-    const wb = document.getElementById('answerWorkbench');
-    const split = document.getElementById('splitContainer');
-    const hints = document.getElementById('hintsSection');
-    if (!wb || !split || !hints) return;
-
-    // 1) 题面挪到 header 正下方，Hints 紧跟题面，作答区最后。
-    const header = shell.querySelector(':scope > .detail-header');
-    if (header && header.nextElementSibling !== split) header.after(split);
-    else if (!header && shell.firstElementChild !== split) shell.prepend(split);
-    shell.insertBefore(hints, split.nextSibling);
-
-    // 2) 作答区 + 管理员的 Validate 条一起包进手风琴内容体。
-    const acc = document.createElement('div');
-    acc.id = 'answerAccordion';
-    acc.className = 'pd-answer-accordion is-collapsed';
-    acc.dataset.open = '0';
-    const body = document.createElement('div');
-    body.id = 'answerAccordionBody';
-    body.className = 'pd-answer-accordion__body';
-    wb.replaceWith(acc);
-    acc.appendChild(body);
-    body.appendChild(wb);
-    const validate = shell.querySelector(':scope > .pdv-bar');
-    if (validate) body.insertBefore(validate, body.firstChild);
-
-    // 3) 题面最右边的绿色播放三角。
-    if (!document.getElementById('answerToggleBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'answerToggleBtn';
-      btn.className = 'pd-answer-toggle';
-      btn.setAttribute('aria-controls', 'answerAccordionBody');
-      btn.innerHTML = '<span class="pd-answer-toggle__tri" aria-hidden="true"></span>';
-      btn.addEventListener('click', function () { toggleAnswerExpanded(); });
-      split.appendChild(btn);
-    }
-    setAnswerExpanded(false);
-  }
-
   function buildSkeletonHTML() {
     return [
       '<div class="problem-detail pd-skeleton" id="problemSkeleton" aria-busy="true" aria-label="Loading problem">',
@@ -1464,7 +1377,6 @@ async function renderRichText(target, text) {
           state: cachedState,
           favorited: false,
         });
-        enhanceProblemLayout();
         renderStatement(cached.statement, cached.allowScript === true);
         try { syncAccessUi(); } catch (e) {}
         document.dispatchEvent(new CustomEvent('pd:page-rendered'));
@@ -1509,7 +1421,6 @@ async function renderRichText(target, text) {
           state: pageData.state,
           favorited: pageData.favorited,
         });
-        enhanceProblemLayout();
         renderStatement(problem.statement, problem.allowScript === true);
         try { syncAccessUi(); } catch (e) {}
         document.dispatchEvent(new CustomEvent('pd:page-rendered'));

@@ -65,8 +65,7 @@ function resetTimer() {
 function toggleTimer() {
   const existing = document.getElementById('timerRow');
   if (existing) { pauseTimer(); saveTimer(); existing.remove(); return; }
-  // 计时器属于作答区：放进手风琴内容体里，收起时一起隐藏（不再插到题面上方）。
-  const container = document.getElementById('answerAccordionBody') || document.getElementById('splitContainer');
+  const container = document.getElementById('splitContainer');
   if (!container) return;
   const saved = parseInt(localStorage.getItem(TIMER_KEY) ?? '0', 10);
   S.timer.seconds = (!isNaN(saved) && saved >= 0) ? saved : 0;
@@ -74,8 +73,7 @@ function toggleTimer() {
   const div = document.createElement('div');
   div.id = 'timerRow'; div.className = 'timer-row';
   div.innerHTML = `<span class="timer-display" id="timerDisplay">00:00:00</span><button class="timer-btn" id="timerStartBtn">Start</button><button class="timer-btn" id="timerPauseBtn">Pause</button><button class="timer-btn" id="timerResetBtn">Reset</button><button class="timer-btn" id="timerCloseBtn">✕</button>`;
-  if (container.id === 'answerAccordionBody') container.insertBefore(div, container.firstChild);
-  else container.parentNode.insertBefore(div, container);
+  container.parentNode.insertBefore(div, container);
   updateTimerDisplay();
   document.getElementById('timerStartBtn').addEventListener('click', startTimer);
   document.getElementById('timerPauseBtn').addEventListener('click', pauseTimer);

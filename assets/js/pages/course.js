@@ -672,7 +672,7 @@
           if (graded && graded.unlockedAchievements && typeof window.showAchievementToasts === 'function') window.showAchievementToasts(graded.unlockedAchievements);
           if (graded && graded.success && graded.grade) {
             var g = graded.grade;
-            card.insertAdjacentHTML('beforeend', '<div class="ip-result"><strong>' + esc(String(g.score != null ? g.score : '')) + '</strong> ' + esc(g.comment || '') + '</div>');
+            inlineAnswerBody(card).insertAdjacentHTML('beforeend', '<div class="ip-result"><strong>' + esc(String(g.score != null ? g.score : '')) + '</strong> ' + esc(g.comment || '') + '</div>');
             renderMath(card);
             statusEl.textContent = 'Drawing graded.';
             statusEl.className = 'ip-status ok';
@@ -686,6 +686,160 @@
     } catch (err) {
       statusEl.textContent = (err && err.message) || 'Could not open the Scratchpad.';
       statusEl.className = 'ip-status err';
+    }
+  }
+
+  // ─────────── Inline problem accordion + purchasable hints ───────────
+  // The embedded answer area starts collapsed: only the statement (with the green
+  // play triangle at its far right) and the Hints list are visible. Opening the
+  // accordion reveals the Text/Draw modes, textarea and Submit button.
+  function inlineAnswerId(pid) { return 'ip-answer-' + String(pid || '').replace(/[^A-Za-z0-9_-]/g, '_'); }
+  function inlineAnswerBody(card) { return card.querySelector('.ip-answer__body') || card; }
+  function fmtHintPrice(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  function setInlineAnswerOpen(card, open, opts) {
+    opts = opts || {};
+    const ans = card.querySelector('.ip-answer');
+    if (!ans) return false;
+    const body = ans.querySelector('.ip-answer__body');
+    const btn = card.querySelector('.ip-answer-toggle');
+    const isOpen = !!open;
+    ans.classList.toggle('is-open', isOpen);
+    ans.classList.toggle('is-collapsed', !isOpen);
+    ans.dataset.open = isOpen ? '1' : '0';
+    if (body) {
+      if (isOpen) body.removeAttribute('inert'); else body.setAttribute('inert', '');
+      body.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    }
+    if (btn) {
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btn.setAttribute('aria-label', isOpen ? 'Collapse answer area' : 'Start answering — expand answer area');
+      btn.title = isOpen ? 'Collapse answer area' : 'Start answering';
+    }
+    if (isOpen && opts.scroll !== false) {
+      setTimeout(function () {
+        try {
+          if (!ans.classList.contains('is-open')) return;
+          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          ans.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+        } catch (e) {}
+      }, 290);
+    }
+    return isOpen;
+  }
+
+  function inlineHintHead(hints) {
+    return '<div class="ip-hints-head"><span class="ip-hints-title">Hints</span>'
+      + (hints.length ? '<span class="ip-hints-count">' + hints.length + '</span>' : '') + '</div>';
+  }
+
+  function renderInlineHint(h, i) {
+    const label = 'Hint ' + (i + 1);
+    const hid = esc(h.id);
+    if (h.purchased) {
+      return '<div class="ip-hint is-unlocked" data-hint="' + hid + '">'
+        + '<div class="ip-hint-head"><span class="ip-hint-label">' + label + '</span><span class="ip-hint-state">Unlocked</span></div>'
+        + (h.content ? '<div class="ip-hint-content">' + h.content + '</div>' : '')
+        + (h.hasImage ? '<div class="ip-hint-figure" data-hint="' + hid + '"></div>' : '')
+        + '</div>';
+    }
+    const free = h.freeForYou === true || Number(h.price) === 0;
+    return '<div class="ip-hint is-locked" data-hint="' + hid + '">'
+      + '<div class="ip-hint-head"><span class="ip-hint-label">' + label + '</span>'
+      + '<span class="ip-hint-price"><i class="fas fa-coins"></i> ' + (free ? 'Free' : fmtHintPrice(h.price)) + '</span></div>'
+      + '<div class="ip-hint-locked"><i class="fas fa-' + (h.hasImage ? 'image' : 'lock') + '"></i> '
+      + (free ? 'Free for you — you have solved this problem.' : 'Unlock this hint to see it.') + '</div>'
+      + '<button type="button" class="ip-hint-buy" data-hint="' + hid + '">'
+      + (free ? 'Reveal · Free' : 'Unlock · ' + fmtHintPrice(h.price) + ' tokens') + '</button>'
+      + '</div>';
+  }
+
+  async function loadInlineHintFigure(host, pid, hintId) {
+    if (!host || host.dataset.loaded === '1') return;
+    host.dataset.loaded = '1';
+    host.innerHTML = '<span class="ip-hint-figure-loading"><i class="fas fa-spinner fa-spin"></i> Loading figure…</span>';
+    try {
+      const res = await fetch('/api/hint-image?problemId=' + encodeURIComponent(pid) + '&hintId=' + encodeURIComponent(hintId), { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(res.status === 403 ? 'Hint not unlocked' : 'Figure unavailable');
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const img = document.createElement('img');
+      img.className = 'ip-hint-figure-img';
+      img.alt = 'Hint diagram';
+      img.loading = 'lazy';
+      img.src = objUrl;
+      img.addEventListener('load', function () { setTimeout(function () { URL.revokeObjectURL(objUrl); }, 30000); }, { once: true });
+      host.innerHTML = '';
+      host.appendChild(img);
+    } catch (e) {
+      host.dataset.loaded = '';
+      host.innerHTML = '<span class="ip-hint-figure-error"><i class="fas fa-triangle-exclamation"></i> ' + esc(e.message || 'Could not load figure') + '</span>';
+    }
+  }
+
+  function hydrateInlineHintFigures(card, pid) {
+    card.querySelectorAll('.ip-hint-figure[data-hint]').forEach(function (el) { loadInlineHintFigure(el, pid, el.dataset.hint); });
+  }
+
+  async function buyInlineHint(card, pid, hintId, btn) {
+    btn.disabled = true;
+    const old = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    try {
+      const res = await API.post('/api/hint', { problemId: pid, hintId: hintId });
+      if (!res || !res.success) throw new Error((res && res.message) || 'Failed to unlock');
+      const hint = btn.closest('.ip-hint');
+      if (hint) {
+        hint.classList.remove('is-locked');
+        hint.classList.add('is-unlocked');
+        const priceEl = hint.querySelector('.ip-hint-price');
+        if (priceEl) { priceEl.className = 'ip-hint-state'; priceEl.textContent = 'Unlocked'; }
+        const locked = hint.querySelector('.ip-hint-locked');
+        if (locked) locked.remove();
+        const body = document.createElement('div');
+        body.className = 'ip-hint-content';
+        if (res.content) body.innerHTML = res.content;
+        if (res.content) hint.appendChild(body);
+        renderMath(body);
+        if (res.hasImage) {
+          const fig = document.createElement('div');
+          fig.className = 'ip-hint-figure';
+          fig.dataset.hint = hintId;
+          hint.appendChild(fig);
+          loadInlineHintFigure(fig, pid, hintId);
+        }
+        btn.remove();
+      }
+      try {
+        const tok = await API.get('/api/token');
+        if (tok && tok.success && typeof window.updateTopbarTokens === 'function') window.updateTopbarTokens(tok.daily, tok.global);
+      } catch (e) {}
+      if (window.DSHUI) DSHUI.toast(res.already ? 'Already unlocked' : 'Hint unlocked', 'ok');
+    } catch (e) {
+      alert((e && e.message) || 'Failed to unlock');
+      btn.disabled = false;
+      btn.innerHTML = old;
+    }
+  }
+
+  async function loadInlineHints(card, pid) {
+    const host = card.querySelector('.ip-hints');
+    if (!host) return;
+    try {
+      const data = await API.get('/api/hint?problemId=' + encodeURIComponent(pid));
+      if (!data || !data.success) throw new Error('Hints unavailable');
+      const hints = Array.isArray(data.hints) ? data.hints : [];
+      host.dataset.loaded = '1';
+      host.innerHTML = inlineHintHead(hints) + (hints.length
+        ? '<div class="ip-hints-list">' + hints.map(renderInlineHint).join('') + '</div>'
+        : '<div class="ip-hints-empty">No hints for this problem yet.</div>');
+      renderMath(host);
+      host.querySelectorAll('.ip-hint-buy').forEach(function (btn) {
+        btn.addEventListener('click', function () { buyInlineHint(card, pid, btn.dataset.hint, btn); });
+      });
+      hydrateInlineHintFigures(card, pid);
+    } catch (e) {
+      host.innerHTML = inlineHintHead([]) + '<div class="ip-hints-empty">Hints unavailable right now.</div>';
     }
   }
 
@@ -704,28 +858,47 @@
       ? '<span class="ip-badge solved"><i class="fas fa-check"></i> Solved</span>'
       : '<span class="ip-badge todo">Not solved</span>';
 
+    const answerId = inlineAnswerId(pid);
     card.innerHTML = `
       <div class="ip-head">
         <span class="ip-tag">${esc(pid)}</span>
         <span style="font-weight:600;">${esc(problem.name || '')}</span>
         ${badge}
       </div>
-      <div class="ip-statement">${problem.statement || ''}</div>
-      <div class="ip-modes">
-        <button type="button" data-mode="text" class="on">Text</button>
-        <button type="button" data-mode="draw">Draw</button>
+      <div class="ip-statement">${problem.statement || ''}
+        <button type="button" class="ip-answer-toggle" aria-expanded="false" aria-controls="${answerId}" aria-label="Start answering — expand answer area" title="Start answering"><span class="ip-answer-toggle__tri" aria-hidden="true"></span></button>
       </div>
-      <div class="ip-input-row">
-        <textarea placeholder="Write your steps here — the AI grades the reasoning, not just the answer."></textarea>
-        <div class="ip-board paper-pad paper-pad-locked" hidden></div>
+      <div class="ip-hints" data-hints-for="${esc(pid)}">
+        <div class="ip-hints-head"><span class="ip-hints-title">Hints</span><span class="ip-hints-loading">Loading…</span></div>
       </div>
-      <div class="ip-draft-note" style="display:none;padding:0 16px 8px;font-size:.74rem;color:var(--text-secondary);">
-        <i class="fas fa-floppy-disk"></i> Draft restored
-      </div>
-      <div class="ip-actions">
-        <button type="button" class="ip-submit">Submit to AI</button>
-        <span class="ip-status"></span>
+      <div class="ip-answer is-collapsed" id="${answerId}" data-open="0">
+        <div class="ip-answer__body" inert aria-hidden="true">
+          <div class="ip-modes">
+            <button type="button" data-mode="text" class="on">Text</button>
+            <button type="button" data-mode="draw">Draw</button>
+          </div>
+          <div class="ip-input-row">
+            <textarea placeholder="Write your steps here — the AI grades the reasoning, not just the answer."></textarea>
+            <div class="ip-board paper-pad paper-pad-locked" hidden></div>
+          </div>
+          <div class="ip-draft-note" style="display:none;padding:0 16px 8px;font-size:.74rem;color:var(--text-secondary);">
+            <i class="fas fa-floppy-disk"></i> Draft restored
+          </div>
+          <div class="ip-actions">
+            <button type="button" class="ip-submit">Submit to AI</button>
+            <span class="ip-status"></span>
+          </div>
+        </div>
       </div>`;
+
+    // Hints are always shown (between statement and answer area); purchase prices come from the server (fixed 1000).
+    loadInlineHints(card, pid);
+    const answerToggle = card.querySelector('.ip-answer-toggle');
+    if (answerToggle) answerToggle.addEventListener('click', function () {
+      const ans = card.querySelector('.ip-answer');
+      setInlineAnswerOpen(card, !(ans && ans.classList.contains('is-open')), { scroll: true });
+    });
+    setInlineAnswerOpen(card, false);
 
     deferImages(card.querySelector('.ip-statement'));
     renderMath(card.querySelector('.ip-statement'));
@@ -825,7 +998,7 @@
           }
           if (graded && graded.success && graded.grade) {
             const g = graded.grade;
-            card.insertAdjacentHTML('beforeend', '<div class="ip-result" style="padding:0 16px 14px;"><strong>' + esc(String(g.score != null ? g.score : '')) + '</strong> ' + esc(g.comment || '') + '</div>');
+            inlineAnswerBody(card).insertAdjacentHTML('beforeend', '<div class="ip-result" style="padding:0 16px 14px;"><strong>' + esc(String(g.score != null ? g.score : '')) + '</strong> ' + esc(g.comment || '') + '</div>');
             renderMath(card);
             statusEl.textContent = 'Graded';
           } else {
@@ -1698,7 +1871,7 @@
           ? '<div class="ip-comment" style="margin-top:6px;opacity:.9;">' + esc(result.comment).replace(/\n/g, '<br>') + '</div>'
           : '')
       + (subid ? '<a href="/submissions/' + encodeURIComponent(subid)+'/detail' + '">View submission <i class="fas fa-arrow-right"></i></a>' : '');
-    card.appendChild(box);
+    inlineAnswerBody(card).appendChild(box);
     renderMath(box);   // AI 评语里可能有 $...$
 
     const btn = card.querySelector('.ip-submit');
