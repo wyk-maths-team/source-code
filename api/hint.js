@@ -10,6 +10,10 @@ import { wrapHandler } from '../lib/errors.js';
 import { deductTokens } from '../lib/wallet.js';
 import { getTokenBalance } from '../lib/token.js';
 
+// 每条 hint 固定售价 1000 tokens；题目里旧版存的 price 仅作历史数据，不再决定实际扣费。
+// AC 过该题之后仍然免费（保持原有规则），购买记录与图片权限逻辑不变。
+export const HINT_PRICE = 1000;
+
 /** 用户是否已经 AC 过这道题（states.<pid> === 'passed'） */
 async function isSolved(db, username, problemId) {
   const stats = await db.collection('userstats').findOne(
@@ -38,8 +42,8 @@ function normalizeHints(raw) {
       : null;
 
     if (!content && !image) return;
-    const price = Math.max(0, Math.round(Number(h.price) || 0));
-    out.push({ id: String(h.id || 'h' + (i + 1)), content, price, order: i, image });
+    // 固定 1000：即使旧题/Book1 导入时写的是 0 或别的价格，也统一按新价出售。
+    out.push({ id: String(h.id || 'h' + (i + 1)), content, price: HINT_PRICE, order: i, image });
   });
   return out;
 }

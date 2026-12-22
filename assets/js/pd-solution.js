@@ -375,17 +375,23 @@
 
     try {
       const data = await apiCall('/api/hint?problemId=' + encodeURIComponent(problemId));
-      if (!data.success || !Array.isArray(data.hints) || !data.hints.length) return;
+      if (!data.success) return;
+      const hints = Array.isArray(data.hints) ? data.hints : [];
 
       // 題面仍在排版時先不要插 Hints：否則題面揭曉 / 變高會把已顯示的 Hints 推下去。
       if (window.PD && typeof window.PD.whenStatementReady === 'function') {
         try { await window.PD.whenStatementReady(); } catch (e) {}
       }
 
+      // 每道题都保留 Hints 区域（位于题面与作答区之间）；没有提示的题给明确的空状态。
       sec.style.display = '';
       sec.innerHTML =
-        '<div class="hints-head"><i class="fas fa-lightbulb"></i> Hints</div>' +
-        '<div class="hints-list">' + data.hints.map((h, i) => renderHint(h, i)).join('') + '</div>';
+        '<div class="hints-head"><i class="fas fa-lightbulb"></i> Hints' +
+          (hints.length ? '<span class="hints-count">' + hints.length + '</span>' : '') + '</div>' +
+        (hints.length
+          ? '<div class="hints-list">' + hints.map((h, i) => renderHint(h, i)).join('') + '</div>'
+          : '<div class="hints-empty"><i class="far fa-lightbulb" aria-hidden="true"></i> No hints for this problem yet.</div>');
+      if (!hints.length) return;
 
       renderMath(sec);
       const figures = hydrateFigures(sec);        // 已经解锁过的 hint，进来就把图取好
@@ -506,6 +512,11 @@
 
         btn.remove();
       }
+      // 扣费后立刻刷新顶栏余额，避免买了 hint 还显示旧数字。
+      try {
+        const tok = await apiCall('/api/token');
+        if (tok && tok.success && typeof window.updateTopbarTokens === 'function') window.updateTopbarTokens(tok.daily, tok.global);
+      } catch (e) {}
       if (window.DSHUI) DSHUI.toast(res.already ? 'Already unlocked' : 'Hint unlocked', 'ok');
     } catch (e) {
       alert(e.message || 'Failed to unlock');
