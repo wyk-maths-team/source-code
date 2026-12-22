@@ -48,18 +48,11 @@
     timer: { seconds: 0, interval: null, running: false },
   };
 
-  // 本地 token 先决定管理员专属 UI；API 完成后再由 syncAccessUi() 复核。
+  // 会话在 HttpOnly Cookie，JS 读不到 JWT；用登录时缓存/服务端回填的非敏感资料判角色。
   function getAuthRole() {
     try {
-      var tk = '';
-      try { tk = localStorage.getItem('auth_token') || ''; } catch (e) { tk = ''; }
-      if (!tk) return '';
-      var payload = null;
-      if (typeof window.decodeJwtPayload === 'function') payload = window.decodeJwtPayload(tk);
-      else if (typeof window.getCurrentUser === 'function') { var u = window.getCurrentUser(); payload = u ? { role: u.role } : null; }
-      if (!payload) return '';
-      if (payload.exp && Number(payload.exp) * 1000 <= Date.now()) return '';
-      return String(payload.role || 'student');
+      var u = (typeof window.getCurrentUser === 'function') ? window.getCurrentUser() : null;
+      return u ? String(u.role || 'student') : '';
     } catch (e) { return ''; }
   }
   function isAdminRole() {

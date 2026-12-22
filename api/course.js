@@ -34,6 +34,10 @@ function extractPids(html) {
     const pid = String(m[1]).trim();
     if (pid) out.add(pid);
   }
+  // Book-style semantic HTML uses an empty div with the problem id directly:
+  // <div id="B01C002Q04"></div>. Only recognise this namespaced shape, not arbitrary DOM ids.
+  const bookRe = /<div\b[^>]*\bid\s*=\s*["'](B\d+C\d+Q\d+)["'][^>]*>\s*<\/div>/gi;
+  while ((m = bookRe.exec(String(html || ''))) !== null) out.add(String(m[1]).trim());
   return [...out];
 }
 
@@ -134,6 +138,7 @@ async function handler(req, res) {
           return {
             id: c.id,
             topic: c.topic || '',
+            format: c.format === 'book' ? 'book' : 'plain',
             difficulty: c.difficulty || 'easy',
             total: pids.length,
             solved: done,
@@ -189,6 +194,8 @@ async function handler(req, res) {
         course: {
           id: course.id,
           topic: course.topic || '',
+          format: course.format === 'book' ? 'book' : 'plain',
+          book: course.format === 'book' && course.book && typeof course.book === 'object' ? course.book : null,
           difficulty: course.difficulty || 'easy',
           content: course.content || '',
           pdf: course.pdf || null,
@@ -253,6 +260,8 @@ async function handler(req, res) {
         const now = new Date();
         await db.collection('courses').insertOne({
           track, id, topic, difficulty, content,
+          format: body.format === 'book' ? 'book' : 'plain',
+          book: body.format === 'book' && body.book && typeof body.book === 'object' ? body.book : null,
           pids: mergePids(extractPids(content), pdf),
           pdf,
           createdAt: now, updatedAt: now,
@@ -281,10 +290,11 @@ async function handler(req, res) {
         }
 
         const pdf = normalizePdf(body.pdf);
-        const upd = await db.collection('courses').updateOne(
-          { track, id },
-          { $set: { id: newId, topic, difficulty, content, pdf, pids: mergePids(extractPids(content), pdf), updatedAt: new Date() } }
-        );
+        const updFields = { id: newId, topic, difficulty, content, pdf, pids: mergePids(extractPids(content), pdf), updatedAt: new Date() };
+        // Older admin editors do not send format/book metadata: preserve them for existing book courses.
+        if (body.format !== undefined) updFields.format = body.format === 'book' ? 'book' : 'plain';
+        if (body.book !== undefined) updFields.book = body.book && typeof body.book === 'object' ? body.book : null;
+        const upd = await db.collection('courses').updateOne({ track, id }, { $set: updFields });
         if (!upd.matchedCount) return res.status(404).json({ success: false, message: 'Course not found' });
 
         if (newId !== id) {

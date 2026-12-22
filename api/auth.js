@@ -4,9 +4,10 @@ import bcrypt from 'bcrypt';
 import { connectToDatabase } from './_db.js';
 import { auditLog } from '../lib/audit.js';
 import { toWyk } from '../lib/username.js';
-import { invalidateUserCache } from '../lib/auth.js';
+import { invalidateUserCache, verifyToken } from '../lib/auth.js';
 import { DEFAULT_SCHOOL_ID } from '../lib/schools.js';
 import { wrapHandler } from '../lib/errors.js';
+import { setSessionCookie, clearSessionCookie, verifyRequestJwt } from '../lib/session.js';
 // IMPORTANT warning: there is a toWyk used, take extra care on stupid username.
 /**
  * Extract real name from OAuth result 2X2X-XXXX [REAL NAME]
@@ -124,6 +125,30 @@ async function handler(req, res) {
   let action = req.query.action || (req.body && req.body.action);
   if (!action && req.url.includes('/api/auth/callback')) {
     action = 'callback';
+  }
+
+  // ===== 0. HttpOnly 会话：查询 / 登出 =====
+  // 浏览器 JS 读不到 token，只能问服务端「我是谁」；登出也必须由服务端清 Cookie。
+  if (action === 'session' || action === 'me') {
+    const user = await verifyToken(req);
+    if (!user) return res.status(401).json({ success: false, code: 'UNAUTHORIZED', message: 'Unauthorized' });
+    return res.status(200).json({ success: true, user });
+  }
+  if (action === 'logout') {
+    if (req.method !== 'POST') return res.status(405).json({ success: false, message: 'Method not allowed' });
+    clearSessionCookie(req, res);
+    return res.status(200).json({ success: true });
+  }
+  // 旧版浏览器 localStorage 里还留着真 JWT：允许它一次性换取 HttpOnly Cookie。
+  // 只认 Authorization: Bearer，绝不从 query/body 收 token；验证后立刻回资料。
+  if (action === 'adopt') {
+    if (req.method !== 'POST') return res.status(405).json({ success: false, message: 'Method not allowed' });
+    const verified = verifyRequestJwt(req, { cookie: false });
+    if (!verified || verified.source !== 'bearer') return res.status(401).json({ success: false, code: 'UNAUTHORIZED', message: 'Unauthorized' });
+    const user = await verifyToken(req);
+    if (!user) return res.status(401).json({ success: false, code: 'UNAUTHORIZED', message: 'Unauthorized' });
+    setSessionCookie(req, res, { ...user, tokenVersion: Number(verified.payload.tv) || 0 });
+    return res.status(200).json({ success: true, user });
   }
 
   // ===== 1. 發起微軟登入 =====
@@ -247,14 +272,10 @@ async function handler(req, res) {
           await db.collection('users').updateOne({ username }, { $set: updateFields });
         }
 
-        const loginToken = jwt.sign({
-          username: existingUser.username,
-          role: existingUser.role || 'student',
-          displayName: existingUser.displayName || username,
-          pfp: existingUser.pfp || '',
-          tv: Number(existingUser.tokenVersion) || 0,
-        }, process.env.JWT_SECRET, { expiresIn: '7d' });
-        return res.redirect(`/?token=${encodeURIComponent(loginToken)}`);
+        // 以前把 JWT 放在 ?token= 让前端写 localStorage；现在直接种 HttpOnly Cookie，
+        // 地址栏不留凭据，也不需要前端再存。
+        setSessionCookie(req, res, existingUser);
+        return res.redirect(302, '/');
       }
     } catch (err) {
       console.error('Callback error:', err);
@@ -313,15 +334,9 @@ async function handler(req, res) {
       });
 
       // 设完密码直接登录，不再让用户手输一次
-      const loginToken = jwt.sign({
-        username,
-        role: 'student',
-        displayName: displayName || username,
-        pfp: '',
-        tv: 0,
-      }, process.env.JWT_SECRET, { expiresIn: '7d' });
-
-      res.json({ success: true, username, token: loginToken });
+      const sessionUser = { username, role: 'student', displayName: displayName || username, pfp: '', tokenVersion: 0 };
+      setSessionCookie(req, res, sessionUser);
+      res.json({ success: true, username, user: { username, role: 'student', displayName: sessionUser.displayName, pfp: '' } });
     } catch (err) {
       // 以前这里所有失败都回同一句 "Invalid token"，而 jsonwebtoken 的
       // JsonWebTokenError.message 恰好就是 "invalid token" —— 前端 auth.js
@@ -376,6 +391,7 @@ async function handler(req, res) {
       const bumpedDoc = bumped && (bumped.value !== undefined ? bumped.value : bumped);
       const newTv = Number(bumpedDoc && bumpedDoc.tokenVersion) || 0;
       invalidateUserCache(targetUsername);
+      clearSessionCookie(req, res);
 
       await auditLog(db, 'password_reset_via_microsoft', {
         username: targetUsername,

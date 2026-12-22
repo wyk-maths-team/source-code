@@ -10,20 +10,10 @@
 (function () {
   'use strict';
 
-  function getToken() {
-    try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; }
-  }
-
   function isAdminToken() {
-    var token = getToken();
-    if (!token) return false;
     try {
-      var payload = (typeof window.decodeJwtPayload === 'function')
-        ? window.decodeJwtPayload(token)
-        : null;
-      if (!payload) return false;
-      if (payload.exp && Number(payload.exp) * 1000 <= Date.now()) return false;
-      return payload.role === 'admin' || payload.role === 'root';
+      var u = (typeof window.getCurrentUser === 'function') ? window.getCurrentUser() : null;
+      return !!u && (u.role === 'admin' || u.role === 'root');
     } catch (e) { return false; }
   }
 
@@ -38,8 +28,7 @@
     var busy = false;
     btn.addEventListener('click', function () {
       if (busy) return;
-      var token = getToken();
-      if (!token) return;
+      if (!isAdminToken()) return;
       var pid = new URLSearchParams(location.search).get('id')
         || (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
       if (!pid) return;
@@ -56,7 +45,8 @@
 
       fetch('/api/validate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ problemId: pid }),
       })
         .then(function (r) { return r.json(); })

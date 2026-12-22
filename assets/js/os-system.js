@@ -1524,9 +1524,9 @@
       // 1. 清空 session（視窗狀態）
       OS.clearSession();
 
-      // 2. 登出（清 token）
-      if (typeof logout === 'function') logout();
-      else localStorage.removeItem('auth_token');
+      // 2. 登出：logout() 会请求服务端清 HttpOnly Cookie 并清空全部 localStorage 后跳首页。
+      if (typeof logout === 'function') { localStorage.removeItem('pd_user_answers'); logout(); return; }
+      else localStorage.clear();
           localStorage.removeItem('pd_user_answers');
       // 3. 留在 OS：重新載入 /os → 鎖屏邏輯會回到時鐘頁
       location.reload();

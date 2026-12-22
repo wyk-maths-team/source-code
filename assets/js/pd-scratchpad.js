@@ -20,6 +20,7 @@
   let ctx = null;
   let pad = null;          // { strokes, active, color, width, erase }
   let dpr = 1;
+  let activeContext = null; // external caller context (e.g. Course inline Draw); null = normal detail page
 
   // ── 草稿：按题目存到 localStorage，关掉画板/刷新后还能接上 ──
   const DRAFT_PREFIX = 'pd_scratchpad:';
@@ -32,6 +33,7 @@
   }
 
   function draftKey() {
+    if (activeContext && activeContext.draftKey) return activeContext.draftKey;
     const pid = currentPid();
     return pid ? DRAFT_PREFIX + pid : '';
   }
@@ -237,15 +239,27 @@
     });
   }
 
-  function open() {
+  /** Open the same scratchpad on the problem detail page (no options) or as a
+   * reusable overlay for another caller such as Course's inline Draw button. */
+  function openScratchpad(opts) {
     ensureCss();
     if (!root) buildDom();
-    const titleEl = document.getElementById('detailProblemName');
-    root.querySelector('#spTitle').textContent = titleEl ? titleEl.textContent.trim() : 'Scratchpad';
-
-    const stmtEl = document.getElementById('statementContent');
-    root.querySelector('#spStatement').innerHTML = stmtEl ? stmtEl.innerHTML : '';
-    try { if (window.PD && PD.renderMath) PD.renderMath(root.querySelector('#spStatement')); } catch (e) {}
+    const external = !!(opts && typeof opts === 'object' && opts.external === true);
+    if (external) {
+      const key = opts.pid ? DRAFT_PREFIX + opts.pid : (opts.draftKey || '');
+      activeContext = { draftKey: key, onSubmit: typeof opts.onSubmit === 'function' ? opts.onSubmit : null, closeOnSuccess: opts.closeOnSuccess === true };
+      root.querySelector('#spTitle').textContent = opts.title || 'Scratchpad';
+      root.querySelector('#spStatement').innerHTML = opts.statementHtml || '';
+      if (typeof opts.renderMath === 'function') { try { opts.renderMath(root.querySelector('#spStatement')); } catch (e) {} }
+      else { try { if (window.PD && PD.renderMath) PD.renderMath(root.querySelector('#spStatement')); } catch (e) {} }
+    } else {
+      activeContext = null;
+      const titleEl = document.getElementById('detailProblemName');
+      root.querySelector('#spTitle').textContent = titleEl ? titleEl.textContent.trim() : 'Scratchpad';
+      const stmtEl = document.getElementById('statementContent');
+      root.querySelector('#spStatement').innerHTML = stmtEl ? stmtEl.innerHTML : '';
+      try { if (window.PD && PD.renderMath) PD.renderMath(root.querySelector('#spStatement')); } catch (e) {}
+    }
 
     root.querySelector('#spStatus').textContent = '';
     root.style.display = 'flex';
@@ -267,8 +281,15 @@
     }, 30);
   }
 
-  function close() {
-    saveDraft();
+  // Detail-page entrypoint (kept parameterless for its existing click listeners and CLS tests).
+  function open() {
+    ensureCss();
+    return openScratchpad(arguments[0]);
+  }
+
+  function close(skipSave) {
+    // DOM event listeners pass an Event here; only the explicit internal boolean skips saving.
+    if (skipSave !== true) saveDraft();
     if (root) root.style.display = 'none';
     document.body.style.overflow = '';
   }
@@ -287,6 +308,21 @@
     if (!inked) { status.textContent = 'Draw something first'; return; }
 
     const imageData = canvas.toDataURL('image/jpeg', 0.9);
+
+    // External caller (Course inline Draw): hand the sketch to its own submit pipeline.
+    if (activeContext && activeContext.onSubmit) {
+      btn.disabled = true;
+      status.textContent = 'Submitting…';
+      Promise.resolve().then(() => activeContext.onSubmit(imageData)).then(() => {
+        clearDraft(); pad.strokes = []; pad.actives.clear(); redraw();
+        btn.disabled = false; status.textContent = 'Submitted';
+        if (activeContext.closeOnSuccess) close(true);
+      }).catch((err) => {
+        btn.disabled = false;
+        status.textContent = (err && err.message) || 'Submit failed';
+      });
+      return;
+    }
 
     const wb = window.__PD_EXTRAS__ && window.__PD_EXTRAS__.workbench;
     const checkBtn = document.getElementById('checkAnswerBtn');
@@ -375,8 +411,16 @@
     if (root && root.style.display === 'flex') fit();
   });
 
-  // 题目正文是异步渲染的，按钮不一定立刻在。出现即绑定（不再延迟 200ms / 轮询）。
+  // Exposed for Course's inline Draw button and other pages that provide their own problem context.
+  window.PDScratchpad = { open: openScratchpad, close: close };
+
+  function isProblemDetailPage() {
+    return !!(document.getElementById('detailProblemName') || document.getElementById('statementContent') || document.getElementById('checkAnswerBtn'));
+  }
+
+  // 题目正文是异步渲染的，按钮不一定立刻在。只在题目详情页自动挂载；其他页面按需调用 PDScratchpad.open。
   function waitAndMount() {
+    if (!isProblemDetailPage()) return;
     mount();
     if (!document.getElementById('scratchpadBtn')) setTimeout(waitAndMount, 300);
   }
@@ -386,7 +430,6 @@
   } else {
     waitAndMount();
   }
-  // 换题（SPA 式重渲染）时按钮会被重建，再补几次
-  setTimeout(waitAndMount, 1200);
-  setTimeout(waitAndMount, 3000);
+  // 换题（SPA 式重渲染）时按钮会被重建，再补几次（仅详情页）。
+  if (isProblemDetailPage()) { setTimeout(waitAndMount, 1200); setTimeout(waitAndMount, 3000); }
 })();

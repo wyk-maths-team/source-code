@@ -203,7 +203,9 @@
           return data;
         } catch (err) {
           console.error(err);
-          return null;
+          // apiCall 已把 404 的 { message: 'User not found' } 转成 Error.message；
+          // 保留原因给 init 显示，不要吞掉后退化成一张空白/伪造的个人主页。
+          return { success: false, message: (err && err.message) || 'Failed to load profile.' };
         }
       }
 
@@ -440,10 +442,10 @@
       (async function init() {
       const data = await loadProfile();
       if (!data || !data.success) {
-        mainContainer.innerHTML = '<div class="error-msg">Failed to load profile.</div>';
+        const reason = (data && data.message) || 'Failed to load profile.';
+        mainContainer.innerHTML = `<div class="error-msg">${escapeHtml(reason)}</div>`;
         return;
       }
       renderProfile(data);
     })();
   })();
-

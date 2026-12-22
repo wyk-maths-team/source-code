@@ -61,7 +61,8 @@ test('syncAccessUi removes validate/edit/solution/discussion when token or serve
 test('pd-validate only wires the pre-rendered admin button (no blind 1200ms insertion)', () => {
   assert.doesNotMatch(validate, /setTimeout\(mount, 1200\)/);
   assert.match(validate, /function isAdminToken\(\)/);
-  assert.match(validate, /payload\.role === 'admin' \|\| payload\.role === 'root'/);
+  // HttpOnly Cookie 会话：角色来自非敏感资料缓存 / 服务端回填，不再本地解 JWT。
+  assert.match(validate, /return !!u && \(u\.role === 'admin' \|\| u\.role === 'root'\);/);
   assert.match(validate, /document\.getElementById\('pdValidateBtn'\)/);
   assert.match(validate, /document\.getElementById\('pdvOut'\)/);
   assert.match(validate, /addEventListener\('pd:page-rendered', wire\)/);

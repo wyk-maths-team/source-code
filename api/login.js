@@ -15,11 +15,11 @@
 // 最后一个是背压（503 + Retry-After）。
 
 import { connectToDatabase } from './_db.js';
-import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler, sendError } from '../lib/errors.js';
 import { isRetryableDBError } from '../lib/mongo.js';
+import { setSessionCookie } from '../lib/session.js';
 
 //  登录尝试计数（IP 维度）：5 分钟内最多 20 次
 const rateLimitMap = new Map();   // IP → { count, firstAttempt }
@@ -144,13 +144,9 @@ async function handler(req, res) {
     }
     if (!match) return invalidCredentials(res);
 
-    const token = jwt.sign({
-      username: user.username,
-      role: user.role || 'student',
-      displayName: user.displayName || user.username,
-      pfp: user.pfp || '',
-      tv: Number(user.tokenVersion) || 0,   //  会话版本：改密码后旧 token 立即失效
-    }, JWT_SECRET, { expiresIn: '7d' });
+    // 会话只进 HttpOnly Cookie；响应体/JS 都拿不到 token。
+    // tokenVersion 仍写进 JWT（tv），改密码后旧 Cookie 立即失效。
+    setSessionCookie(req, res, user);
 
     // 封禁的人也能登进来 —— 但只有 index 能用，别的页面会被前端踢回去。
     // 这样他们能看到封禁原因和期限，而不是在登录页吃一个没有上下文的报错。
@@ -159,7 +155,6 @@ async function handler(req, res) {
 
     res.status(200).json({
       success: true,
-      token,
       banned: isBanned,
       banType: isBanned ? (user.banned ? 'manually' : 'automatically') : null,
       banReason: isBanned ? (user.banReason || '') : '',

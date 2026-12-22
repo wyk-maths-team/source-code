@@ -36,8 +36,9 @@ async function handler(req, res) {
   const db = await connectToDatabase();
   const action = req.query.action || 'recent-ac';
 
-  // 任何情况下都按 Authorization 分区，匿名与登录不会串味
-  res.setHeader('Vary', 'Authorization');
+  // 任何情况下都按 Authorization + Cookie 分区：HttpOnly 会话 Cookie 也会登录，
+  // 只写 Authorization 会让 CDN 把匿名/另一用户的响应当成同一份缓存。
+  res.setHeader('Vary', 'Authorization, Cookie');
 
   if (action === 'recent-ac') {
     const now = Date.now();

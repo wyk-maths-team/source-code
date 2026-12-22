@@ -1143,18 +1143,23 @@ if (isPeriodMode) {
 
       const isAdminUser = decoded.role === 'admin' || decoded.role === 'root';
 
+      // 主页只属于真实存在的账号。先查 users：查不到就 404，
+      // 不能拿 userstats / 出题数 / 默认 rating 拼出一张「正常」的个人主页。
+      // （例如课程 id / 作者标签 'book1' 曾被当成不存在的用户名渲染出 0 分主页。）
+      const user = await db.collection('users').findOne(
+        { username },
+        { projection: { pfp: 1, displayName: 1, realName: 1, heartbeatCount: 1, lastSeenAt: 1, schoolId: 1, _id: 0 } }
+      );
+      if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
       // 题库元数据走 60s 缓存（lib/problemCache.js），不再每个请求拉 2400 行。
       // 同时把「遍历全部题目」改成「遍历用户做过的题目」，两者都省一个数量级。
       const { getPublicProblems, getAllProblems } = await import('../lib/problemCache.js');
       const problemData = isAdminUser ? await getAllProblems(db) : await getPublicProblems(db);
       await ensureDefaultSchool(db);
 
-      const [userStats, user, userdata, postedCount] = await Promise.all([
+      const [userStats, userdata, postedCount] = await Promise.all([
         db.collection('userstats').findOne({ username }, { projection: { states: 1, _id: 0 } }),
-        db.collection('users').findOne(
-          { username },
-          { projection: { pfp: 1, displayName: 1, realName: 1, heartbeatCount: 1, lastSeenAt: 1, schoolId: 1, _id: 0 } }
-        ),
         db.collection('userdata').findOne({ username }, { projection: { theme: 1, _id: 0 } }), //  新增
         // 出题数：postby / pb 别名任一匹配该用户名即计入（同一题只算一次）
         db.collection('problems').countDocuments({ $or: [{ postby: username }, { pb: username }] })

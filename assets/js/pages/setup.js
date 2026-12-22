@@ -36,9 +36,12 @@
       });
       const data = await res.json();
       if (data.success) {
-        // 设完密码直接登录，不用再回登录页
-        if (data.token) {
-          try { localStorage.setItem('auth_token', data.token); } catch (e) {}
+        // 设完密码直接登录：会话 Cookie 已由响应种下，本地只留非敏感资料。
+        if (data.user || data.token) {
+          try {
+            localStorage.setItem('auth_token', '1');
+            if (data.user) localStorage.setItem('auth_user', JSON.stringify(data.user));
+          } catch (e) {}
           (window.DSHUI ? DSHUI.toast('Welcome, ' + (data.username || accountName) + '!', 'ok') : null);
           location.href = '/';
           return;
@@ -49,4 +52,3 @@
         err.textContent = data.message; err.style.display = 'block';
       }
     });
-  

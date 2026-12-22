@@ -58,7 +58,8 @@ window.readUrlToken = readUrlToken;
   const token = readUrlToken();
   if (!token) return;
 
-  //  解析 payload，判断是不是真正的登录 token
+  //  兼容旧邮件/旧标签页留下的 ?token= 链接：不再写 localStorage，
+  //  而是立刻找服务端换成 HttpOnly Cookie，然后清掉地址栏参数。
   let payload;
   try {
     payload = decodeJwtPayload(token);
@@ -66,35 +67,69 @@ window.readUrlToken = readUrlToken;
     return;   // 不是合法 JWT，不管
   }
 
-  // setup / reset token 有 action 字段，不是登录 token → 忽略
   if (payload.action === 'setup' || payload.action === 'reset') {
     return;   //  让页面自己处理 URL 里的 token
   }
 
-  // 真登录 token 必须有 username 和 role
   if (!payload.username || !payload.role) return;
 
-  // 正常登录流程
-  localStorage.setItem('auth_token', token);
-  const newUrl = location.pathname + location.search.replace(/[?&]token=[^&]*/, '').replace(/^&/, '?');
-  history.replaceState({}, document.title, newUrl);
-  location.reload();
+  fetch('/api/auth?action=adopt', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Authorization': 'Bearer ' + token },
+  }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+    if (!d || !d.success) return;
+    try { localStorage.setItem('auth_token', '1'); } catch (e) {}
+    saveCachedUser(d.user);
+    const newUrl = location.pathname + location.search.replace(/[?&]token=[^&]*/, '').replace(/^&/, '?');
+    history.replaceState({}, document.title, newUrl);
+    location.reload();
+  }).catch(function () {});
 })();
 let currentUser = null;
 
-// 使用 localStorage 存储 token（跨标签页共享）
+// 浏览器不再保存 JWT。真正的会话在 HttpOnly Cookie (moj_session) 里。
+// localStorage 的 auth_token 只是兼容旧代码的「已登录」标记，值固定为 '1'；
+// auth_user 是非敏感的个人资料缓存；两者都会在 logout 时被 localStorage.clear() 清掉。
 const TOKEN_KEY = 'auth_token';
+const USER_KEY = 'auth_user';
+const SIGNED_IN_MARK = '1';
+
+function hasSessionHint() {
+  try { return /(?:^|;\s*)moj_auth=1(?:;|$)/.test(document.cookie || ''); } catch (e) { return false; }
+}
+
+function looksLikeJwt(v) { return typeof v === 'string' && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v); }
 
 function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  try {
+    const v = localStorage.getItem(TOKEN_KEY);
+    if (v) return v;
+    // 旧客户端/旧标签页可能仍带着真 JWT：允许服务端 Bearer 验证并完成一次性迁移。
+    if (hasSessionHint()) return SIGNED_IN_MARK;
+    return null;
+  } catch (e) { return null; }
 }
 
 function setToken(token) {
   if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(TOKEN_KEY, SIGNED_IN_MARK);
   } else {
     localStorage.removeItem(TOKEN_KEY);
   }
+}
+
+function saveCachedUser(user) {
+  if (!user || !user.username) return;
+  const safe = {
+    username: user.username,
+    role: user.role || 'student',
+    displayName: user.displayName || user.username,
+    pfp: user.pfp || '',
+    schoolId: user.schoolId || '',
+  };
+  currentUser = safe;
+  try { localStorage.setItem(USER_KEY, JSON.stringify(safe)); } catch (e) {}
 }
 
 const BAN_KEY = 'ban_info';
@@ -126,24 +161,30 @@ function getBanInfo() {
 function isBanned() { return !!getBanInfo(); }
 
 function isLoggedIn() {
-  return !!getToken();
+  return !!getToken() || hasSessionHint();
 }
 
 function getCurrentUser() {
   if (currentUser) return currentUser;
-  const token = getToken();
-  if (!token) return null;
   try {
-    const payload = decodeJwtPayload(token);
-    if (payload.exp * 1000 < Date.now()) {
-      setToken(null);
-      return null;
+    const cached = localStorage.getItem(USER_KEY);
+    if (cached) {
+      const u = JSON.parse(cached);
+      if (u && u.username) { currentUser = u; return currentUser; }
     }
-    currentUser = {
-      username: payload.username,
-      role: payload.role || 'student',
-      displayName: payload.displayName || payload.username
-    };
+    // 迁移窗口：旧版浏览器里还留着真 JWT，可在内存里解码出展示用资料；
+    // 随后 adoptSelf() 会把它换成 Cookie，并从 localStorage 移除真 JWT。
+    const legacy = localStorage.getItem(TOKEN_KEY);
+    if (looksLikeJwt(legacy)) {
+      const payload = decodeJwtPayload(legacy);
+      if (payload.exp * 1000 < Date.now()) return null;
+      currentUser = {
+        username: payload.username,
+        role: payload.role || 'student',
+        displayName: payload.displayName || payload.username
+      };
+      return currentUser;
+    }
     return currentUser;
   } catch {
     return null;
@@ -164,10 +205,13 @@ async function login(username, password) {
     });
     const data = await res.json();
     if (data.success) {
-      setToken(data.token);
-      currentUser = data.user;
+      // 会话 Cookie 已由服务端 Set-Cookie 种下（HttpOnly）；这里只记非敏感状态。
+      setToken(SIGNED_IN_MARK);
+      saveCachedUser(data.user);
       // 登录成功的瞬间就开始补齐共享目录缓存；跳转动画／刷新期间即可并行完成。
       try { if (window.MojCatalog) window.MojCatalog.ensureAll(); } catch (e) {}
+      // 登录成功的瞬间就把账号偏好从服务端灌到本地缓存，随后的跳转不用再闪一次。
+      try { if (window.MojPrefs && window.MojPrefs.hydrate) await window.MojPrefs.hydrate({ seed: true, reload: false }); } catch (e) {}
       // 封禁状态跟着登录结果一起落地：只有 index 能用，别的页面会被守卫踢回去。
       saveBanInfo(data.banned ? {
         type: data.banType || 'manually',
@@ -182,107 +226,65 @@ async function login(username, password) {
 }
 
 function logout() {
-  const token = getToken();
+  // 目标状态：会话在 HttpOnly Cookie 里，账号偏好在服务端。
+  // 因此浏览器 localStorage 全部是「可丢弃缓存」，登出时一次 clear() 清干净。
+  try { if (window.MojPrefs && window.MojPrefs.suspend) window.MojPrefs.suspend(); } catch (e) {}
 
-  //  1. 通知後端離線
-  // （HttpOnly cookie 前端 JS 讀不到，只能請後端清）
-  if (token) {
-    try {
-      fetch('/api/heartbeat?action=offline', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token },
-        keepalive: true,
-      }).catch(() => {});
-    } catch (e) {}
-  }
-  // root-session 已永久取消：root_persist cookie 不再存在，无需清理。
-
-  //  2. 只清认证相关的 key
-  //
-  // 原来这里是 localStorage.clear() —— 清空全部。问题是这个函数不只由「用户点了
-  // 登出」触发，任何一个 API 返回 401 且消息里带 unauthorized/expired 也会调它
-  // （见下面的 apiCall）。于是一次token校验失败就把主题、字号、各种开关、
-  // 还有 moj:perf:bundle 这个加载方式标记一起清了，用户重新登录后发现所有
-  // 偏好都没了，还以为是设置坏了。
-  //
-  // 代码里一共用到 17 个 localStorage key，其中只有 auth_token 是认证状态。
+  // 1) 通知後端離線 + 由服務端清掉 HttpOnly Cookie（JS 讀不到也刪不掉它）。
+  //    keepalive 讓請求在後續 location.replace 之後仍能完成。
   try {
-    localStorage.removeItem('auth_token');
-  } catch (e) {
-    // 私密模式可能抛错，此时本来也删不掉，忽略
-  }
-
-  //  3. 清 sessionStorage（全部）
+    fetch('/api/heartbeat?action=offline', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(function () {});
+  } catch (e) {}
+  let cleared;
   try {
-    sessionStorage.clear();
-  } catch (e) {
-    try {
-      Object.keys(sessionStorage).forEach(k => sessionStorage.removeItem(k));
-    } catch {}
+    cleared = fetch('/api/auth?action=logout', { method: 'POST', credentials: 'same-origin', keepalive: true })
+      .then(function (r) { return r.ok; }).catch(function () { return false; });
+  } catch (e) { cleared = Promise.resolve(false); }
+
+  // 2) 立即清空所有本機狀態：auth 標記、舊 JWT、偏好快取、題目/收藏快取、草稿、主題…
+  //    偏好本體已在服務端；下次登入由 /api/preferences 重新 hydrate。
+  //    先写一个一次性广播键，让其他标签页区分「登出」与「设置页清缓存」。
+  try { localStorage.setItem('moj:logout-epoch', String(Date.now())); } catch (e) {}
+  try { localStorage.clear(); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {
+    try { Object.keys(sessionStorage).forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e2) {}
   }
 
-  //  4. 清所有 JS 可訪問的 cookie
-  // （HttpOnly cookie 這裡清不到，但上面 API 已經請後端清了）
+  // 3) 清所有 JS 可訪問的 cookie（HttpOnly 那顆由上面的服務端響應清）
   try {
     const cookies = document.cookie ? document.cookie.split(';') : [];
     const paths = ['/', '/api', '/auth', location.pathname];
-
-    // 判斷當前 domain（處理 subdomain）
     const host = location.hostname;
     const domains = [''];
-    // 例如 moj.wyk.edu.hk → 也試 .wyk.edu.hk 和 .moj.wyk.edu.hk
     const parts = host.split('.');
-    if (parts.length >= 2) {
-      domains.push('.' + parts.slice(-2).join('.'));
-    }
-    if (parts.length >= 3) {
-      domains.push('.' + parts.slice(-3).join('.'));
-    }
-
+    if (parts.length >= 2) domains.push('.' + parts.slice(-2).join('.'));
+    if (parts.length >= 3) domains.push('.' + parts.slice(-3).join('.'));
     for (const raw of cookies) {
       const eq = raw.indexOf('=');
       if (eq < 0) continue;
       const name = raw.slice(0, eq).trim();
       if (!name) continue;
-
-      // 對每個 path × domain 組合清一次
-      for (const p of paths) {
-        for (const d of domains) {
-          const parts2 = [`${name}=`, 'expires=Thu, 01 Jan 1970 00:00:00 GMT', `path=${p}`];
-          if (d) parts2.push(`domain=${d}`);
-          document.cookie = parts2.join('; ');
-        }
+      for (const p of paths) for (const d of domains) {
+        const bits = [`${name}=`, 'expires=Thu, 01 Jan 1970 00:00:00 GMT', `path=${p}`];
+        if (d) bits.push(`domain=${d}`);
+        document.cookie = bits.join('; ');
       }
     }
   } catch (e) {}
 
-  //  5. 清快取（Cache Storage）
+  // 4) 清快取（Cache Storage）與 IndexedDB
+  try { if ('caches' in window) caches.keys().then(function (keys) { keys.forEach(function (k) { caches.delete(k); }); }).catch(function () {}); } catch (e) {}
   try {
-    if ('caches' in window) {
-      caches.keys().then(keys => {
-        keys.forEach(k => caches.delete(k));
-      }).catch(() => {});
-    }
+    if (indexedDB && indexedDB.databases) indexedDB.databases().then(function (dbs) { dbs.forEach(function (db) { if (db.name) indexedDB.deleteDatabase(db.name); }); }).catch(function () {});
   } catch (e) {}
 
-  //  6. 清 IndexedDB（如果有用）
-  try {
-    if (indexedDB && indexedDB.databases) {
-      indexedDB.databases().then(dbs => {
-        dbs.forEach(db => {
-          if (db.name) indexedDB.deleteDatabase(db.name);
-        });
-      }).catch(() => {});
-    }
-  } catch (e) {}
+  // 5) 記憶體狀態
+  try { currentUser = null; } catch (e) {}
 
-  //  7. 記憶體狀態
-  try {
-    currentUser = null;
-  } catch (e) {}
-
-  //  8. 跳轉（用 replace 避免用戶按「上一頁」回到已登入頁）
-  window.location.replace('/');
+  // 6) 等服務端把 Cookie 清掉（最多 700ms，網路失敗也照樣離開），再 replace 首頁。
+  Promise.race([cleared, new Promise(function (r) { setTimeout(r, 700); })]).then(function () {
+    window.location.replace('/');
+  });
 }
 
 async function apiCall(endpoint, method = 'GET', body = null) {
@@ -291,7 +293,7 @@ async function apiCall(endpoint, method = 'GET', body = null) {
   const token = getToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const options = { method, headers };
+  const options = { method, headers, credentials: 'same-origin' };
   if (body) options.body = JSON.stringify(body);
 
   // 旧客户端仍被大量页面使用：为 GET 增加 20 秒超时，写请求保持原行为。
@@ -373,9 +375,25 @@ async function apiCall(endpoint, method = 'GET', body = null) {
 
 // 监听 storage 事件（其他标签页修改 localStorage 时触发）
 window.addEventListener('storage', (e) => {
+  if (e.key === 'moj:logout-epoch') {
+    // 另一个标签页点了 logout：本页不能继续显示已登出的用户界面。
+    window.__mojRemoteLogout = true;
+    try { if (window.MojPrefs && window.MojPrefs.suspend) window.MojPrefs.suspend(); } catch (err) {}
+    clearCurrentUser();
+    window.location.replace('/');
+    return;
+  }
+  if (e.key === null) {
+    // 另一个标签页清空了本地缓存：登出上面已处理；否则是设置页清缓存，重载以重新 hydrate。
+    if (window.__mojRemoteLogout) return;
+    clearCurrentUser();
+    try { window.location.reload(); } catch (err) {}
+    return;
+  }
   if (e.key === TOKEN_KEY) {
     // 清空缓存的用户对象，让 getCurrentUser 重新解析
     clearCurrentUser();
+    if (e.newValue === null) return;
     // 可选：强制刷新 UI 或重载页面（但更好的方式是通过事件驱动）
     // 我们让 app.js 监听这个事件来更新 UI
     const event = new CustomEvent('authChanged', { detail: { token: e.newValue } });
@@ -394,6 +412,7 @@ window.addEventListener('storage', (e) => {
  */
 function bounceToLogin(isPublic, reason) {
   try { setToken(null); } catch (e) {}
+  try { localStorage.removeItem(USER_KEY); } catch (e) {}
   try { clearCurrentUser(); } catch (e) {}
   if (isPublic) return;
   var back = encodeURIComponent(location.pathname + location.search);
@@ -401,16 +420,30 @@ function bounceToLogin(isPublic, reason) {
   window.location.replace('/login.html?redirect=' + back + why);
 }
 
-// 初始化：检查 token 是否有效
+// 初始化：会话真身在 HttpOnly Cookie 里；本地只做标记/资料缓存 + 旧 JWT 一次性迁移。
+function adoptLegacySession(legacy, isPublic) {
+  return fetch('/api/auth?action=adopt', {
+    method: 'POST', credentials: 'same-origin', headers: { 'Authorization': 'Bearer ' + legacy },
+  }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+    if (!d || !d.success) throw new Error('adopt failed');
+    setToken(SIGNED_IN_MARK);
+    saveCachedUser(d.user);
+    restoreSettings();
+    try { window.dispatchEvent(new CustomEvent('authChanged', { detail: { token: SIGNED_IN_MARK } })); } catch (e) {}
+    return true;
+  }).catch(function () {
+    setToken(null);
+    try { localStorage.removeItem(USER_KEY); } catch (e) {}
+    bounceToLogin(isPublic, 'expired');
+    return false;
+  });
+}
+
 (function() {
   const rawPath = window.location.pathname;
   const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
-
-  // 页面可以用 <meta name="requires-auth" content="false"> 自己声明为公开页，
-  // 这样新增页面不需要回来改这份白名单。
   const _authMeta = document.querySelector('meta[name="requires-auth"]');
   const _declaredPublic = !!_authMeta && _authMeta.getAttribute('content') === 'false';
-
   const isPublic =
     _declaredPublic ||
     path === '/' || path === '/index.html' || path === '/404' || path === '/404.html' ||
@@ -423,35 +456,51 @@ function bounceToLogin(isPublic, reason) {
     path === '/ranklist.html' || path === '/leaderboard' || path === '/forgot-password.html' ||
     path === '/reset-password.html' || path.startsWith('/auth/');
 
-  const token = getToken();
+  let stored = null;
+  try { stored = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+  const hint = hasSessionHint();
 
-  // ── 有 token：驗證是否過期 ──
-  if (token) {
-    try {
-      const payload = decodeJwtPayload(token);
-      if (payload.exp * 1000 < Date.now()) {
-        setToken(null);
-        bounceToLogin(isPublic, 'expired');
-        return;
-      }
-      restoreSettings();
-      return;
-    } catch (e) {
-      // 解码失败分两种：token 真的损坏，或我们自己的解码出错。
-      // 无论哪种都不该静默删掉 token 再跳首页 —— 那会让用户完全不知道
-      // 发生了什么，看起来就像「登录了但没登录」。
-      console.warn('[auth] token payload decode failed:', e);
-      setToken(null);
-      bounceToLogin(isPublic, 'invalid');
-      return;
-    }
+  // 1) 旧版 localStorage JWT：立即换 Cookie，成功后本地只剩标记与资料缓存。
+  if (looksLikeJwt(stored)) {
+    restoreSettings();
+    adoptLegacySession(stored, isPublic);
+    return;
   }
 
-  // ── 無 token：先嘗試用 root cookie 自動恢復 ──
-  // root-session 功能已永久取消：无 token 时直接按需登录处理
+  // 2) 新会话：Cookie 的 hint 或本地标记任一存在都算候选；服务端偏好缓存直接用。
+  if (stored || hint) {
+    if (!stored) { try { localStorage.setItem(TOKEN_KEY, SIGNED_IN_MARK); } catch (e) {} }
+    restoreSettings();
+    let hadProfile = false;
+    try { hadProfile = !!JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (e) {}
+    if (!hadProfile) {
+      // 微软 OAuth 回调 / 新设备 / 手工清了缓存：找服务端要非敏感的资料。
+      fetch('/api/auth?action=session', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('401')); })
+        .then(function (d) {
+          if (!d || !d.success || !d.user) throw new Error('bad session');
+          saveCachedUser(d.user);
+          restoreSettings();
+          try {
+            if (sessionStorage.getItem('__moj_profile_boot') !== '1') {
+              sessionStorage.setItem('__moj_profile_boot', '1');
+              location.reload();
+            }
+          } catch (e) {}
+        })
+        .catch(function () {
+          try { sessionStorage.removeItem('__moj_profile_boot'); } catch (e) {}
+          setToken(null);
+          try { localStorage.removeItem(USER_KEY); } catch (e) {}
+          bounceToLogin(isPublic, 'expired');
+        });
+    }
+    return;
+  }
+
+  // 3) 没有标记也没有 Cookie hint：按未登录处理（公开页继续，受保护页跳登录）。
   bounceToLogin(isPublic, 'signed_out');
 })();
-
 // 已停用：root_persist cookie 自动登录（功能永久取消，保留空壳避免旧缓存页面报错）
 function tryRestoreRootCookie(isPublic) {
   // root-session 永久取消：不再请求服务端，直接按「没有可恢复会话」处理。
@@ -460,8 +509,11 @@ function tryRestoreRootCookie(isPublic) {
 
 function restoreSettings() {
   const savedTheme = localStorage.getItem('theme') || 'light';
-  if (savedTheme === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
+  // 与页面 <head> 的首屏脚本、app.js 保持同一份白名单：dark 与 scifi 都是深色主题。
+  // 以前这里只认 dark，scifi 会在认证恢复时被摘掉 data-theme，页面先闪回浅色，
+  // 等 app.js 再挂回来 —— 问题列表会短暂变成「外壳深色/卡片全白」的混合状态。
+  if (savedTheme === 'dark' || savedTheme === 'scifi') {
+    document.documentElement.setAttribute('data-theme', savedTheme);
   } else {
     document.documentElement.removeAttribute('data-theme');
   }
@@ -494,6 +546,10 @@ function restoreSettings() {
 
 window.isLoggedIn = isLoggedIn;
 window.getCurrentUser = getCurrentUser;
+window.getToken = getToken;
+window.setToken = setToken;
+window.hasSessionHint = hasSessionHint;
+window.saveCachedUser = saveCachedUser;
 window.login = login;
 window.getBanInfo = getBanInfo;
 window.isBanned = isBanned;

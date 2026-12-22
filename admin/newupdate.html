@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="auth-gate">(function(){try{if(!localStorage.getItem("auth_token")){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
+<script id="auth-gate">(function(){try{var ok=!!localStorage.getItem("auth_token")||/(?:^|;\s*)moj_auth=1(?:;|$)/.test(document.cookie||"");if(!ok){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
 <meta name="robots" content="noindex, nofollow" />
-<script>window.__BUILD_V='554d05a0';</script>
+<script>window.__BUILD_V='7f071e23';</script>
 
 <!-- moj-core-head:start -->
-  <script src="/assets/js/bundle-loader.js?v=554d05a0" data-part="head"></script>
+  <script src="/assets/js/bundle-loader.js?v=7f071e23" data-part="head"></script>
 <!-- moj-core-head:end -->  
 <meta charset="UTF-8" />
 <script>(function(){try{
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
-<link rel="stylesheet" href="/assets/css/styles.css?v=554d05a0" />
+<link rel="stylesheet" href="/assets/css/styles.css?v=7f071e23" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <style>
     /* Semantic colours are defined once in styles.css (imported above). */
@@ -65,10 +65,10 @@
     .btn-secondary { background: var(--c-text-muted); color: var(--color-text-inverse); }
     .message { margin-top: 1rem; font-size: 0.9rem; }
   </style>
-  <link rel="stylesheet" href="/assets/css/script-panel.css?v=554d05a0">
-      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=554d05a0">
-    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=554d05a0">
-    <link rel="stylesheet" href="/assets/css/ban-index.css?v=554d05a0">
+  <link rel="stylesheet" href="/assets/css/script-panel.css?v=7f071e23">
+      <link rel="stylesheet" href="/assets/css/radial-menu.css?v=7f071e23">
+    <link rel="stylesheet" href="/assets/css/ban-screen.css?v=7f071e23">
+    <link rel="stylesheet" href="/assets/css/ban-index.css?v=7f071e23">
   </head>
 <body class="index-body">
   <div id="appContainer">
@@ -131,9 +131,9 @@
   </div>
 
   <!-- moj-core-body:start -->
-  <script src="/assets/js/bundle-loader.js?v=554d05a0" data-part="body"></script>
+  <script src="/assets/js/bundle-loader.js?v=7f071e23" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
-  <script src="/assets/js/pages/admin-newupdate.js?v=554d05a0"></script>
+  <script src="/assets/js/pages/admin-newupdate.js?v=7f071e23"></script>
 </body>
 </html>

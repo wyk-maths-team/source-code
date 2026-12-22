@@ -73,6 +73,26 @@
   };
 
   const root = document.getElementById('courseRoot');
+  // Per-document problem cache: every problem is fetched at most once while this page is alive.
+  // A real browser refresh creates a new JS context, which clears this Map and revalidates from the API.
+  function deferImages(container) {
+    if (!container) return;
+    container.querySelectorAll('img').forEach(function (img) {
+      if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+      if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
+    });
+  }
+  const courseProblemCache = new Map();
+  function loadCourseProblem(pid) {
+    if (!courseProblemCache.has(pid)) {
+      const pending = API.get('/api/problem?action=page&id=' + encodeURIComponent(pid)).then(function (res) {
+        if (!res || !res.problem) throw new Error('Problem not available');
+        return res.problem;
+      }).catch(function (err) { courseProblemCache.delete(pid); throw err; });
+      courseProblemCache.set(pid, pending);
+    }
+    return courseProblemCache.get(pid);
+  }
 
   // 草稿：直接复用题目页 steps 输入框的存储（pd_workbench_drafts:<pid>），
   // 所以在课程里写了一半，去题目页还能接着写，反之亦然。
@@ -326,6 +346,153 @@
     });
   }
 
+  // ─────────── Book reader: clean cover/front matter, TOC anchors, accordion by small chapter ───────────
+  function tidyHeading(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function prefersReducedMotion() {
+    try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+
+  function animateBookAccordion(details, shouldOpen, animate) {
+    if (!details) return Promise.resolve(false);
+    var body = details.querySelector(':scope > .book-accordion__body');
+    if (!body) { details.open = !!shouldOpen; return Promise.resolve(true); }
+    if (details.open === !!shouldOpen) return Promise.resolve(true);
+    var canAnimate = !!animate && !prefersReducedMotion() && typeof body.animate === 'function';
+    if (!canAnimate) { details.open = !!shouldOpen; body.style.height = ''; body.style.opacity = ''; details.classList.toggle('is-open', !!shouldOpen); return Promise.resolve(true); }
+    if (details.dataset.accordionBusy === '1') return Promise.resolve(false);
+    details.dataset.accordionBusy = '1';
+    var targetHeight = 0;
+    var animation;
+    try {
+      if (shouldOpen) {
+        details.open = true;
+        details.classList.add('is-open');
+        targetHeight = body.scrollHeight;
+        animation = body.animate([
+          { height: '0px', opacity: 0 }, { height: targetHeight + 'px', opacity: 1 }
+        ], { duration: 260, easing: 'cubic-bezier(.2,.72,.25,1)' });
+      } else {
+        targetHeight = body.scrollHeight;
+        animation = body.animate([
+          { height: targetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }
+        ], { duration: 190, easing: 'cubic-bezier(.4,0,.8,.4)' });
+      }
+    } catch (e) {
+      details.open = !!shouldOpen; delete details.dataset.accordionBusy;
+      details.classList.toggle('is-open', !!shouldOpen); return Promise.resolve(true);
+    }
+    return animation.finished.catch(function () {}).then(function () {
+      if (!shouldOpen) { details.open = false; details.classList.remove('is-open'); }
+      body.style.height = ''; body.style.opacity = '';
+      delete details.dataset.accordionBusy;
+      return true;
+    });
+  }
+
+  function prepareBookReader(contentEl) {
+    var nodes = Array.prototype.slice.call(contentEl.children);
+    contentEl.textContent = '';
+    var frag = document.createDocumentFragment();
+    var mode = 'skip';
+    var chapter = null;
+    var inner = null;
+    var toc = [];
+
+    nodes.forEach(function (node) {
+      var tag = node.tagName;
+      if (tag === 'H2') {
+        var title = tidyHeading(node.textContent);
+        // Front matter/old static contents are removed. The new TOC below is generated from real small chapters.
+        if (title === '内容简介' || title === '前言' || title === '目录') { mode = 'skip'; inner = null; return; }
+        mode = 'chapter';
+        var cm = /^第\s*(\d+)\s*章/.exec(title);
+        var chNum = cm ? cm[1] : String(frag.querySelectorAll('.book-chapter').length + 1);
+        chapter = document.createElement('section');
+        chapter.className = 'book-chapter';
+        chapter.id = 'chapter-' + chNum;
+        node.className = 'book-chapter__title';
+        chapter.appendChild(node);
+        frag.appendChild(chapter);
+        inner = null;
+        return;
+      }
+      if (mode === 'skip') return; // drop cover, author/publisher, preface, introduction and raw static TOC
+      if (tag === 'H3') {
+        var raw = tidyHeading(node.textContent);
+        var m = /^(\d+(?:\.\d+)+)\s*(.*)$/.exec(raw);
+        var num = m ? m[1] : String(toc.length + 1);
+        var label = m ? m[2] : raw;
+        var id = 'sec-' + num.replace(/\./g, '-');
+        var details = document.createElement('details');
+        details.className = 'book-accordion';
+        details.id = id;
+        details.dataset.section = num;
+        var summary = document.createElement('summary');
+        summary.className = 'book-accordion__summary';
+        var hash = document.createElement('span'); hash.className = 'ba-hash'; hash.textContent = '#';
+        var idx = document.createElement('span'); idx.className = 'ba-index'; idx.textContent = num;
+        var labelEl = document.createElement('span'); labelEl.className = 'ba-title'; labelEl.textContent = label;
+        var indicator = document.createElement('span'); indicator.className = 'ba-toggle'; indicator.setAttribute('aria-hidden', 'true');
+        summary.appendChild(hash); summary.appendChild(idx); summary.appendChild(labelEl); summary.appendChild(indicator);
+        var body = document.createElement('div'); body.className = 'book-accordion__body';
+        inner = document.createElement('div'); inner.className = 'book-accordion__inner';
+        body.appendChild(inner); details.appendChild(summary); details.appendChild(body);
+        details._bookLabel = label;
+        summary.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          animateBookAccordion(details, !details.open, true);
+        });
+        chapter.appendChild(details);
+        toc.push({ id: id, num: num, title: label });
+        return;
+      }
+      if (inner) inner.appendChild(node);
+      else if (chapter) chapter.appendChild(node);
+    });
+
+    // Quick navigation: every entry is a real fragment link (#sec-1-1 …), opening the target accordion.
+    var nav = document.createElement('nav');
+    nav.className = 'book-toc';
+    nav.setAttribute('aria-label', 'Book quick navigation');
+    var navHead = document.createElement('div'); navHead.className = 'toc-head';
+    var navTitle = document.createElement('strong'); navTitle.textContent = '目录';
+    var navHint = document.createElement('span'); navHint.className = 'toc-hint'; navHint.textContent = '快速导航 · 点击 # 展开对应小节';
+    var navCount = document.createElement('span'); navCount.className = 'toc-count'; navCount.textContent = String(toc.length).padStart(2, '0') + ' sections';
+    navHead.appendChild(navTitle); navHead.appendChild(navHint); navHead.appendChild(navCount);
+    var list = document.createElement('ol'); list.className = 'toc-list';
+    toc.forEach(function (item) {
+      var li = document.createElement('li'); li.className = 'toc-item';
+      var a = document.createElement('a'); a.className = 'toc-link'; a.href = '#' + item.id; a.dataset.target = item.id;
+      var h = document.createElement('span'); h.className = 'toc-hash'; h.textContent = '#';
+      var n = document.createElement('span'); n.className = 'toc-num'; n.textContent = item.num;
+      var t = document.createElement('span'); t.className = 'toc-title'; t.textContent = item.title;
+      a.appendChild(h); a.appendChild(n); a.appendChild(t); li.appendChild(a); list.appendChild(li);
+    });
+    nav.appendChild(navHead); nav.appendChild(list);
+    contentEl.appendChild(nav);
+    contentEl.appendChild(frag);
+
+    function revealTarget(id, animate) {
+      var details = document.getElementById(id);
+      if (!details || !details.classList.contains('book-accordion')) return;
+      if (!animate) details.open = true;
+      var pending = animateBookAccordion(details, true, animate);
+      var reduced = prefersReducedMotion();
+      // Opening starts immediately; scroll to the section while its content unfolds.
+      if (animate) requestAnimationFrame(function () { details.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
+      return pending.then(function () { if (!animate) details.scrollIntoView({ behavior: 'auto', block: 'start' }); });
+    }
+    nav.addEventListener('click', function (ev) {
+      var link = ev.target && ev.target.closest ? ev.target.closest('a.toc-link') : null;
+      if (!link) return;
+      ev.preventDefault();
+      var id = link.dataset.target;
+      try { history.replaceState(null, '', '#' + id); } catch (e) {}
+      revealTarget(id, true);
+    });
+    return revealTarget;
+  }
+
   // ─────────── 单节教程 ───────────
   async function renderCourse(track, id) {
     const t = TRACKS[track];
@@ -348,22 +515,46 @@
     const c = data.course;
     const pids = c.pids || [];
     const solved = new Set(c.solvedPids || []);
+    const isBook = c.format === 'book';
+    const book = c.book || {};
+    const kicker = isBook
+      ? '<div class="course-kicker"><span class="ck-chip">DOC//BOOK1</span><span>TEXTBOOK MODE</span><span>GEOMETRY / CONSTRUCTION</span></div>'
+      : '<div class="course-kicker"><span class="ck-chip">COURSE//' + esc(track) + '</span><span>LESSON ' + esc(c.id) + '</span></div>';
+    const byline = isBook
+      ? '<div class="course-byline">AUTHOR <b>' + esc(book.author || '周春荔') + '</b><span>PUBLISHER <b>' + esc(book.publisher || '电子工业出版社') + '</b></span><span>ISBN <b>' + esc(book.isbn || '—') + '</b></span></div>'
+      : '';
 
     root.innerHTML = crumbs([{ text: 'Course', href: '/course' }, { text: t.label, href: '/course/' + track }, { text: c.topic || c.id }]) + `
-      <div class="course-body">
+      <div class="course-body${isBook ? ' course-body--book' : ''}">
+        ${kicker}
         <div class="course-title-row">
-          <h1 class="course-topic">${esc(c.topic || c.id)}</h1>
+          <div class="course-title-main"><h1 class="course-topic">${esc(c.topic || c.id)}</h1>${byline}</div>
           <span class="diff-chip diff-${esc(c.difficulty)}">${esc(DIFF_LABEL[c.difficulty] || c.difficulty)}</span>
-          <span style="margin-left:auto;font-size:.8rem;color:var(--text-secondary);">${solved.size} / ${pids.length} problems solved</span>
+          <span class="course-stats" data-solved="${solved.size}" data-total="${pids.length}">${solved.size} / ${pids.length} problems solved</span>
           <button type="button" class="course-reset" title="Clear this lesson's progress">
             <i class="fas fa-rotate-left"></i> Reset
           </button>
         </div>
-        <div class="course-content" id="courseContent">${c.content || ''}</div>
+        <div class="course-content${isBook ? ' course-content--book' : ''}" id="courseContent"${isBook ? ' data-renderer="book"' : ''}>${c.content || ''}</div>
       </div>`;
 
     const contentEl = document.getElementById('courseContent');
+    let revealBookTarget = null;
+    if (isBook) {
+      revealBookTarget = prepareBookReader(contentEl);
+      if (window.__courseHashHandler) { try { window.removeEventListener('hashchange', window.__courseHashHandler); } catch (e) {} }
+      window.__courseHashHandler = function () {
+        var hid = ''; try { hid = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+        if (hid && revealBookTarget) revealBookTarget(hid, true);
+      };
+      window.addEventListener('hashchange', window.__courseHashHandler);
+    }
+    deferImages(contentEl);
     renderMath(contentEl);
+    if (isBook && location.hash && revealBookTarget) {
+      var initialBookSection = ''; try { initialBookSection = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+      if (initialBookSection) setTimeout(function () { revealBookTarget(initialBookSection, false); }, 80);
+    }
 
     // PDF 版式（如果有）+ 滚动位置
     const scrollKey = 'courseScroll:' + track + '/' + id;
@@ -372,9 +563,11 @@
         const y = Number(localStorage.getItem(scrollKey) || 0);
         if (y > 0) setTimeout(function () { window.scrollTo({ top: y, behavior: 'auto' }); }, 250);
       } catch (e) {}
-      // PDF 尾巴挂一份题目清单
-      renderProblemIndex(c);
-      renderCourseDrawPad(c);
+      // PDF 尾巴挂一份题目清单；Book reader keeps every problem inline at its original place only — no bottom dump.
+      if (!isBook) {
+        renderProblemIndex(c);
+        renderCourseDrawPad(c);
+      }
     }).catch(function () {});
 
     let scrollTimer = null;
@@ -405,7 +598,13 @@
 
     // 把 <div pid="X"></div> 换成题目卡片
     // 有的课有上百道题，一次性全部拉取会把接口打爆 —— 进入视口前 400px 才加载
-    const placeholders = [...contentEl.querySelectorAll('[pid]')];
+    // Two placeholder syntaxes are supported:
+    //   legacy course notes: <div pid="HA0001"></div>
+    //   book semantic HTML: <div id="B01C002Q04"></div>
+    const placeholders = [...contentEl.querySelectorAll('[pid], div[id]')].filter((el) => {
+      if (el.hasAttribute('pid')) return true;
+      return el.children.length === 0 && !el.textContent.trim() && /^B\d+C\d+Q\d+$/.test(el.id);
+    });
 
     const observer = ('IntersectionObserver' in window)
       ? new IntersectionObserver((entries) => {
@@ -419,7 +618,7 @@
       : null;
 
     placeholders.forEach((ph) => {
-      const pid = ph.getAttribute('pid');
+      const pid = ph.getAttribute('pid') || ph.id;
       if (!pid) return;
       const card = document.createElement('div');
       card.className = 'inline-problem';
@@ -433,12 +632,68 @@
     });
   }
 
+  // ─────────── Course inline Draw → shared problem-detail Scratchpad ───────────
+  // Loaded lazily on the first Draw click; the same dotted-paper engine/drafts as /problems/:id.
+  let courseScratchpadPromise = null;
+  function loadCourseScratchpad() {
+    if (window.PDScratchpad && typeof window.PDScratchpad.open === 'function') return Promise.resolve(window.PDScratchpad);
+    if (courseScratchpadPromise) return courseScratchpadPromise;
+    courseScratchpadPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = '/assets/js/pd-scratchpad.js' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '');
+      s.async = true;
+      s.onload = function () { window.PDScratchpad && window.PDScratchpad.open ? resolve(window.PDScratchpad) : reject(new Error('Scratchpad failed to initialise.')); };
+      s.onerror = function () { reject(new Error('Could not load the Scratchpad. Check your connection and try again.')); };
+      document.head.appendChild(s);
+    }).catch(function (err) { courseScratchpadPromise = null; throw err; });
+    return courseScratchpadPromise;
+  }
+
+  async function openInlineScratchpad(problem, pid, card, statusEl) {
+    try {
+      var scratchpad = await loadCourseScratchpad();
+      scratchpad.open({
+        external: true,
+        pid: pid,
+        title: pid + ' · ' + (problem.name || 'Problem') + ' — scratchpad',
+        statementHtml: problem.statement || '',
+        renderMath: renderMath,
+        closeOnSuccess: true,
+        onSubmit: async function (imageData) {
+          statusEl.textContent = 'Uploading drawing…';
+          statusEl.className = 'ip-status';
+          var sub = await API.post('/api/submit', { problemId: pid, type: 'image', image: imageData });
+          if (!sub || !sub.success) throw new Error((sub && sub.message) || 'Submit failed');
+          if (sub.unlockedAchievements && typeof window.showAchievementToasts === 'function') window.showAchievementToasts(sub.unlockedAchievements);
+          statusEl.textContent = 'Grading drawing…';
+          var graded;
+          try { graded = await API.post('/api/image-grade', { problemId: pid, subid: sub.subid, imageUrl: sub.imageUrl }); }
+          catch (e) { statusEl.textContent = 'Submitted — grading is still running.'; return true; }
+          if (graded && graded.unlockedAchievements && typeof window.showAchievementToasts === 'function') window.showAchievementToasts(graded.unlockedAchievements);
+          if (graded && graded.success && graded.grade) {
+            var g = graded.grade;
+            card.insertAdjacentHTML('beforeend', '<div class="ip-result"><strong>' + esc(String(g.score != null ? g.score : '')) + '</strong> ' + esc(g.comment || '') + '</div>');
+            renderMath(card);
+            statusEl.textContent = 'Drawing graded.';
+            statusEl.className = 'ip-status ok';
+          } else {
+            statusEl.textContent = 'Submitted — grading is still running.';
+          }
+          return true;
+        }
+      });
+      deferImages(document.getElementById('spStatement'));
+    } catch (err) {
+      statusEl.textContent = (err && err.message) || 'Could not open the Scratchpad.';
+      statusEl.className = 'ip-status err';
+    }
+  }
+
   // ─────────── 内嵌题目 ───────────
   async function loadInlineProblem(card, pid, alreadySolved) {
     let problem = null;
     try {
-      const r = await API.get('/api/problem?action=page&id=' + encodeURIComponent(pid));
-      problem = r.problem;
+      problem = await loadCourseProblem(pid);
     } catch (e) {
       card.innerHTML = '<div class="ip-head"><span class="ip-tag">' + esc(pid) + '</span>'
         + '<span class="ip-status err">Problem not available</span></div>';
@@ -472,6 +727,7 @@
         <span class="ip-status"></span>
       </div>`;
 
+    deferImages(card.querySelector('.ip-statement'));
     renderMath(card.querySelector('.ip-statement'));
 
     const textarea = card.querySelector('textarea');
@@ -532,15 +788,18 @@
 
     modeBtns.forEach((b) => {
       b.addEventListener('click', () => {
-        mode = b.dataset.mode;
+        if (b.dataset.mode === 'draw') {
+          // Draw is an action, not a cramped inline mode: open the same full-screen
+          // dotted-paper Scratchpad as the problem detail page, with the statement visible above.
+          b.setAttribute('aria-haspopup', 'dialog');
+          openInlineScratchpad(problem, pid, card, statusEl);
+          return;
+        }
+        mode = 'text';
         modeBtns.forEach((o) => o.classList.toggle('on', o === b));
-        const isDraw = mode === 'draw';
-        // 只藏 textarea，不藏整个 ip-input-row —— 画板就在这个容器里，
-        // 藏了父节点画板也会跟着消失。
-        textarea.hidden = isDraw;
-        boardEl.hidden = !isDraw;
-        if (isDraw) ensureIpPad();
-        btn.textContent = isDraw ? 'Submit drawing' : 'Submit to AI';
+        textarea.hidden = false;
+        boardEl.hidden = true;
+        btn.textContent = 'Submit to AI';
       });
     });
 

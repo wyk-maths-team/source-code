@@ -742,9 +742,9 @@
     --button-radius: 2px;
 }
 
-body {
-    transition: background .2s ease,color .2s ease
-}
+/* 主题切换必须整页同帧到位：以前只有 body 的 background/color 做 0.2s 淡变，
+   卡片、表格、侧栏却瞬间换色，切换时会拍到深色外壳 + 白色卡片的混合帧。
+   保留瞬时切换，由整套语义 tokens 同时翻转。 */
 html { background: var(--content-bg); }
 
 *,*::before,*::after {
