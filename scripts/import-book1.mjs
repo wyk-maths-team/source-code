@@ -48,7 +48,7 @@ const docs = extracted.map((ex, index) => {
     difficultyUpdatedAt: now, difficultyUpdatedBy: 'book1-import',
     tags: ['Geometry', 'Auxiliary Lines', 'Book1'],
     public: true, logic: '', FS: false, allowScript: false, solves: 0,
-    hints: (ex.hints || p.hints || []).map((h, i) => ({ id: 'h' + (i + 1), content: String(h), price: 0 })),
+    hints: (ex.hints || p.hints || []).map((h, i) => ({ id: 'h' + (i + 1), content: String(h), price: 1000 })),
     postby: 'root', pb: 'root', source: 'book1', sourceOrder: index + 1,
     importedAt: now,
   };
