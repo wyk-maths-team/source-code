@@ -102,7 +102,7 @@
     applyAnimations(on) { document.body.classList.toggle('no-animations', !on); },
     applyUi3d(on) { document.body.classList.toggle('ui-3d', on); },
 
-    save() {
+    async save() {
       localStorage.setItem('theme', $('themeSelect').value);
       localStorage.setItem('fontSize', $('fontSizeSelect').value);
       localStorage.setItem('compactMode', $('compactToggle').checked);
@@ -125,6 +125,8 @@
       this.applyAnimations($('animationToggle').checked);
       this.applyUi3d($('ui3dToggle').checked);
 
+      // 偏好主副本在服务端：等 PATCH 落库再 reload，避免 600ms 定时器抢跑丢最后一次保存。
+      try { if (window.MojPrefs && window.MojPrefs.flush) await window.MojPrefs.flush(); } catch (e) {}
       showMsg('saveMessage', '✅ Saved!', true);
       
       // 图标换了需要刷新
@@ -490,24 +492,17 @@
       alert(ok ? 'IndexedDB cleared. Reload the page to see empty boards.' : 'Could not clear IndexedDB — another tab may still have it open.');
     },
 
-    // 2. 删除本地数据（⚠️ 保护 auth_token）
+    // 2. 删除本地缓存/草稿。会话在 HttpOnly Cookie，账号偏好在服务端，不受影响。
     clearLocalStorage() {
-      if (!confirm('This will delete drawpads, cached problem lists, and all preferences (like themes). You will remain logged in. Proceed?')) return;
+      if (!confirm('This will delete local drawpads, cached problem lists and cached preferences. Your account preferences will be restored from the server. You will remain logged in. Proceed?')) return;
       
       try {
-        // 先备份 token
-        const token = localStorage.getItem('auth_token');
-        
-        // 清空所有 localStorage
+        // 取消待写队列；本地只是缓存，清完刷新会从 /api/preferences 重新灌回来。
+        try { if (window.MojPrefs && window.MojPrefs.suspend) window.MojPrefs.suspend(); } catch (e) {}
         localStorage.clear();
-        
-        // 把 token 塞回去
-        if (token) {
-          localStorage.setItem('auth_token', token);
-        }
 
         // 给出提示并刷新
-        alert('Local data cleared. Refreshing page...');
+        alert('Local cache cleared. Account preferences will be restored from the server. Refreshing page...');
         location.reload();
       } catch (err) {
         alert('Failed to clear local storage: ' + err.message);

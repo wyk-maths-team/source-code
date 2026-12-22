@@ -41,7 +41,7 @@ const PARTS = {
     'core/radial-menu.js', 'core/ban-screen.js', 'core/ban-index.js', 'core/page.js',
   ],
   body: [
-    'auth.js', 'core/catalog-cache.js', 'app.js', 'topbar.js', 'sidebar.js',
+    'auth.js', 'core/preferences.js', 'core/catalog-cache.js', 'app.js', 'topbar.js', 'sidebar.js',
     'core/polling.js', 'heartbeat.js', 'pk-invite-widget.js', 'pk-notify.js',
   ],
 };

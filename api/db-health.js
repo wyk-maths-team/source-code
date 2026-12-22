@@ -11,8 +11,8 @@
 //
 // 也不查库：角色判定只解析 JWT，不为了一次健康检查去占连接。
 
-import jwt from 'jsonwebtoken';
 import { metricsSnapshot, resetMetrics } from '../lib/mongo.js';
+import { verifyRequestJwt } from '../lib/session.js';
 import { ensureIndexes } from '../lib/indexes.js';
 import { connectToDatabase } from './_db.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
@@ -20,10 +20,8 @@ import { wrapHandler } from '../lib/errors.js';
 
 function roleOf(req) {
   try {
-    const raw = (req.headers && req.headers.authorization) || '';
-    const token = raw.startsWith('Bearer ') ? raw.slice(7) : '';
-    if (!token || !process.env.JWT_SECRET) return null;
-    const d = jwt.verify(token, process.env.JWT_SECRET);
+    const verified = verifyRequestJwt(req);
+    const d = verified && verified.payload;
     return d && d.role ? d.role : null;
   } catch {
     return null;
