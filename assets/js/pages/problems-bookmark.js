@@ -127,7 +127,10 @@
     }
 
     function difficultyInfo(prob) {
-        const diff = prob.difficulty;
+        const rawDiff = prob.difficulty;
+        const hasDiff = rawDiff !== null && rawDiff !== undefined && rawDiff !== '' && Number.isFinite(Number(rawDiff));
+        if (!hasDiff) return { display: '—', cls: '', style: '' };
+        const diff = Number(rawDiff);
         if (diff === 0) return { display: '∞', cls: '', style: '' };
         const display = diff.toFixed(2);
         let style = '', cls = '';

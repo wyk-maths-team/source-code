@@ -762,10 +762,14 @@
           return `<span class="tag tag-clickable${active}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`;
         }).join('');
         let diffDisplay, colorStyle = '', extraClass = '';
-        if (prob.difficulty === 0) {
+        const rawDiff = prob.difficulty;
+        const hasDiff = rawDiff !== null && rawDiff !== undefined && rawDiff !== '' && Number.isFinite(Number(rawDiff));
+        if (!hasDiff) {
+          diffDisplay = '—';
+        } else if (Number(rawDiff) === 0) {
           diffDisplay = '∞';
         } else {
-          const diff = prob.difficulty;
+          const diff = Number(rawDiff);
           diffDisplay = diff.toFixed(2);
           if (diff >= 1 && diff < 2) {
             const lightness = 85;
