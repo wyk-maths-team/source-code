@@ -136,7 +136,7 @@
                   <button type="button" class="btn btn-primary" id="imgUpPickBtn">
                     <i class="fas fa-upload"></i> Upload Image
                   </button>
-                  <span class="img-up-hint" style="margin-left:0;">px(Empty=66.67%)</span>
+                  <span class="img-up-hint" style="margin-left:0;">Input converted to compressed WebP, max width 1920px</span>
                 </div>
                 <textarea class="img-up-paste-input" id="imgUpPasteInput" readonly
                   placeholder="Click here and paste images"></textarea>
@@ -345,7 +345,7 @@
           htmlEl.value = buildImgHtml(currentUrl);
         }
 
-        function readAndCompress(file, maxWidth = 1920, quality = 0.85) {
+        function readAndCompress(file, maxWidth = 1920, quality = 0.82) {
           return new Promise((resolve, reject) => {
             if (!file.type.startsWith('image/')) return reject(new Error('Not an image'));
             if (file.size > 2 * 1024 * 1024) return reject(new Error('Image too large (max 2 MB)'));
@@ -358,7 +358,7 @@
                 const canvas = document.createElement('canvas');
                 canvas.width = w; canvas.height = h;
                 canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                resolve(canvas.toDataURL('image/jpeg', quality));
+                resolve(canvas.toDataURL('image/webp', quality));
               };
               img.onerror = () => reject(new Error('Cannot decode image'));
               img.src = e.target.result;
