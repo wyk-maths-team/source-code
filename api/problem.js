@@ -1102,7 +1102,7 @@ async function handler(req, res) {
       return res.status(200).json({ success: true, ids: idList.map(p => p.id) });
     }
 
-    if (req.query.all === '1') {
+    if (req.query.all === '1' || req.query.catalog === '1') {
       const baseFilter = adminUser
         ? excludeFromBank()
         : (guestBlockedFromProblem(req.user, 'HX')
@@ -1133,9 +1133,14 @@ async function handler(req, res) {
         p.solves = solvesMap[p.id] || 0;
       }
 
+      const version = meta?.version || 0;
+      const etag = 'W/"mcatalog-' + version + '-' + problems.length + '"';
+      res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+      res.setHeader('ETag', etag);
+      if (req.headers['if-none-match'] === etag) return res.status(304).end();
       return res.status(200).json({
         success: true,
-        version: meta?.version || 0,
+        version,
         problems,
         allTags,
       });
