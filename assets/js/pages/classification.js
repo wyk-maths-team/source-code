@@ -24,10 +24,6 @@
   var stopRequested = false;
   var session = { processed: 0, ok: 0, failed: 0, tokens: 0, cost: 0 };
 
-  function token() {
-    try { return localStorage.getItem('auth_token') || ''; } catch (e) { return ''; }
-  }
-
   function log(line, cls) {
     var row = document.createElement('div');
     row.className = 'clf-log-line' + (cls ? ' ' + cls : '');
@@ -55,22 +51,20 @@
   }
 
   document.querySelectorAll('input[name="mode"]').forEach(function (r) {
-    r.addEventListener('change', refreshLegend);
+    r.addEventListener('change', function () { refreshLegend(); loadStats(); });
   });
   refreshLegend();
 
   // 先问后端当前规模：多少题、多少已分类
   async function loadStats() {
     try {
-      var res = await fetch('/api/classify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-        body: JSON.stringify({ mode: mode(), limit: 1, dryRun: true }),
-      });
-      var d = await res.json();
+      var statBody = { mode: mode(), limit: 1, dryRun: true };
+      if (mode() === 'regex') statBody.regex = regexInput.value.trim();
+      if (mode() === 'regex' && !statBody.regex) return;
+      var d = await API.post('/api/classify', statBody);
       if (d && d.success) {
         $('clf-total').textContent = fmt(d.total);
-        $('clf-done').textContent = fmt(d.total - (d.pending || 0));
+        $('clf-done').textContent = fmt(d.classified !== undefined ? d.classified : Math.max(0, (d.total || 0) - (d.pending || 0)));
       }
     } catch (e) { /* 拿不到就留 – */ }
   }
@@ -81,14 +75,7 @@
     if (cursor) body.cursor = cursor;
     if (mode() === 'regex') body.regex = regexInput.value.trim();
 
-    var res = await fetch('/api/classify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-      body: JSON.stringify(body),
-    });
-    var d = await res.json();
-    if (!res.ok || !d.success) throw new Error((d && d.message) || ('HTTP ' + res.status));
-    return d;
+    return await API.post('/api/classify', body);
   }
 
   function updateTotals(d) {
@@ -147,6 +134,7 @@
     setBar(0, 1);
     log('started in mode: ' + mode());
     await loop();
+    loadStats();
     running = false;
     startBtn.disabled = false;
     stopBtn.disabled = true;

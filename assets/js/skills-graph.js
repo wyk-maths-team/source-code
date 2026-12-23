@@ -40,7 +40,7 @@
 
   function labelOf(d) {
     var n = d.name || {};
-    return n.zh || n.en || d.id;
+    return n.en || n.zh || d.id;
   }
 
   function fail(msg) {
