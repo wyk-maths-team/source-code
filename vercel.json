@@ -7,6 +7,9 @@
     "api/gen-papers*": {
       "memory": 1536,
       "maxDuration": 300
+    },
+    "api/admin-recalculate*": {
+      "maxDuration": 300
     }
   },
   "headers": [
@@ -365,6 +368,10 @@
     {
       "source": "/admin/grading",
       "destination": "/admin/grading.html"
+    },
+    {
+      "source": "/admin/recalculate",
+      "destination": "/admin/recalculate.html"
     },
     {
       "source": "/mobile/:path*",

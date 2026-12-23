@@ -58,6 +58,11 @@
       </a>
     </li>
     <li>
+      <a href="/admin/recalculate" class="sidebar-link require-login sidebar-link-admin" data-page="admin-recalculate">
+        <i class="fa-solid fa-arrows-rotate fa-fw"></i> Recalculate
+      </a>
+    </li>
+    <li>
       <a href="/admin/homework" class="sidebar-link require-login sidebar-link-admin" data-page="admin-homework">
         <i class="fa-solid fa-clipboard-list fa-fw"></i> Homework
       </a>
@@ -344,6 +349,7 @@
     // /admin 下有几个独立页面，要排在 Dashboard 的兜底之前，
     // 否则它们全都会点亮 Dashboard 那一行。
     if (page === 'admin-classification' && path.startsWith('/admin/classification')) { setActive(); return; }
+    if (page === 'admin-recalculate' && path.startsWith('/admin/recalculate')) { setActive(); return; }
     if (page === 'admin-bots' && path.startsWith('/admin/bots')) { setActive(); return; }
     if (page === 'admin-homework' && path.startsWith('/admin/homework')) { setActive(); return; }
     if (page === 'admin-gen-paper' && path.startsWith('/admin/gen-paper')) { setActive(); return; }
