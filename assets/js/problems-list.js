@@ -121,66 +121,45 @@
     //  修改这里即可调整分类与标签
     const TAG_CATEGORIES = [
       {
-        title: 'Learn',
-        tags: [
-          { name: 'Tricks' },
-          { name: 'Advanced skills', placeholder: true },
-        ],
-      },
-      {
-        title: 'Exercises',
-        tags: [
-          { name: 'DSE' },
-        ],
-      },
-      {
-        title: 'Local Competitions',
+        title: 'Local Contests',
         tags: [
           { name: 'HKMHASC' },
           { name: 'HKMO' },
           { name: 'IMO Prelim' },
+          { name: 'MathConceptition' },
         ],
       },
       {
-        title: 'External Competitions',
+        title: 'External Contests',
         tags: [
-          { name: 'CHSML'},
-          { name: 'IMO Shortlist', placeholder: true },
-          { name: 'CMO'},
-          { name: 'APMO', placeholder: true },
+          { name: 'CHSML' },
+          { name: 'CMO' },
+          { name: 'CTST' },
         ],
       },
     ];
-        //  互斥组：同组内只能选一个
-    const EXCLUSIVE_GROUPS = [
-      // 来源互斥
-      ['DSE', 'HKMHASC', 'HKMO', 'IMO Prelim', 'IMO Shortlist', 'CMO', 'APMO','CHSML'],
-      // 领域互斥
-      ['Algebra', 'NumberTheory', 'Geometry', 'Combinatorics'],
-    ];
 
-    //  统一 toggle：先处理互斥，再 toggle
+    //  Multi-tag selection (AND/OR is controlled by tagMode).
     function toggleTagWithExclusivity(tag) {
-      const group = EXCLUSIVE_GROUPS.find(g => g.includes(tag));
-      if (group) {
-        for (const t of group) {
-          if (t !== tag) activeTags.delete(t);
-        }
-      }
       if (activeTags.has(tag)) activeTags.delete(tag);
       else activeTags.add(tag);
       localStorage.setItem('problemFilterTags', JSON.stringify(Array.from(activeTags)));
     }
 
-    //  清空所有 filter
-    function clearAllTags() {
+    function clearAllFilters() {
       activeTags.clear();
+      difficultyFilter = 'all';
+      stateFilter = 'all';
+      idFilterPattern = '';
+      idFilterInvalid = false;
+      visibilityFilter = 'all';
       localStorage.setItem('problemFilterTags', '[]');
       currentPage = 1;
       applyFiltersAndSort();
-      updateURL();
-      renderFullPage();
+      updateURL(true);
+      renderSafely();
     }
+    function clearAllTags() { clearAllFilters(); }
     // ========== 状态变量 ==========
     let allProblems = [];
     let filteredProblems = [];
@@ -192,6 +171,9 @@
     let totalPages = 1;
     let sortBy = 'id';
     let sortOrder = 'asc';
+    let tagMode = 'and';
+    let difficultyFilter = 'all';
+    let stateFilter = 'all';
     let idFilterPattern = '';
     let idFilterInvalid = false;
     let visibilityFilter = 'all';
@@ -203,7 +185,7 @@
 
     // ========== 辅助函数 ==========
     function escapeHtml(str) {
-      return String(str).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]);
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
     }
 
     // Long problem IDs (CHSMLA2614, CHSMLHNMG01, HXB22JJP5-02…) get soft break points
@@ -301,7 +283,7 @@
       // 强缓存不按24h过期；进入列表页时仍由 checkVersionAndRefresh 按题目版本校验。
       const data = catalog.getProblemsCache({ allowStale: true });
       if (!data) return false;
-      allProblems = data.problems;
+      allProblems = (data.problems || []).map(normalizeProblem);
       allTags = data.allTags || [];
       return true;
     }
@@ -322,7 +304,7 @@
         const data = catalog ? await catalog.refreshProblems() : await apiCall('/api/problem?all=1');
         if (!data) return false;
         if (data.success && data.problems) {
-          allProblems = data.problems;
+          allProblems = (data.problems || []).map(normalizeProblem);
           allTags = data.allTags || [];
           // 共享模块已在拉取成功时保存；无模块的降级路径和缺 version 的旧响应在此补存。
           if (!catalog || data.version === undefined) saveProblemsToCache(allProblems, allTags, data.version === undefined ? knownVersion : data.version);
@@ -389,7 +371,7 @@
       }
 
       applyFiltersAndSort();
-      renderFullPage();
+      renderSafely();
 
       return { versionChanged };
     }
@@ -428,6 +410,34 @@
       return { test: id => String(id).toLowerCase().includes(needle), invalid: false };
     }
 
+    const ID_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    function normalizeProblem(p) {
+      const rawDiff = p && p.difficulty;
+      const diff = (rawDiff === null || rawDiff === undefined || rawDiff === '' || !Number.isFinite(Number(rawDiff)))
+        ? null : Number(rawDiff);
+      return {
+        ...p,
+        id: String((p && p.id) || ''),
+        name: String((p && p.name) || ''),
+        difficulty: diff,
+        tags: Array.isArray(p && p.tags) ? p.tags.filter(t => typeof t === 'string') : [],
+        solves: Math.max(0, Number(p && p.solves) || 0),
+        public: p && p.public !== false,
+      };
+    }
+    function getDifficulty(p) {
+      const raw = p && p.difficulty;
+      if (raw === null || raw === undefined || raw === '' || !Number.isFinite(Number(raw))) return null;
+      return Number(raw);
+    }
+    function difficultyLabel(value) {
+      if (value === 'unrated') return 'Unrated';
+      const m = /^(\d+)-(\d+)$/.exec(value || '');
+      return m ? 'Difficulty ' + m[1] + '–' + m[2] : 'All levels';
+    }
+    const STATE_LABELS = { all: 'All', passed: 'Solved', failed: 'Failed', not_started: 'Not started', unsolved: 'Unsolved', bookmarked: 'Bookmarked', unrated: 'Unrated' };
+
+    function sortAria(field) { return sortBy === field ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'; }
     function sortIndicator(field) {
       const active = sortBy === field;
       const icon = active ? (sortOrder === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort';
@@ -436,60 +446,66 @@
 
     function applyFiltersAndSort() {
       let problems = allProblems.slice();
-
       const idMatcher = idFilterPattern ? compileIdFilter(idFilterPattern) : null;
       idFilterInvalid = !!(idMatcher && idMatcher.invalid);
-      if (idMatcher) {
-        problems = problems.filter(prob => idMatcher.test(String(prob.id)));
-      }
+      if (idMatcher) problems = problems.filter(prob => idMatcher.test(String(prob.id)));
 
-      //  AND 逻辑：题目必须同时包含所有选中的标签
       if (activeTags.size > 0) {
         const activeArr = Array.from(activeTags);
         problems = problems.filter(p => {
-          const pTags = Array.isArray(p.tags) ? p.tags : [];
-          return activeArr.every(t => pTags.includes(t));
+          const pTags = p.tags || [];
+          return tagMode === 'or' ? activeArr.some(t => pTags.includes(t)) : activeArr.every(t => pTags.includes(t));
         });
       }
 
-      if (visibilityFilter === 'public') {
-        problems = problems.filter(p => p.public !== false);
-      } else if (visibilityFilter === 'hidden') {
-        problems = problems.filter(p => p.public === false);
+      if (difficultyFilter && difficultyFilter !== 'all') {
+        const range = /^(\d+)-(\d+)$/.exec(difficultyFilter);
+        problems = problems.filter(p => {
+          const d = getDifficulty(p);
+          if (difficultyFilter === 'unrated') return d === null;
+          if (!range || d === null || d === 0) return false;
+          const lo = Number(range[1]), hi = Number(range[2]);
+          return d >= lo && (hi >= 10 ? d <= hi : d < hi);
+        });
+      }
+
+      if (visibilityFilter === 'public') problems = problems.filter(p => p.public !== false);
+      else if (visibilityFilter === 'hidden') problems = problems.filter(p => p.public === false);
+
+      if (stateFilter && stateFilter !== 'all') {
+        problems = problems.filter(p => {
+          const st = userStates[p.id] || 'not_started';
+          if (stateFilter === 'passed') return st === 'passed';
+          if (stateFilter === 'failed') return st === 'failed';
+          if (stateFilter === 'not_started') return st === 'not_started';
+          if (stateFilter === 'unsolved') return st !== 'passed';
+          if (stateFilter === 'bookmarked') return !!(window.favorites && window.favorites.has(p.id));
+          if (stateFilter === 'unrated') return getDifficulty(p) === null;
+          return true;
+        });
       }
 
       const sorted = problems.sort((a, b) => {
-        let valA, valB;
         if (sortBy === 'difficulty') {
-          valA = a.difficulty || 0;
-          valB = b.difficulty || 0;
-        } else if (sortBy === 'solves') {
-          valA = a.solves || 0;
-          valB = b.solves || 0;
-        } else if (sortBy === 'name') {
-          const nameA = String(a.name || a.id || '');
-          const nameB = String(b.name || b.id || '');
-          const cmp = nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
-          return sortOrder === 'asc' ? cmp : -cmp;
-        } else {
-          const regex = /^([A-Za-z]*)(\d+)$/;
-          const matchA = a.id.match(regex);
-          const matchB = b.id.match(regex);
-          if (matchA && matchB) {
-            const prefixA = matchA[1].toLowerCase();
-            const prefixB = matchB[1].toLowerCase();
-            if (prefixA !== prefixB) {
-              return sortOrder === 'asc' ? prefixA.localeCompare(prefixB) : prefixB.localeCompare(prefixA);
-            }
-            const numA = parseInt(matchA[2], 10);
-            const numB = parseInt(matchB[2], 10);
-            return sortOrder === 'asc' ? numA - numB : numB - numA;
-          }
-          if (a.id < b.id) return sortOrder === 'asc' ? -1 : 1;
-          if (a.id > b.id) return sortOrder === 'asc' ? 1 : -1;
-          return 0;
+          const da = getDifficulty(a), db = getDifficulty(b);
+          if (da === null && db === null) return ID_COLLATOR.compare(a.id, b.id);
+          if (da === null) return 1;
+          if (db === null) return -1;
+          const va = da === 0 ? Infinity : da, vb = db === 0 ? Infinity : db;
+          if (va !== vb) return sortOrder === 'asc' ? va - vb : vb - va;
+          return ID_COLLATOR.compare(a.id, b.id);
         }
-        return sortOrder === 'asc' ? valA - valB : valB - valA;
+        if (sortBy === 'solves') {
+          const cmp = (Number(a.solves) || 0) - (Number(b.solves) || 0);
+          if (cmp !== 0) return sortOrder === 'asc' ? cmp : -cmp;
+          return ID_COLLATOR.compare(a.id, b.id);
+        }
+        if (sortBy === 'name') {
+          const cmp = ID_COLLATOR.compare(String(a.name || a.id || ''), String(b.name || b.id || ''));
+          return cmp !== 0 ? (sortOrder === 'asc' ? cmp : -cmp) : ID_COLLATOR.compare(a.id, b.id);
+        }
+        const cmp = ID_COLLATOR.compare(String(a.id), String(b.id));
+        return sortOrder === 'asc' ? cmp : -cmp;
       });
 
       filteredProblems = sorted;
@@ -564,27 +580,18 @@
     }
         // ========== 渲染：已应用的 filter 显示条 ==========
     function renderActiveFilters() {
-      const list = Array.from(activeTags);
-      const chips = list.length === 0
+      const chipsData = [];
+      activeTags.forEach(t => chipsData.push({ kind: 'tag', label: t, value: t }));
+      if (difficultyFilter !== 'all') chipsData.push({ kind: 'difficulty', label: difficultyLabel(difficultyFilter) });
+      if (stateFilter !== 'all') chipsData.push({ kind: 'state', label: 'Status: ' + (STATE_LABELS[stateFilter] || stateFilter) });
+      if (idFilterPattern) chipsData.push({ kind: 'id', label: 'ID: ' + idFilterPattern });
+      if (visibilityFilter !== 'all') chipsData.push({ kind: 'visibility', label: 'Visibility: ' + visibilityFilter });
+
+      const chips = chipsData.length === 0
         ? '<span class="af-empty">(none)</span>'
-        : list.map(t => `
-            <span class="af-chip">
-              ${escapeHtml(t)}
-              <button class="af-chip-remove" data-tag="${escapeHtml(t)}" title="移除">×</button>
-            </span>
-          `).join('');
-
-      const clearBtn = list.length > 0
-        ? '<button class="af-clear-all" id="afClearAll">Clear All</button>'
-        : '';
-
-      return `
-        <div class="active-filters-row">
-          <span class="af-label">Applied:</span>
-          <div class="af-chips">${chips}</div>
-          ${clearBtn}
-        </div>
-      `;
+        : chipsData.map(c => `<span class="af-chip af-chip-${c.kind}">${escapeHtml(c.label)}<button class="af-chip-remove" data-kind="${c.kind}" data-value="${escapeHtml(c.value || '')}" title="移除">×</button></span>`).join('');
+      const clearBtn = chipsData.length > 0 ? '<button class="af-clear-all" id="afClearAll">Clear All</button>' : '';
+      return `<div class="active-filters-row"><span class="af-label">Applied:</span><div class="af-chips">${chips}</div>${clearBtn}</div>`;
     }
 
     // ========== 渲染：骨架屏 ==========
@@ -609,18 +616,18 @@
         const total = filteredProblems.length;
         const start = (currentPage - 1) * pageLimit + 1;
         const end = Math.min(currentPage * pageLimit, total);
-        // Show first/last plus a small window around the current page, instead of 50 buttons.
+        // Six clickable page numbers in the main window, plus first/last when far away.
+        const PAGE_WINDOW = 6;
         const items = [];
-        if (totalPages <= 7) {
+        if (totalPages <= PAGE_WINDOW) {
           for (let i = 1; i <= totalPages; i++) items.push(i);
         } else {
-          items.push(1);
-          const left = Math.max(2, currentPage - 1);
-          const right = Math.min(totalPages - 1, currentPage + 1);
-          if (left > 2) items.push('…');
-          for (let i = left; i <= right; i++) items.push(i);
-          if (right < totalPages - 1) items.push('…');
-          items.push(totalPages);
+          let start = Math.max(1, currentPage - 2);
+          let end = Math.min(totalPages, start + PAGE_WINDOW - 1);
+          if (end - start + 1 < PAGE_WINDOW) start = Math.max(1, end - PAGE_WINDOW + 1);
+          if (start > 1) { items.push(1); if (start > 2) items.push('…'); }
+          for (let i = start; i <= end; i++) items.push(i);
+          if (end < totalPages) { if (end < totalPages - 1) items.push('…'); items.push(totalPages); }
         }
         html += '<div class="pagination-bar">';
         html += '<span class="pagination-info">Showing <b>' + start + '–' + end + '</b> of <b>' + total + '</b></span>';
@@ -836,7 +843,7 @@
 
       let rowsHtml;
       if (pageProblems.length === 0) {
-        rowsHtml = '<tr><td colspan="6" class="loading-msg">No problems found.</td></tr>';
+        rowsHtml = '<tr><td colspan="6" class="loading-msg empty-list-state"><div>No problems match the current filters.</div><button type="button" class="btn btn-secondary" id="emptyClearFiltersBtn">Clear all filters</button></td></tr>';
       } else {
         rowsHtml = renderTableBody(pageProblems);
       }
@@ -864,10 +871,21 @@
                 ${renderTagsDropdown()}
               </ul>
             </div>
-            <span class="tag-dd-hint"><code>AND</code></span>
+            <button type="button" class="tag-mode-btn" id="tagModeBtn" title="Switch between matching every selected tag and at least one">Match: <code>${tagMode.toUpperCase()}</code></button>
           </div>
           ${renderActiveFilters()}
           ${filterHtml}
+          <div class="quick-filter-row" aria-label="Quick filters">
+            <div class="quick-filter-group" role="group" aria-label="Progress filters">
+              ${Object.keys(STATE_LABELS).filter(k => k !== 'unrated').map(k => `<button type="button" class="quick-filter-btn ${stateFilter === k ? 'active' : ''}" data-state-filter="${k}">${STATE_LABELS[k]}</button>`).join('')}
+            </div>
+            <label class="difficulty-filter-label">Level
+              <select id="difficultyFilterSelect" class="difficulty-filter-select" aria-label="Filter by difficulty">
+                ${[['all','All levels'],['unrated','Unrated'],['1-2','1–2'],['2-3','2–3'],['3-4','3–4'],['4-5','4–5'],['5-6','5–6'],['6-7','6–7'],['7-8','7–8'],['8-10','8–10']].map(([v,l]) => `<option value="${v}" ${difficultyFilter===v?'selected':''}>${l}</option>`).join('')}
+              </select>
+            </label>
+            <span class="filter-result-count" id="filterResultCount"></span>
+          </div>
           <div class="visibility-filter-container">${visibilityHtml}</div>
           <div class="id-filter-bar">
             <span class="id-filter-label"><i class="fas fa-magnifying-glass"></i> Filter ID</span>
@@ -880,11 +898,11 @@
               <thead>
                 <tr>
                   <th class="col-fav"></th>
-                  <th class="col-id sortable" data-sort="id" aria-label="Sort by ID">ID${sortIndicator('id')}</th>
-                  <th class="col-name sortable" data-sort="name" aria-label="Sort by name">Name${sortIndicator('name')}</th>
+                  <th class="col-id sortable" data-sort="id" role="button" tabindex="0" aria-sort="${sortAria('id')}" aria-label="Sort by ID">ID${sortIndicator('id')}</th>
+                  <th class="col-name sortable" data-sort="name" role="button" tabindex="0" aria-sort="${sortAria('name')}" aria-label="Sort by name">Name${sortIndicator('name')}</th>
                   <th class="col-tags">Tags</th>
-                  <th class="col-level sortable" data-sort="difficulty" aria-label="Sort by difficulty">Level${sortIndicator('difficulty')}</th>
-                  <th class="col-solves sortable" data-sort="solves" aria-label="Sort by solves">Solves${sortIndicator('solves')}</th>
+                  <th class="col-level sortable" data-sort="difficulty" role="button" tabindex="0" aria-sort="${sortAria('difficulty')}" aria-label="Sort by difficulty">Level${sortIndicator('difficulty')}</th>
+                  <th class="col-solves sortable" data-sort="solves" role="button" tabindex="0" aria-sort="${sortAria('solves')}" aria-label="Sort by solves">Solves${sortIndicator('solves')}</th>
                 </tr>
               </thead>
               <tbody id="problemsBody">${rowsHtml}</tbody>
@@ -901,8 +919,21 @@
         idInput.classList.toggle('is-invalid', idFilterInvalid);
         idInput.setAttribute('aria-invalid', idFilterInvalid ? 'true' : 'false');
       }
+      const countEl = document.getElementById('filterResultCount');
+      if (countEl) countEl.textContent = filteredProblems.length.toLocaleString() + ' problem' + (filteredProblems.length === 1 ? '' : 's');
       bindEvents();
       updateRefreshButtonState();
+    }
+
+    function renderSafely() {
+      try {
+        renderFullPage();
+      } catch (err) {
+        console.error('[problems-list] render failed:', err);
+        if (mainContainer) {
+          mainContainer.innerHTML = '<div class="updates-panel list-error-panel" role="alert"><h2>Problem list could not be displayed</h2><p>' + escapeHtml(String(err && err.message || err)) + '</p><button type="button" class="btn btn-primary" onclick="window.location.reload()">Reload</button></div>';
+        }
+      }
     }
 
     function showSkeleton() {
@@ -936,11 +967,11 @@
               <thead>
                 <tr>
                   <th class="col-fav"></th>
-                  <th class="col-id sortable" data-sort="id" aria-label="Sort by ID">ID${sortIndicator('id')}</th>
-                  <th class="col-name sortable" data-sort="name" aria-label="Sort by name">Name${sortIndicator('name')}</th>
+                  <th class="col-id sortable" data-sort="id" role="button" tabindex="0" aria-sort="${sortAria('id')}" aria-label="Sort by ID">ID${sortIndicator('id')}</th>
+                  <th class="col-name sortable" data-sort="name" role="button" tabindex="0" aria-sort="${sortAria('name')}" aria-label="Sort by name">Name${sortIndicator('name')}</th>
                   <th class="col-tags">Tags</th>
-                  <th class="col-level sortable" data-sort="difficulty" aria-label="Sort by difficulty">Level${sortIndicator('difficulty')}</th>
-                  <th class="col-solves sortable" data-sort="solves" aria-label="Sort by solves">Solves${sortIndicator('solves')}</th>
+                  <th class="col-level sortable" data-sort="difficulty" role="button" tabindex="0" aria-sort="${sortAria('difficulty')}" aria-label="Sort by difficulty">Level${sortIndicator('difficulty')}</th>
+                  <th class="col-solves sortable" data-sort="solves" role="button" tabindex="0" aria-sort="${sortAria('solves')}" aria-label="Sort by solves">Solves${sortIndicator('solves')}</th>
                 </tr>
               </thead>
               <tbody id="problemsBody">${skeletonRows}</tbody>
@@ -957,18 +988,18 @@
       document.querySelectorAll('.sortable').forEach(th => {
         if (th.dataset.listener) return;
         th.dataset.listener = 'true';
-        th.addEventListener('click', () => {
+        const activateSort = () => {
           const field = th.dataset.sort;
-          if (sortBy === field) {
-            sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
-          } else {
-            sortBy = field;
-            sortOrder = 'asc';
-          }
+          if (sortBy === field) sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+          else { sortBy = field; sortOrder = 'asc'; }
           currentPage = 1;
           applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          updateURL(true);
+          renderSafely();
+        };
+        th.addEventListener('click', activateSort);
+        th.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateSort(); }
         });
       });
       document.querySelectorAll('.cat-item:not(.disabled)').forEach(item => {
@@ -979,8 +1010,8 @@
           toggleTagWithExclusivity(tag);
           currentPage = 1;
           applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          updateURL(true);
+          renderSafely();
         });
       });
             //  Tags dropdown 开关
@@ -1016,13 +1047,50 @@
           toggleTagWithExclusivity(tag);
           currentPage = 1;
           applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          updateURL(true);
+          renderSafely();
           // 保持 dropdown 打开
           const dd = document.getElementById('tagDropdown');
           if (dd) dd.classList.add('open');
         });
       });
+
+      const tagModeBtn = document.getElementById('tagModeBtn');
+      if (tagModeBtn && !tagModeBtn.dataset.listener) {
+        tagModeBtn.dataset.listener = 'true';
+        tagModeBtn.addEventListener('click', () => {
+          tagMode = tagMode === 'and' ? 'or' : 'and';
+          currentPage = 1;
+          applyFiltersAndSort(); updateURL(true); renderSafely();
+        });
+      }
+
+      document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+        if (btn.dataset.listener) return;
+        btn.dataset.listener = 'true';
+        btn.addEventListener('click', () => {
+          stateFilter = btn.dataset.stateFilter || 'all';
+          if (stateFilter === 'unrated') { stateFilter = 'all'; difficultyFilter = 'unrated'; }
+          currentPage = 1;
+          applyFiltersAndSort(); updateURL(true); renderSafely();
+        });
+      });
+
+      const difficultySelect = document.getElementById('difficultyFilterSelect');
+      if (difficultySelect && !difficultySelect.dataset.listener) {
+        difficultySelect.dataset.listener = 'true';
+        difficultySelect.addEventListener('change', () => {
+          difficultyFilter = difficultySelect.value || 'all';
+          currentPage = 1;
+          applyFiltersAndSort(); updateURL(true); renderSafely();
+        });
+      }
+
+      const emptyClearBtn = document.getElementById('emptyClearFiltersBtn');
+      if (emptyClearBtn && !emptyClearBtn.dataset.listener) {
+        emptyClearBtn.dataset.listener = 'true';
+        emptyClearBtn.addEventListener('click', clearAllFilters);
+      }
 
       document.querySelectorAll('.pagination a').forEach(link => {
         if (link.dataset.listener) return;
@@ -1034,8 +1102,8 @@
           const page = parseInt(new URLSearchParams(href.substring(href.indexOf('?'))).get('page'));
           if (page && page !== currentPage) {
             currentPage = page;
-            updateURL();
-            renderFullPage();
+            updateURL(true);
+            renderSafely();
           }
         });
       });
@@ -1125,6 +1193,23 @@
         });
       }
 
+      let idDebounceTimer = null;
+      if (idInput && !idInput.dataset.debounceBound) {
+        idInput.dataset.debounceBound = '1';
+        idInput.addEventListener('input', () => {
+          clearTimeout(idDebounceTimer);
+          idDebounceTimer = setTimeout(() => {
+            const inputNow = document.getElementById('idFilterInput');
+            if (!inputNow) return;
+            idFilterPattern = inputNow.value.trim();
+            currentPage = 1;
+            applyFiltersAndSort(); updateURL(true); renderSafely();
+            const nextInput = document.getElementById('idFilterInput');
+            if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length); }
+          }, 180);
+        });
+      }
+
       const clearBtn = document.getElementById('idFilterClearBtn');
       if (clearBtn && !clearBtn.dataset.listener) {
         clearBtn.dataset.listener = 'true';
@@ -1134,8 +1219,8 @@
           idFilterPattern = '';
           currentPage = 1;
           applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          updateURL(true);
+          renderSafely();
         });
       }
 
@@ -1149,8 +1234,8 @@
           visibilityFilter = modes[idx];
           currentPage = 1;
           applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          updateURL(true);
+          renderSafely();
         });
       }
 
@@ -1180,8 +1265,8 @@
           toggleTagWithExclusivity(tag);
           currentPage = 1;
           applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          updateURL(true);
+          renderSafely();
         });
       });
 
@@ -1190,15 +1275,15 @@
         if (btn.dataset.listener) return;
         btn.dataset.listener = 'true';
         btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const tag = btn.dataset.tag;
-          activeTags.delete(tag);
-          localStorage.setItem('problemFilterTags', JSON.stringify(Array.from(activeTags)));
+          e.preventDefault(); e.stopPropagation();
+          const kind = btn.dataset.kind;
+          if (kind === 'tag') { activeTags.delete(btn.dataset.value); localStorage.setItem('problemFilterTags', JSON.stringify(Array.from(activeTags))); }
+          else if (kind === 'difficulty') difficultyFilter = 'all';
+          else if (kind === 'state') stateFilter = 'all';
+          else if (kind === 'id') { idFilterPattern = ''; idFilterInvalid = false; }
+          else if (kind === 'visibility') visibilityFilter = 'all';
           currentPage = 1;
-          applyFiltersAndSort();
-          updateURL();
-          renderFullPage();
+          applyFiltersAndSort(); updateURL(true); renderSafely();
         });
       });
 
@@ -1222,19 +1307,24 @@
       idFilterPattern = raw;
       currentPage = 1;
       applyFiltersAndSort();
-      updateURL();
-      renderFullPage();
+      updateURL(true);
+      renderSafely();
     }
 
-    function updateURL() {
+    function updateURL(push = false) {
       const params = new URLSearchParams();
       params.set('page', currentPage);
       if (sortBy !== 'id') params.set('sortBy', sortBy);
       if (sortOrder !== 'asc') params.set('order', sortOrder);
       if (activeTags.size > 0) params.set('tags', Array.from(activeTags).join(','));
+      if (tagMode !== 'and') params.set('tagMode', tagMode);
+      if (difficultyFilter !== 'all') params.set('difficulty', difficultyFilter);
+      if (stateFilter !== 'all') params.set('state', stateFilter);
       if (idFilterPattern) params.set('idfilter', idFilterPattern);
       if (visibilityFilter !== 'all') params.set('visibility', visibilityFilter);
-      window.history.replaceState({}, '', `${location.pathname}?${params.toString()}`);
+      const url = location.pathname + '?' + params.toString();
+      if (push) window.history.pushState({ page: currentPage }, '', url);
+      else window.history.replaceState({ page: currentPage }, '', url);
     }
 
     async function toggleFavorite(problemId, starCell) {
@@ -1288,16 +1378,13 @@
     async function init() {
       // ── 1. 解析 URL / localStorage 狀態（同步，瞬間完成）──
       const params = new URLSearchParams(window.location.search);
-      sortBy = params.get('sortBy') || 'id';
-      sortOrder = params.get('order') || 'asc';
-      if (params.has('tags')) {
-        activeTags = new Set(params.get('tags').split(','));
-      } else {
-        const saved = localStorage.getItem('problemFilterTags');
-        if (saved) {
-          try { activeTags = new Set(JSON.parse(saved)); } catch (e) {}
-        }
-      }
+      sortBy = ['id','name','difficulty','solves'].includes(params.get('sortBy')) ? params.get('sortBy') : 'id';
+      sortOrder = params.get('order') === 'desc' ? 'desc' : 'asc';
+      activeTags = new Set((params.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean));
+      tagMode = params.get('tagMode') === 'or' ? 'or' : 'and';
+      difficultyFilter = params.get('difficulty') || 'all';
+      if (!['all','unrated'].includes(difficultyFilter) && !/^(\d+)-(\d+)$/.test(difficultyFilter)) difficultyFilter = 'all';
+      stateFilter = ['all','passed','failed','not_started','unsolved','bookmarked','unrated'].includes(params.get('state')) ? params.get('state') : 'all';
       idFilterPattern = params.has('idfilter') ? params.get('idfilter') : '';
       if (params.has('visibility')) {
         visibilityFilter = params.get('visibility');
@@ -1315,7 +1402,7 @@
       if (hasProblems && hasStates && hasFavs) {
         //  有完整緩存 → 立即渲染（毫秒級），後台靜默刷新
         applyFiltersAndSort();
-        renderFullPage();
+        renderSafely();
         checkVersionAndRefresh();
       } else {
         //  無緩存 → problems.html 已經顯示 shell，並行拉數據
@@ -1335,7 +1422,7 @@
         }
 
         applyFiltersAndSort();
-        renderFullPage();
+        renderSafely();
       }
 
       // ── 3. 恢復滾動位置 ──
@@ -1374,7 +1461,7 @@ async function checkVersionAndRefresh() {
 
     if (dataChanged || (preload && preload.success)) {
       applyFiltersAndSort();
-      renderFullPage();
+      renderSafely();
     }
   } catch (e) {
     console.warn('[init] background refresh failed:', e);
