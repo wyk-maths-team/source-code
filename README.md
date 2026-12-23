@@ -117,6 +117,30 @@ Tunnel notes: update `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID`, Microsoft redirect URI
 - **AI steps/image grading:** `/api/steps-grade` and `/api/image-grade` grade working and photos through the configured model chain; a score of 100 records acceptance.
 - Problems without numeric `ans` or custom `logic` need AI-graded modes or a proper judge implementation.
 
+## Knowledge classification and consensus
+
+The skill graph and `problem_vectors` are maintained by a resumable, accuracy-first DeepSeek Flash pipeline:
+
+```bash
+# 1) Discover missing atomic knowledge points from a stratified problem sample
+node tools/consensus-classify.mjs --phase=discover --regex=^MC --sample=300 --per=20
+
+# 2) Run several independent seeded Flash roles per problem against the final taxonomy
+node tools/consensus-classify.mjs --phase=classify --regex=^MC --per=30
+node tools/consensus-classify.mjs --phase=classify --per=30   # continue with all remaining problems
+
+# 3) Aggregate majority votes into consensus vectors and update MongoDB
+node tools/apply-consensus-vectors.mjs          # report + data/skills-v2/consensus-vectors.json
+node tools/apply-consensus-vectors.mjs --apply  # backup then upsert problem_vectors
+```
+
+- Only `DEEPSEEK_API_KEY` is required; all passes use `deepseek-flash`. No other model provider is called.
+- Roles use different seeds/focus (theorem audit, solver, taxonomy editor, foundations, verifier) to provide independent votes on the same model.
+- Raw per-role JSONL checkpoints under `data/skills-v2/raw/` make every run resumable; successful problem/model pairs are skipped.
+- A skill enters consensus when supported by at least 60% of valid roles (minimum 2), with depth from confidence-weighted majority and up to 8 skills.
+- Taxonomy enrichment and backups live in `data/skills-v2/`; `tools/apply-taxonomy-v2.mjs` updates the English skill metadata and additions.
+- My Skills (`/skills`) uses English names/descriptions first and includes search across all knowledge points.
+
 ## Assets and cache busting
 
 Vercel caches `/assets/**` as immutable. Every script/style reference therefore carries a content hash:

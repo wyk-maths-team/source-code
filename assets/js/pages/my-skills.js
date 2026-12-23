@@ -14,6 +14,9 @@
   var empty = document.getElementById('msEmpty');
   var statsEl = document.getElementById('msStats');
   var subEl = document.getElementById('msSub');
+  var searchEl = document.getElementById('msSearch');
+  var clearSearchEl = document.getElementById('msClearSearch');
+  var searchCountEl = document.getElementById('msSearchCount');
 
   var COLORS = { known: '#2e9e6b', gap: '#d9534f', fresh: '#b8c2cc' };
 
@@ -26,7 +29,7 @@
   function label(n) {
     if (!n) return '';
     if (typeof n === 'string') return n;
-    return n.zh || n.en || '';
+    return n.en || n.zh || '';
   }
 
   async function load() {
@@ -67,12 +70,13 @@
 
     statsEl.innerHTML =
       '<div class="ms-stat"><b>' + (profile && profile.solvedCount || 0) + '</b><span>problems solved</span></div>' +
+      '<div class="ms-stat"><b>' + graph.nodes.length + '</b><span>knowledge points</span></div>' +
       '<div class="ms-stat"><b>' + known + '</b><span>skills you have used</span></div>' +
       '<div class="ms-stat"><b>' + gap + '</b><span>tried but never solved</span></div>' +
       '<div class="ms-stat"><b>' + fresh + '</b><span>not touched yet</span></div>';
 
     subEl.textContent = known
-      ? 'Green nodes are skills you have already solved a problem with. Red ones you tried and never got right.'
+      ? 'Green nodes are skills you already solved a problem with. Red ones you tried and never got right. Click any node for its English description, parent topic, usage count and a recommended problem.'
       : 'You have not solved anything yet — the whole map is still grey.';
 
     draw(graph, status, names);
@@ -103,11 +107,11 @@
     try {
       var d = await apiCall('/api/skills?action=detail&id=' + encodeURIComponent(node.id));
       var name = (d.skill && d.skill.name) || {};
-      var title = name.zh || name.en || node.id;
+      var title = name.en || name.zh || node.id;
       var parts = [];
       parts.push('<div class="ms-detail-head"><b>' + esc(title) + '</b>');
       if (d.parent && d.parent.name) {
-        var pn = d.parent.name.zh || d.parent.name.en || d.parent.id;
+        var pn = d.parent.name.en || d.parent.name.zh || d.parent.id;
         parts.push('<span class="ms-detail-parent">' + esc(pn) + '</span>');
       }
       parts.push('</div>');
@@ -125,7 +129,7 @@
       if (d.children && d.children.length) {
         parts.push('<div class="ms-detail-kids">');
         d.children.slice(0, 8).forEach(function (c) {
-          var cn = (c.name && (c.name.zh || c.name.en)) || c.id;
+          var cn = (c.name && (c.name.en || c.name.zh)) || c.id;
           parts.push('<span class="ms-detail-kid">' + esc(cn) + '</span>');
         });
         parts.push('</div>');
@@ -200,9 +204,23 @@
     var tips = {};
     nodes.forEach(function (n) { tips[n.id] = n; });
 
-    var labelSel = root.append('g').selectAll('text').data(nodes.filter(function (n) { return n.level <= 2; })).join('text')
-      .attr('class', 'ms-label')
+    var labelSel = root.append('g').selectAll('text').data(nodes).join('text')
+      .attr('class', function (d) { return 'ms-label' + (d.level > 2 ? ' ms-label-leaf' : ''); })
       .text(function (d) { return d.name; });
+
+    function applySearch(raw) {
+      var q = String(raw || '').trim().toLowerCase();
+      var match = function (d) { return !q || d.name.toLowerCase().indexOf(q) >= 0 || d.id.toLowerCase().indexOf(q) >= 0; };
+      nodeSel.classed('dim', function (d) { return !match(d); });
+      labelSel.classed('search-visible', function (d) { return !!q && d.level > 2 && match(d); });
+      labelSel.style('opacity', function (d) { return q && !match(d) && d.level <= 2 ? 0.12 : null; });
+      var count = q ? nodes.filter(match).length : nodes.length;
+      if (searchCountEl) searchCountEl.textContent = q ? count + ' matching skill' + (count === 1 ? '' : 's') : nodes.length + ' skills';
+      labelSel.filter(function (d) { return q && match(d); }).raise();
+      nodeSel.filter(function (d) { return q && match(d); }).raise();
+    }
+    if (searchEl) { searchEl.oninput = function () { applySearch(searchEl.value); }; applySearch(searchEl.value); }
+    if (clearSearchEl) clearSearchEl.onclick = function () { if (searchEl) { searchEl.value = ''; searchEl.focus(); } applySearch(''); };
 
     var sim = d3.forceSimulation(nodes)
       .force('link', d3.forceLink(links).id(function (d) { return d.id; }).distance(function (d) {

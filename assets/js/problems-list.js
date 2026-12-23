@@ -139,10 +139,20 @@
       },
     ];
 
-    //  Multi-tag selection (AND/OR is controlled by tagMode).
+    // Contest filters are mutually exclusive; non-contest tags still support AND/OR.
+    const CONTEST_TAGS = new Set([
+      'HKMHASC', 'HKMO', 'IMO Prelim', 'MathConceptition',
+      'CHSML', 'CMO', 'CTST', 'IMO Shortlist', 'APMO',
+    ]);
     function toggleTagWithExclusivity(tag) {
-      if (activeTags.has(tag)) activeTags.delete(tag);
-      else activeTags.add(tag);
+      if (activeTags.has(tag)) {
+        activeTags.delete(tag);
+      } else {
+        if (CONTEST_TAGS.has(tag)) {
+          for (const other of CONTEST_TAGS) if (other !== tag) activeTags.delete(other);
+        }
+        activeTags.add(tag);
+      }
       localStorage.setItem('problemFilterTags', JSON.stringify(Array.from(activeTags)));
     }
 
@@ -814,7 +824,7 @@
         }
         rowsHtml += `<tr class="problem-row ${rowClass}" data-id="${prob.id}" onclick="sessionStorage.setItem('problemListScroll',window.scrollY);location.href='/problems/${encodeURIComponent(prob.id)}'">
           <td class="col-fav" onclick="event.stopPropagation(); toggleFavorite('${prob.id}', this)">${starIcon}</td>
-          <td class="col-id">${wrapProblemId(prob.id)}</td>
+          <td class="col-id${String(prob.id).length > 8 ? ' long-id' : ''}">${wrapProblemId(prob.id)}</td>
           <td class="col-name">${escapeHtml(prob.name)}${statusIcon}${publicIcon}</td>
           <td class="col-tags"><div class="tags-container">${tagsHtml}</div></td>
           <td class="col-level difficulty-cell ${extraClass}" style="${colorStyle}">${diffDisplay}</td>
@@ -857,7 +867,6 @@
             <div>
               <button id="refreshProblemsBtn" class="btn btn-primary" style="margin-left:0.5rem;"><i class="fas fa-sync-alt"></i></button>
               <button id="randomUnsolvedBtn" class="btn btn-primary" style="margin-left:1rem;">Random Unsolved</button>
-              <a href="/problems/bookmarked" class="btn btn-secondary" style="margin-left:0.5rem;">Bookmarked</a>
             </div>
           </div>
           <div class="tag-dd-row">
@@ -1381,6 +1390,8 @@
       sortBy = ['id','name','difficulty','solves'].includes(params.get('sortBy')) ? params.get('sortBy') : 'id';
       sortOrder = params.get('order') === 'desc' ? 'desc' : 'asc';
       activeTags = new Set((params.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean));
+      const urlContests = Array.from(activeTags).filter(t => CONTEST_TAGS.has(t));
+      if (urlContests.length > 1) urlContests.slice(0, -1).forEach(t => activeTags.delete(t));
       tagMode = params.get('tagMode') === 'or' ? 'or' : 'and';
       difficultyFilter = params.get('difficulty') || 'all';
       if (!['all','unrated'].includes(difficultyFilter) && !/^(\d+)-(\d+)$/.test(difficultyFilter)) difficultyFilter = 'all';

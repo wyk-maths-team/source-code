@@ -37,4 +37,16 @@ test('catalog API accepts conditional ETag and catalog alias', () => {
   assert.match(api, /req\.query\.catalog === '1'/);
   assert.match(api, /if-none-match/);
   assert.match(api, /res\.status\(304\)\.end\(\)/);
+});test('contest filters are mutually exclusive and top Bookmarked link is removed', () => {
+  assert.match(js, /const CONTEST_TAGS = new Set\(/);
+  for (const tag of ['HKMHASC','HKMO','IMO Prelim','MathConceptition','CHSML','CMO','CTST']) {
+    assert.ok(js.includes("'" + tag + "'"));
+  }
+  assert.match(js, /for \(const other of CONTEST_TAGS\) if \(other !== tag\) activeTags.delete\(other\)/);
+  assert.doesNotMatch(js, /<a href="\/problems\/bookmarked"/);
+});
+test('eight-character problem IDs stay on a single line while longer IDs can wrap', () => {
+  assert.match(js, /String\(prob\.id\)\.length > 8 \? ' long-id' : ''/);
+  assert.match(css, /\.col-id\.long-id\s*\{[^}]*white-space: normal/s);
+  assert.match(css, /\.col-id\s*\{[^}]*width: 112px;[^}]*white-space: nowrap/s);
 });
