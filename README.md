@@ -1,270 +1,180 @@
 # WYK Maths Team
 
-A web-based mathematics practice and assessment platform developed for a secondary school olympiad team.
+Production mathematics practice and assessment platform for a secondary-school olympiad team: **https://moj.wyk.edu.hk**.
 
----
+The application is a native JavaScript multi-page site backed by Vercel Serverless Functions and MongoDB Atlas. It includes a problem bank, numeric/script judging, AI-assisted grading, timed contests, head-to-head matches, a gamified study map, course readers, and an administrative console.
 
-## Overview
+## Repository layout
 
-WYK Maths Team is a production web application used for daily mathematical practice. It provides a problem bank, an automated judging system, AI-assisted evaluation of free-form responses, timed contests, head-to-head matches, a gamified study map, and an administrative console.
-
-The system has operated continuously and manages real student accounts, submissions, and assessment records.
-
----
-
-## Scope of This Repository
-
-This repository contains application source code only. The following resources are deliberately excluded and are not distributed with this project:
-
-- Problem statements, statement archives, and reference solutions
-- Student records, submission history, and account data
-- Grading rubrics and model prompt configurations
-- Environment secrets and deployment credentials
-
-Any local configuration required to operate the system is environment-specific and is not included.
-
----
-
-## Functional Scope
-
-### Judging
-
-The server-side `judge()` in `lib/submission.js` has two paths. The answer modes offered by the problem page prepare input for those paths:
-
-| Mechanism | Description |
-| --- | --- |
-| Numeric comparison | The submitted text must parse as a finite number and is accepted when `abs(user - ans) < 1e-6`. The server does not perform significant-figure handling or symbolic equivalence. Some front-end modes evaluate simple arithmetic expressions to a decimal first. |
-| Custom script | If a problem defines `logic`, the author-supplied JavaScript receives `(ans, userAnswer)` inside a QuickJS WebAssembly sandbox, subject to a 16 MB memory ceiling and a 1.5 second execution limit. A score of 100 counts as Accepted. |
-
-Problems without `logic` and without a numeric `ans` cannot be judged by the numeric path (they return a system error), so they should be authored with `logic` or scored through the AI steps flow.
-
-### AI-Assisted Evaluation and the Study Map
-
-Detailed working (`steps`) is sent to `/api/steps-grade` and graded by the configured language-model chain (currently a DeepSeek model routed through `lib/model-router.js`). A score of 100 is authoritative for acceptance: the endpoint records the submission and updates `userstats.states[problemId] = 'passed'`; lower scores are stored as partial/wrong. Handwritten photos go through the image grading path, which also records the resulting state. The model result is not merely advisory.
-
-The study map (`/map`, `map.html`) adds chapters, stele progress, energy, daily quests, chests and a token shop on top of the main problem bank. On the map, a normal solve costs 1 energy and a devil-stele solve costs 3; energy can be bought (120 energy for 50,000 tokens) or claimed from daily quests. Devil Passes are priced on the server from map progress, rating, time and quantity, and can fail on use depending on rating. Pass-cleared problems can be upsolved by hand; an upsolve Accepted through the main judge has a 10% chance to return one Devil Pass. Map solves verify that the main judge (`userstats.states`) already marked the problem passed, with the numeric/logic judge kept only as a fallback for direct requests.
-
-### Contests and Matches
-
-- Timed contests with registration, live standings, and post-contest result sheets
-- Head-to-head matches with spectator support
-- Contest problems are partitioned from the general problem bank
-
-### Supporting Systems
-
-- Achievement system with rarity tiers
-- Dual light/dark theming
-- Installable progressive web application with offline access to previously visited pages
-- Internal messaging, announcements, and audit logging
-- Administrative console covering users, problems, submissions, contests, and reports
-
----
-
-## Technical Architecture
-
-| Layer | Implementation |
-| --- | --- |
-| Client | Native JavaScript (ES2020+), no framework |
-| Styling | Hand-authored CSS with custom properties for theming |
-| Server | Vercel Serverless Functions (Node.js) |
-| Database | MongoDB Atlas |
-| Judging sandbox | QuickJS compiled to WebAssembly |
-| Mathematics typesetting | KaTeX |
-| Charting | amCharts 5 |
-| Iconography | Font Awesome |
-
-The client is a multi-page application of over 100 HTML documents (112 at the time of writing) and over 60 serverless modules under `api/` (including the `admin/`, `port/` and shared helper modules). Static assets carry content-derived version identifiers and are served with immutable caching; HTML documents are served with revalidation, so deployments propagate immediately.
-
-There is no build step. Files are deployed as authored.
-
-### Database connections
-
-Every endpoint goes through `lib/mongo.js`, which owns the single `MongoClient` for the
-process. Nothing else may construct one — a second client means a second pool, handshaking
-the same URI twice and spending the Atlas connection budget twice.
-
-Three mechanisms keep the pool inside its budget under concurrent load:
-
-- **One client, ever.** Concurrent first requests share one in-flight connect promise. Without
-  that deduplication, N simultaneous cold-start requests each built their own pool.
-- **A small pool.** `maxPoolSize` 5, `maxConnecting` 2, `maxIdleTimeMS` 30s, and
-  `waitQueueTimeoutMS` 8s — so a worst-case instance holds 7 connections, not 70. At 500
-  connections on a shared Atlas tier that leaves room for ~71 live instances.
-- **Per-instance back-pressure.** `wrapHandler` takes a slot before entering the handler, so
-  at most `MONGODB_MAX_INFLIGHT` (16) requests reach the driver at once. Fast handlers turn
-  over in milliseconds; slow ones would otherwise fill the driver's wait queue and fail late.
-  Endpoints that call an AI model for tens of seconds opt out with `{ gate: false }`.
-
-Cold start fails fast: the first request pays the handshake, anything arriving after
-`MONGODB_CONNECT_GRACE_MS` gets `503` + `Retry-After` instead of queueing behind it.
-
-`GET /api/db-health` reports the live numbers; `clientsCreated` must stay at 1.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `MONGODB_MAX_POOL` | 5 | Connections per instance |
-| `MONGODB_MAX_CONNECTING` | 2 | Simultaneous handshakes |
-| `MONGODB_MAX_IDLE_MS` | 30000 | Idle connection returned to Atlas |
-| `MONGODB_WAIT_QUEUE_MS` | 8000 | How long a query may wait for a free connection |
-| `MONGODB_MAX_INFLIGHT` | 16 | Requests allowed into the driver at once |
-| `MONGODB_CONNECT_GRACE_MS` | 4000 | Cold-start wait before `503` |
-| `MONGODB_GATE_TIMEOUT_MS` | 10000 | How long a request may queue for a slot |
-
-Worth knowing: the numbers above are deliberately conservative because a serverless
-function is a small, short-lived process, not an application server. Raising `maxPoolSize`
-does not make the site faster — it makes each instance a bigger consumer of a quota shared
-with every other instance, including the ones that have not booted yet.
-
-`npm run test:db` exercises all of this end to end: it starts the dev server, fires 50
-simultaneous cold-start requests, then 400 requests at 100 concurrency, then 200 more as a
-burst, and asserts `clientsCreated === 1`, zero 5xx, and that the gate never exceeds its cap.
-
----
-
-## Repository Layout
-
-```
-.
-├── *.html                 Public pages; subdirectories hold grouped routes
-├── api/                   Serverless endpoints, one module per action group
-├── lib/                   Shared server logic: authentication, error handling,
-│                          judging sandbox
-├── assets/
-│   ├── js/core/           Client foundation: transport, error reporting,
-│   │                      page lifecycle
-│   ├── js/pages/          Per-page scripts, extracted from their HTML documents
-│   └── css/pages/         Per-page stylesheets
-├── _template/             Scaffold for new pages
-├── tools/                 Development utilities: scaffolding, asset versioning,
-│                          auditing
-├── dev/                   Developer reference: per-page technical notes
-├── vercel.json            Routing and cache policy
-└── PAGEDETAIL.md          System overview for newcomers
+```text
+*.html                 Public pages and grouped routes
+api/                   Vercel serverless endpoints (one module per action group)
+lib/                   Shared server code: auth, Mongo pool, judging, AI/model helpers
+assets/js/core/        Client foundation: transport, auth, catalog cache, preferences
+assets/js/pages/       Per-page scripts
+assets/css/            Hand-authored CSS and theme tokens
+tools/                 Local server, asset versioning, bundling, audits
+tests/                 Node test suite (node:test)
+scripts/               Maintenance/import/check utilities
+private/               Local-only source material and operator files (gitignored)
+data/                  Local-only extracted content and assets (gitignored)
+vercel.json            Production routing and cache headers
 ```
 
----
+Student data, real problem-bank exports, secrets, and large media are **not** committed.
 
-## Asset versioning
+## Local development
 
-Every stylesheet and script is served with a content hash in the query string:
+Requirements: Node.js 24, npm, and access to the required services (normally MongoDB Atlas).
+
+```bash
+npm install
+# create .env.local with the required variables; never commit it
+npm run serve                 # node tools/serve.mjs, default http://127.0.0.1:3000
+node tools/serve.mjs 3100     # or choose a port
+```
+
+`tools/serve.mjs` reproduces the production shape locally:
+
+- Serves static files and maps `/api/<name>` to `api/<name>.js`.
+- Generates clean-URL page rewrites from `vercel.json`; no hand-maintained route list.
+- Rewrites external HTML `src`/`href` URLs to `/__cdn/x?u=…`, downloads them once, and caches them under `.dev-cache/cdn` (safe to delete). External CSS `url()`/`@import` references are cached too.
+- Serves HTML with `no-store`, so page changes appear on refresh.
+- By default reloads each API **entry module** per request. Shared ESM dependencies under `lib/` stay cached: restart the server (or use a fresh port) after editing `lib/`.
+- `--no-reload` or `SERVE_NO_RELOAD=1` caches API modules like production; `DEV_VERBOSE=1` logs endpoint timings.
+
+## Environment configuration
+
+Start from the fully commented [.env.example](.env.example): every variable is documented there with its purpose and where to obtain it.
+
+```bash
+cp .env.example .env.local
+# fill in real values in .env.local; it is gitignored
+npm run serve
+```
+
+`tools/serve.mjs` loads `.env.local` first, then `.env` without overriding values already present in the process environment. The minimum useful local setup is:
+
+| Variable | Purpose | Where to get it |
+|---|---|---|
+| `MONGODB_URI` | MongoDB connection string | MongoDB Atlas → Database → Connect → Drivers (database user + cluster host) |
+| `MONGODB_DB` | Database name (production: `wyk_math`) | Atlas database name |
+| `JWT_SECRET` | Signs login/session JWTs | Generate with `openssl rand -hex 32` |
+| `ALLOWED_DOMAIN` | Restricts school-email login domain | School Microsoft tenant/domain, e.g. `cloud.wyk.edu.hk` |
+
+Feature-specific variables can stay blank until that feature is used: DeepSeek/Qwen/Anthropic keys for AI grading, Cloudinary for uploads, GitHub tokens for static-asset publishing, Microsoft OAuth for SSO, Vercel token for deployment automation, and optional pool-tuning variables. Never commit `.env`, `.env.local`, or real secret values. On Vercel, add the same names under **Project Settings → Environment Variables** for Production/Preview/Development.
+
+All server endpoints must share the single pooled `MongoClient` from `lib/mongo.js`; do not instantiate another client per request.
+
+## Exposing localhost publicly (tunnel / “port forwarding without router access”)
+
+For temporary public previews, keep `node tools/serve.mjs` running on `http://127.0.0.1:3000` and open an outbound tunnel. No router port-forwarding or public IP is required.
+
+### Option A — Cloudflare Tunnel (free quick tunnel)
+
+```bash
+# install cloudflared: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+Cloudflare prints a public `https://<random>.trycloudflare.com` URL. For a stable hostname with a domain on Cloudflare:
+
+```bash
+cloudflared tunnel login
+cloudflared tunnel create moj-dev
+# ~/.cloudflared/config.yml:
+# tunnel: <tunnel-id>
+# credentials-file: /path/to/<tunnel-id>.json
+# ingress:
+#   - hostname: dev.example.com
+#     service: http://127.0.0.1:3000
+#   - service: http_status:404
+cloudflared tunnel route dns moj-dev dev.example.com
+cloudflared tunnel run moj-dev
+```
+
+### Option B — ngrok
+
+```bash
+# install from https://ngrok.com/download and authenticate once: ngrok config add-authtoken <token>
+ngrok http 3000
+```
+
+### Option C — reverse SSH via a VPS you control
+
+On the VPS, expose the reverse port with nginx/Caddy (TLS); from the local machine:
+
+```bash
+ssh -N -R 8080:127.0.0.1:3000 user@your-vps.example.com
+```
+
+Tunnel notes: update `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID`, Microsoft redirect URI, and `ALLOWED_DOMAIN` to match the public HTTPS URL when testing those flows. A local tunnel can reach your configured database and real accounts—use a test database when possible, stop the tunnel with `Ctrl+C` when finished, and never paste secrets into a tunneled page.
+
+## Judging and grading
+
+- **Numeric judge:** accepts a finite number within `1e-6` of the stored answer.
+- **Custom logic:** optional author JavaScript runs in a QuickJS WebAssembly sandbox (16 MB memory, 1.5 s limit); score 100 = Accepted.
+- **AI steps/image grading:** `/api/steps-grade` and `/api/image-grade` grade working and photos through the configured model chain; a score of 100 records acceptance.
+- Problems without numeric `ans` or custom `logic` need AI-graded modes or a proper judge implementation.
+
+## Assets and cache busting
+
+Vercel caches `/assets/**` as immutable. Every script/style reference therefore carries a content hash:
 
 ```html
-<script src="/assets/js/pages/my-skills.js?v=81c19169"></script>
+<script src="/assets/js/problems-list.js?v=25217204"></script>
 ```
 
-`/assets/**` is cached as immutable, so that hash is the only thing that makes a
-browser fetch a changed file. Edit a script without bumping its hash and every
-returning visitor keeps the old copy — the change looks like it never shipped.
+After editing JS/CSS/HTML:
 
-That failure mode has been hit three times: the skill detail card, the Vercel
-cost split, and the tutor panel opening at 0×0. Each time the code was correct
-in the repository and stale in the browser.
-
-### Automatic re-stamping
-
-A pre-commit hook now handles it:
-
-```sh
-node .githooks/install.mjs        # once per clone
+```bash
+node tools/version-assets.mjs        # rewrite hashes in HTML
+node tools/version-assets.mjs --check
+node tools/build-bundle.mjs --check  # shared scripts/bundle consistency
+node tools/build-bundle.mjs          # only when a bundled shared script changed
 ```
 
-This sets `core.hooksPath` to `.githooks`. From then on, any commit whose
-staged set touches `assets/` or `*.html` runs `tools/version-assets.mjs`,
-re-stages the rewritten files, and proceeds. Commits that touch neither are
-unaffected.
+Shared bundle lists live in `tools/build-bundle.mjs` and `assets/js/bundle-loader.js`; keep them in sync. Per-page scripts under `assets/js/pages/` and the problems stylesheet are loaded directly and only need version stamping.
 
-If `tools/version-assets.mjs` is missing — it is an operator script, not part of
-the distributed source — the hook exits quietly and nothing breaks.
+## Tests and checks
 
-### What still needs a manual build
-
-Stamping is not bundling. Thirteen head scripts and eight body scripts are
-concatenated into `bundle.head.<sha>.js` and `bundle.body.<sha>.js`, and
-`bundle-loader.js` points at them:
-
-```sh
-node tools/build-bundle.mjs
+```bash
+npm test                 # node --test tests/*.test.mjs
+npm run check:syntax     # JS/JSON syntax
+npm run check:versions   # asset fingerprints
+npm run test:db          # Mongo pool/concurrency test against local server
+npm run test:guards
 ```
 
-The hook does **not** run this. If you edited a bundled file — anything under
-`assets/js/` outside `assets/js/pages/`, plus `auth.js`, `sidebar.js`,
-`pd-script.js`, `script-panel.js` — run the build yourself before committing.
+## Deploy on Vercel
 
-These are **not** bundled and only need the version bump, which the hook does
-for you:
+### Option A — Git integration (recommended)
 
-```
-assets/js/pages/*.js
-assets/js/tutor.js
-assets/js/heartbeat.js
-```
+1. Push this repository to GitHub (`wyk-maths-team/source-code`, branch `main`).
+2. In Vercel Dashboard choose **Add New → Project → Import Git Repository**.
+3. Framework preset: **Other**. No client build is required (static pages + `api/*.js` functions are deployed as authored); Node.js version from `package.json` is 24.x. Install command `npm install`; leave Build Command empty unless you want `npm run check:syntax`.
+4. Add environment variables from `.env.example` under **Project Settings → Environment Variables** (Production, and Preview if needed). At minimum set `MONGODB_URI`, `MONGODB_DB`, `JWT_SECRET`, `ALLOWED_DOMAIN`.
+5. Deploy. Every subsequent push to `main` triggers a production deployment.
+6. Add the custom domain `moj.wyk.edu.hk` under **Domains** and configure DNS as Vercel instructs. Update `WEBAUTHN_ORIGIN=https://moj.wyk.edu.hk`, `WEBAUTHN_RP_ID=moj.wyk.edu.hk`, OAuth redirect URLs, then redeploy.
 
-### Adding a new page
+### Option B — Vercel CLI
 
-A new HTML page must carry `?v=` on every asset reference, otherwise the hook
-has no pattern to rewrite. Copy the `<head>` of an existing page.
-
-## Design Constraints
-
-The architecture reflects a small set of deliberate constraints rather than convention.
-
-**No build pipeline.** Introducing a bundler would require a compile step, a dependency graph, and a release artifact. The savings would be marginal: the application consists of many pages with comparatively simple interactions. Assets are therefore served as authored.
-
-**Framework independence.** The client is written against platform APIs. Shared behaviour is consolidated into a small foundation layer rather than inherited from a component model.
-
-**Immediate propagation.** Documents revalidate on each request and assets are fingerprinted by content. A deployment is visible to users on their next navigation, without cache invalidation procedures.
-
-**Uniform error contract.** All endpoints return a structured payload containing a status flag, a machine-readable code, a human-readable message, and a request identifier. Server-side diagnostic detail is restricted by caller privilege.
-
-
----
-
-## Recurring Failure Modes
-
-Three things have broken production more than once. They are recorded here because each one looked correct in the file that was edited.
-
-### The script list exists twice
-
-`bundle-loader.js` decides what to load based on `localStorage['moj:perf:bundle']`. **That flag is off by default**, so the normal path is the hand-written `LISTS.head.files` array inside the loader — not `bundle.head.<sha>.js`.
-
-`tools/build-bundle.mjs` keeps a second copy of the same list in `PARTS` to produce the bundle those few users get.
-
-Adding `core/img.js` to `PARTS` alone meant the bundle contained `window.imgUrl` while every ordinary visitor loaded thirteen separate files without it. Leaderboard, submission list and profile page all threw `ReferenceError: imgUrl is not defined` — and it reproduced in incognito, because nothing was cached wrongly.
-
-`tools/check-bundle-lists.mjs` now compares the two arrays and `build-bundle.mjs` exits non-zero when they drift.
-
-**When adding a shared script: change both lists, then run `node tools/build-bundle.mjs` and confirm it passes the check.**
-
-### Cloudinary signatures cover every parameter
-
-Uploads are signed by concatenating **all parameters except `file`, `api_key` and `signature`**, sorted alphabetically, then appending the API secret.
-
-`overwrite=true` was passed in the form but left out of the string being signed, so every upload returned `401 Invalid Signature`. The error message names the exact string Cloudinary built — read it rather than guessing.
-
-```js
-const signed = { overwrite: 'true', public_id, timestamp };
-const toSign = Object.keys(signed).sort().map(k => k + '=' + signed[k]).join('&') + secret;
+```bash
+npm install -g vercel
+vercel login
+vercel link                 # link this directory to the Vercel project
+# add secrets/variables for required environments, e.g.
+printf '%s' "$MONGODB_URI" | vercel env add MONGODB_URI production
+printf '%s' "$MONGODB_DB"  | vercel env add MONGODB_DB production
+printf '%s' "$JWT_SECRET"  | vercel env add JWT_SECRET production
+vercel --prod               # deploy production
 ```
 
-### `Add-Content -Encoding utf8` silently truncates files
+Use the Dashboard for bulk editing or repeat `vercel env add NAME preview` / `development` as needed. Environment-variable changes require a redeploy to take effect. Test with `vercel dev` or `vercel env pull .env.local` (keep pulled files local).
 
-Appending CSS in three passes with `Add-Content -Encoding utf8` produced a 3.6 KB file whose tail was cut mid-declaration, with Chinese comments mangled into mojibake. The rules simply were not there — and because the file still loaded with 200, it looked like a caching problem for three rounds of debugging.
+### Deployment notes
 
-**Write whole files with the file tools. Do not append to source files from PowerShell.**
-
-## Status
-
-The codebase is in active production use. It retains the ordinary accumulation of a long-running system: transitional modules, superseded approaches, and areas identified for revision. It is published as a working implementation rather than as a reference design.
-
-Map and study-system state is persisted in dedicated collections (`game_steles`, `game_progress`, `game_claims`, `game_daily`, `items`, `userstats`). Purchases, chest claims and daily-quest claims use atomic conditional updates so concurrent requests cannot double-spend tokens or duplicate rewards. The description in this README reflects the code at the time of writing; when documentation and implementation disagree, read the implementation.
-
----
-### Start server
-You may run node on tools/serve.mjs, this will open a localhost port.<br>
-Or you may push the entire folder to vercel, and input your .env to start.
----
-## License
-
-See [LICENSE](LICENSE).
-
-Problem content is not included in this repository. Rights to individual problems remain with their respective sources.
+- Large statement/figure assets are served from `wyk-math-team/static` through jsDelivr (`cdn.jsdelivr.net/gh/wyk-math-team/static@main/...`), not from this repository.
+- Bump/refresh `metadata.problemsVersion` after problem-bank writes so serverless catalog caches invalidate.
+- When changing database-backed content, validate IDs, answers, difficulty fields and image URLs before writing production.
+- Production uses real student accounts and records: protect `.env.local`, Vercel tokens, and production database credentials.
