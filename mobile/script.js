@@ -552,6 +552,14 @@
       return renderLogin(view);
     }
 
+    // Problems is desktop-only: use the exact same page instead of a separate mobile implementation.
+    if (route.name === 'problems') { location.replace('/problems'); return; }
+    if (route.name === 'problem') {
+      const pid = route.params[0] || '';
+      location.replace(pid ? '/problems/' + encodeURIComponent(pid) : '/problems');
+      return;
+    }
+
     highlightNav(route);
     updateBackButton(route);
     refreshTopbar();
@@ -1741,6 +1749,7 @@
     $$('#bottomNav .nav-item').forEach(b => {
       b.addEventListener('click', () => {
         const route = b.dataset.route;
+        if (route === 'problems') { location.href = '/problems'; return; }
         if (route === currentRoute().name) return;
         navigate(route);
       });
