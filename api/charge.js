@@ -2,15 +2,18 @@
 //
 // 規則：
 //   - 每 10,000 token 換 1 分鐘（基礎）
-//   - 第 N 次兌換（N 從 0 開始，每次 +1）會乘上 0.9^N，越換越少
+//   - 購買時間時，第 N 次兌換乘上 0.9^N，越換越少（沿用原邏輯）
 //   - 時間存在 users.charge = { seconds, count }
-//   - 可以手動把時間減掉（取整到分鐘，向上取整）
+//   - reduce 是遊玩扣時 API：每次實際扣費 = chargeCostMinutes(T_before)，成功後 T++
+//   - 兩次 reduce 相隔超過 S=5 分鐘，下一次呼叫前 T 重設為 0，所以該次扣 1 分鐘且扣後 T=1
+//   - 動態扣費可為小數分鐘（例如 1.1 min = 66s），不再向上取整
 // A stupid module, you don't need to know what's happening here.
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
 import { getTokenBalance } from '../lib/token.js';
+import { CHARGE_COOLDOWN_MS, nextChargeQuote, roundCharge } from '../lib/charge-pricing.js';
 
 const COST_PER_MINUTE = 10000;
 const DECAY = 0.9;
@@ -20,11 +23,14 @@ function readCharge(user) {
   return {
     seconds: Math.max(0, Number(c.seconds) || 0),
     count: Math.max(0, Number(c.count) || 0),
+    playTime: Math.max(0, Math.floor(Number(c.playTime) || 0)),
+    lastReduceAt: c.lastReduceAt || null,
   };
 }
 
-function snapshot(user, global) {
+function snapshot(user, global, now = Date.now()) {
   const c = readCharge(user);
+  const quote = nextChargeQuote(c, now);
   return {
     seconds: c.seconds,
     count: c.count,
@@ -32,6 +38,12 @@ function snapshot(user, global) {
     costPerMinute: COST_PER_MINUTE,
     nextMultiplier: Math.pow(DECAY, c.count),
     nextSeconds: 60 * Math.pow(DECAY, c.count),
+    playTime: quote.tBefore,
+    nextT: quote.tAfter,
+    nextCostMinutes: quote.costMinutes,
+    nextCostSeconds: quote.costSeconds,
+    cooldownMs: CHARGE_COOLDOWN_MS,
+    cooldownRemainingMs: quote.cooldownRemainingMs,
   };
 }
 
@@ -100,24 +112,35 @@ async function handler(req, res) {
       });
     }
 
-    // 減少時間（向上取整到分鐘）
+    // 遊玩扣時：每次呼叫的實際扣費 = chargeCostMinutes(T_before)，成功後 T++。
+    // T_before 是冷卻期間累積的遊玩次數；超過 S=5 分鐘未呼叫則重設，首呼叫 T_before=0。
     if (body.action === 'reduce') {
-      const minutes = Math.ceil(Number(body.minutes));
-      if (!Number.isFinite(minutes) || minutes <= 0) {
-        return res.status(400).json({ success: false, message: 'Minutes must be at least 1' });
-      }
-
       const doc = await users.findOne({ username }, { projection: { charge: 1 } });
       const c = readCharge(doc);
-      const delta = minutes * 60;
+      const now = Date.now();
+      const quote = nextChargeQuote(c, now);
+      // 可為小數：例如 T_before=1 時扣 1.1 分鐘 = 66 秒。不可再 Math.ceil 成整數。
+      const delta = quote.costSeconds;
 
       if (delta > c.seconds + 1e-6) {
-        return res.status(400).json({ success: false, message: 'Not enough time', seconds: c.seconds });
+        return res.status(400).json({
+          success: false,
+          message: 'Not enough time',
+          seconds: c.seconds,
+          requiredSeconds: delta,
+          requiredMinutes: quote.costMinutes,
+          playTime: quote.tBefore,
+        });
       }
 
+      const nextSeconds = Math.max(0, roundCharge(c.seconds - delta, 6));
       const upd = await users.updateOne(
         { username, 'charge.seconds': c.seconds },
-        { $set: { 'charge.seconds': Math.max(0, c.seconds - delta) } }
+        { $set: {
+          'charge.seconds': nextSeconds,
+          'charge.playTime': quote.tAfter,
+          'charge.lastReduceAt': new Date(now),
+        } }
       );
       if (!upd || upd.modifiedCount === 0) {
         return res.status(409).json({ success: false, message: 'Time changed, please retry' });
@@ -129,9 +152,13 @@ async function handler(req, res) {
       ]);
       return res.status(200).json({
         success: true,
-        message: '-' + minutes + ' min',
+        message: '-' + quote.costMinutes + ' min',
         removedSeconds: delta,
-        ...snapshot(fresh, balance.global),   // 要把 global 一起带回去，否则前端会把余额覆盖成 null
+        chargedMinutes: quote.costMinutes,
+        tBefore: quote.tBefore,
+        tAfter: quote.tAfter,
+        cooldownReset: quote.reset && quote.storedT > 0,
+        ...snapshot(fresh, balance.global, now),   // 要把 global 一起帶回去，否則前端會把餘額覆蓋成 null
       });
     }
 
