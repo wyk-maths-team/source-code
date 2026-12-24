@@ -1,7 +1,8 @@
-// charge.js —— 用 token 換時間
+// charge.js —— 用 token 換時間；reduce 依遊玩 streak T 動態扣時
 //
-// 左邊：滑條選要花多少 token（每 10,000 = 1 分鐘，第 N 次乘 0.9^N），綠色 Confirm 兌換。
-// 右邊：時間顯示 + 滑條（1 分鐘一檔）+ 紅色 Confirm 減少時間（樂觀更新，先動 UI）。
+// 左邊：滑條選要花多少 token（每 10,000 = 1 分鐘，沿用 count 的購買倍率），綠色 Confirm 兌換。
+// 右邊：時間顯示 + 下一次 charge 的動態扣費 + 紅色 Charge 按鈕。
+// reduce 每次成功呼叫扣 chargeCostMinutes(T_before) 分鐘，成功後 T++；冷卻 5 分鐘。
 (function () {
   'use strict';
 
@@ -19,8 +20,9 @@
 
   const timeDisplay = $('timeDisplay');
   const timeSub = $('timeSub');
-  const reduceSlider = $('reduceSlider');
   const reduceLabel = $('reduceLabel');
+  const reduceT = $('reduceT');
+  const reduceNote = $('reduceNote');
   const reduceBtn = $('reduceBtn');
 
   let state = null;
@@ -43,19 +45,15 @@
     return Number(n || 0).toLocaleString('en-US');
   }
 
+  function fmtMinutes(n) {
+    return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+  }
+
   // ── 渲染 ──
 
   function renderTime() {
     timeDisplay.textContent = fmtDuration(state.seconds);
-    timeSub.textContent = state.seconds > 0
-      ? 'Your banked time · ' + Math.floor(state.seconds / 60) + ' min available to remove'
-      : 'Your banked time';
-
-    const maxMin = Math.floor(state.seconds / 60);
-    reduceSlider.max = String(maxMin);
-    reduceSlider.disabled = maxMin < 1;
-    if (Number(reduceSlider.value) > maxMin) reduceSlider.value = maxMin;
-    updateReducePreview();
+    timeSub.textContent = 'Your banked time';
   }
 
   function renderBuy() {
@@ -74,9 +72,20 @@
     updateBuyPreview();
   }
 
+  function renderReduce() {
+    const t = Number(state.playTime) || 0;
+    const cost = Number(state.nextCostMinutes) || 1;
+    const enough = Number(state.seconds || 0) + 1e-6 >= Number(state.nextCostSeconds || cost * 60);
+    reduceT.textContent = 'Play streak T = ' + t;
+    reduceLabel.textContent = '-' + fmtMinutes(cost) + ' min';
+    reduceNote.textContent = 'Cost grows 10% per consecutive play minute and accelerates after T = 30. Idle for more than 5 minutes resets T to 0 before the next charge.';
+    reduceBtn.disabled = busy || !enough;
+  }
+
   function render() {
     renderTime();
     renderBuy();
+    renderReduce();
   }
 
   function updateBuyPreview() {
@@ -86,12 +95,6 @@
     buyTokens.textContent = fmtTokens(tokens) + ' / ' + fmtTokens(state.global) + ' tokens';
     buyPreview.textContent = '+' + fmtDuration(seconds);
     buyBtn.disabled = busy || tokens < COST_PER_MINUTE;
-  }
-
-  function updateReducePreview() {
-    const mins = Math.ceil(Number(reduceSlider.value) || 0);
-    reduceLabel.textContent = '-' + mins + ' min';
-    reduceBtn.disabled = busy || mins < 1;
   }
 
   // ── 動作 ──
@@ -140,26 +143,30 @@
       busy = false;
       buyBtn.textContent = 'Confirm';
       updateBuyPreview();
-      updateReducePreview();
+      renderReduce();
     }
   }
 
   async function reduce() {
     if (busy) return;
-    const mins = Math.ceil(Number(reduceSlider.value) || 0);
-    if (mins < 1) return;
+    const before = Number(state.seconds) || 0;
+    const delta = Number(state.nextCostSeconds) || 60;
+    if (delta > before + 1e-6) {
+      if (window.DSHUI) DSHUI.toast('Not enough time', 'err');
+      renderReduce();
+      return;
+    }
 
-    // 樂觀更新：先減 UI
-    const before = state.seconds;
-    state.seconds = Math.max(0, before - mins * 60);
-    reduceSlider.value = '0';
+    // 樂觀更新：先扣 UI，金額由伺服器下一次回應校正
+    state.seconds = Math.max(0, before - delta);
     renderTime();
 
     busy = true;
-    updateReducePreview();
+    reduceBtn.disabled = true;
+    reduceBtn.textContent = 'Charging…';
 
     try {
-      const res = await API.post('/api/charge', { action: 'reduce', minutes: mins });
+      const res = await API.post('/api/charge', { action: 'reduce' });
       if (!res.success) throw new Error(res.message || 'Failed');
       state = Object.assign({}, state, res);
       render();
@@ -168,10 +175,11 @@
       // 失敗回滾
       state.seconds = before;
       renderTime();
-      if (window.DSHUI) DSHUI.toast(e.message || 'Failed to remove time', 'err');
+      if (window.DSHUI) DSHUI.toast(e.message || 'Failed to charge', 'err');
     } finally {
       busy = false;
-      updateReducePreview();
+      reduceBtn.textContent = 'Charge';
+      renderReduce();
       updateBuyPreview();
     }
   }
@@ -179,7 +187,6 @@
   // ── 綁定 ──
 
   buySlider.addEventListener('input', updateBuyPreview);
-  reduceSlider.addEventListener('input', updateReducePreview);
   buyBtn.addEventListener('click', buy);
   reduceBtn.addEventListener('click', reduce);
 
