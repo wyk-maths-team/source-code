@@ -10,6 +10,9 @@
     },
     "api/admin-recalculate*": {
       "maxDuration": 300
+    },
+    "api/ai*": {
+      "maxDuration": 300
     }
   },
   "headers": [
@@ -321,6 +324,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/ai",
+      "destination": "/api/ai?__ai_path="
+    },
+    {
+      "source": "/ai/:path*",
+      "destination": "/api/ai?__ai_path=:path*"
+    },
     {
       "source": "/backup",
       "destination": "/backup.html"

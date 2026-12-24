@@ -59,6 +59,21 @@ app.use('/api', async (req, res) => {
   }
 });
 
+// ── AI gateway：/ai/... → api/ai.js（与 Vercel rewrite 相同的外部路径）──
+app.use('/ai', async (req, res) => {
+  req.aiPath = req.path.replace(/^\/+/, '');
+  try {
+    const file = path.join(ROOT, 'api', 'ai.js');
+    const spec = pathToFileURL(file).href + (NO_RELOAD ? '' : '?t=' + Date.now());
+    const mod = NO_RELOAD && _modCache.has(spec) ? _modCache.get(spec) : await import(spec);
+    if (NO_RELOAD) _modCache.set(spec, mod);
+    await mod.default(req, res);
+  } catch (e) {
+    console.error('[ai]', e);
+    if (!res.headersSent) res.status(500).json({ error: { message: 'Internal proxy error', type: 'server_error' } });
+  }
+});
+
 // ── CDN 代理：/__cdn/<host>/<path> ─────────────────────
 // 页面里的外网地址在开发模式下会被改写成这个前缀，命中缓存就直接回本地文件。
 const CDN_PREFIX = '/__cdn';
