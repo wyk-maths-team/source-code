@@ -4,9 +4,9 @@
 //   - 每 10,000 token 換 1 分鐘（基礎）
 //   - 購買時間時，第 N 次兌換乘上 0.9^N，越換越少（沿用原邏輯）
 //   - 時間存在 users.charge = { seconds, count }
-//   - reduce 是遊玩扣時 API：每次實際扣費 = chargeCostMinutes(T_before)，成功後 T++
-//   - 兩次 reduce 相隔超過 S=5 分鐘，下一次呼叫前 T 重設為 0，所以該次扣 1 分鐘且扣後 T=1
-//   - 動態扣費可為小數分鐘（例如 1.1 min = 66s），不再向上取整
+//   - reduce 是遊玩扣時 API：呼叫要求 X 秒，實際扣費 = X × (1 + growthRate(T_before))，成功後 T++
+//   - 兩次 reduce 相隔超過 S=5 分鐘，下一次呼叫前 T 重設為 0，所以該次 growth=0、實扣=X 且扣後 T=1
+//   - 動態倍率可令實扣為小數秒（例如要求 60s、T_before=1 → 66s），不再向上取整
 // A stupid module, you don't need to know what's happening here.
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
@@ -42,6 +42,8 @@ function snapshot(user, global, now = Date.now()) {
     nextT: quote.tAfter,
     nextCostMinutes: quote.costMinutes,
     nextCostSeconds: quote.costSeconds,
+    nextGrowthRate: quote.growthRate,
+    nextChargeMultiplier: quote.multiplier,
     cooldownMs: CHARGE_COOLDOWN_MS,
     cooldownRemainingMs: quote.cooldownRemainingMs,
   };
@@ -112,14 +114,23 @@ async function handler(req, res) {
       });
     }
 
-    // 遊玩扣時：每次呼叫的實際扣費 = chargeCostMinutes(T_before)，成功後 T++。
+    // 遊玩扣時：呼叫要求 X 秒，實際扣費 = X × (1 + growthRate(T_before))，成功後 T++。
     // T_before 是冷卻期間累積的遊玩次數；超過 S=5 分鐘未呼叫則重設，首呼叫 T_before=0。
     if (body.action === 'reduce') {
+      // 保留原 API 的 minutes 欄位；只移除向上取整，允許小數分鐘（例如 0.5 = 30 秒）。
+      const requestedMinutes = Number(body.minutes);
+      if (!Number.isFinite(requestedMinutes) || requestedMinutes <= 0) {
+        return res.status(400).json({ success: false, message: 'Minutes must be positive' });
+      }
+      const requestedSeconds = roundCharge(requestedMinutes * 60, 6);
+      if (requestedSeconds <= 0) {
+        return res.status(400).json({ success: false, message: 'Requested duration is too small' });
+      }
       const doc = await users.findOne({ username }, { projection: { charge: 1 } });
       const c = readCharge(doc);
       const now = Date.now();
-      const quote = nextChargeQuote(c, now);
-      // 可為小數：例如 T_before=1 時扣 1.1 分鐘 = 66 秒。不可再 Math.ceil 成整數。
+      const quote = nextChargeQuote(c, now, requestedSeconds);
+      // 實扣 = X × (1 + growthRate(T_before))，可為小數秒；不可再 Math.ceil 成整數。
       const delta = quote.costSeconds;
 
       if (delta > c.seconds + 1e-6) {
@@ -127,8 +138,11 @@ async function handler(req, res) {
           success: false,
           message: 'Not enough time',
           seconds: c.seconds,
+          requestedSeconds: quote.requestedSeconds,
           requiredSeconds: delta,
           requiredMinutes: quote.costMinutes,
+          growthRate: quote.growthRate,
+          multiplier: quote.multiplier,
           playTime: quote.tBefore,
         });
       }
@@ -154,7 +168,10 @@ async function handler(req, res) {
         success: true,
         message: '-' + quote.costMinutes + ' min',
         removedSeconds: delta,
+        requestedSeconds: quote.requestedSeconds,
         chargedMinutes: quote.costMinutes,
+        growthRate: quote.growthRate,
+        multiplier: quote.multiplier,
         tBefore: quote.tBefore,
         tAfter: quote.tAfter,
         cooldownReset: quote.reset && quote.storedT > 0,
