@@ -12,6 +12,7 @@ import { findUserActiveContests } from '../lib/submission.js';
 import { guestBlockedFromProblem } from '../lib/guestGuard.js';
 import { excludeFromBank } from '../lib/bankFilter.js';
 import { isSmallGroup, filterInnerImages } from '../lib/inner-images.js';
+import { listSchoolUsernames, findSchoolMember, canManageMember } from '../lib/schools.js';
 //説明：所有的題目相關的操作都在這裏。
 // ============== 輔助函數 ==============
 // ============== 輔助函數 ==============
@@ -154,7 +155,8 @@ async function handler(req, res) {
     return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
 
-  req.user = { username: decoded.username, role: decoded.role };
+  // 保留 schoolId：下面所有学校隔离判断都依赖管理员所属学校，不能把 effectiveSchoolId 丢掉（丢掉会默认成 WYK）。
+  req.user = { username: decoded.username, role: decoded.role, schoolId: decoded.schoolId };
 
   const db = await connectToDatabase();
   const action = req.query.action || (req.body && req.body.action);
@@ -492,8 +494,14 @@ async function handler(req, res) {
       const problem = await db.collection('problems').findOne({ id });
       if (!problem) return res.status(404).json({ success: false, message: 'Problem not found' });
 
+      // 学校隔离：admin 的「整题重判」只重判本校学生的提交；root 才重判全站。
+      const subFilter = { problemId: id };
+      if (req.user.role !== 'root') {
+        const names = (await listSchoolUsernames(db, req.user)) || [];
+        subFilter.username = { $in: names };
+      }
       const subs = await db.collection('submissions')
-        .find({ problemId: id }, { projection: { subid: 1, username: 1, problemId: 1, type: 1, answer: 1, image: 1, status: 1 } })
+        .find(subFilter, { projection: { subid: 1, username: 1, problemId: 1, type: 1, answer: 1, image: 1, status: 1 } })
         .toArray();
 
       if (!subs.length) {
@@ -567,6 +575,15 @@ async function handler(req, res) {
       if (!id) return res.status(400).json({ success: false, message: 'Missing discussion id' });
       let oid;
       try { oid = new ObjectId(id); } catch { return res.status(400).json({ success: false, message: 'Invalid ID' }); }
+      const post = await db.collection('discussions').findOne({ _id: oid }, { projection: { username: 1 } });
+      if (!post) return res.status(404).json({ success: false, message: 'Post not found' });
+      // 学校隔离：admin 只能删除本校学生的讨论；root 不受限。
+      if (req.user.role !== 'root' && post.username !== req.user.username) {
+        const author = await findSchoolMember(db, post.username);
+        if (!canManageMember(req.user, author)) {
+          return res.status(403).json({ success: false, message: 'Admins can only moderate discussions from students in their own school' });
+        }
+      }
       const result = await db.collection('discussions').deleteOne({ _id: oid });
       if (result.deletedCount === 0) return res.status(404).json({ success: false, message: 'Post not found' });
       await auditLog(db, 'delete_discussion', { id }, req.user.username, 'warn');
@@ -582,6 +599,14 @@ async function handler(req, res) {
       const likes = likesRaw;
       let oid;
       try { oid = new ObjectId(id); } catch { return res.status(400).json({ success: false, message: 'Invalid ID' }); }
+      const post = await db.collection('discussions').findOne({ _id: oid }, { projection: { username: 1 } });
+      if (!post) return res.status(404).json({ success: false, message: 'Post not found' });
+      if (req.user.role !== 'root' && post.username !== req.user.username) {
+        const author = await findSchoolMember(db, post.username);
+        if (!canManageMember(req.user, author)) {
+          return res.status(403).json({ success: false, message: 'Admins can only moderate discussions from students in their own school' });
+        }
+      }
       const result = await db.collection('discussions').updateOne(
         { _id: oid },
         { $set: { likes: Number(likes) } }
@@ -829,7 +854,12 @@ async function handler(req, res) {
 
     if (req.method === 'GET') {
       if (!isAdminUser(req.user)) return res.status(403).json({ success: false, message: 'Admin only' });
-      const reports = await db.collection('reports').find({}).sort({ resolved: 1, timestamp: -1 }).toArray();
+      let filter = {};
+      if (req.user.role !== 'root') {
+        const names = (await listSchoolUsernames(db, req.user)) || [];
+        filter = { username: { $in: names } };
+      }
+      const reports = await db.collection('reports').find(filter).sort({ resolved: 1, timestamp: -1 }).toArray();
       return res.status(200).json({ success: true, reports });
     }
 
@@ -840,6 +870,14 @@ async function handler(req, res) {
       let oid;
       try { oid = new ObjectId(reportId); }
       catch { return res.status(400).json({ success: false, message: 'Invalid ID' }); }
+      const report = await db.collection('reports').findOne({ _id: oid }, { projection: { username: 1 } });
+      if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
+      if (req.user.role !== 'root') {
+        const reporter = await findSchoolMember(db, report.username);
+        if (!canManageMember(req.user, reporter)) {
+          return res.status(403).json({ success: false, message: 'Admins can only handle reports from students in their own school' });
+        }
+      }
       const result = await db.collection('reports').updateOne({ _id: oid }, { $set: { resolved: !!resolved } });
       if (result.matchedCount === 0) return res.status(404).json({ success: false, message: 'Report not found' });
       return res.status(200).json({ success: true, message: 'Report updated' });
@@ -852,6 +890,14 @@ async function handler(req, res) {
       let oid;
       try { oid = new ObjectId(reportId); }
       catch { return res.status(400).json({ success: false, message: 'Invalid ID' }); }
+      const report = await db.collection('reports').findOne({ _id: oid }, { projection: { username: 1 } });
+      if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
+      if (req.user.role !== 'root') {
+        const reporter = await findSchoolMember(db, report.username);
+        if (!canManageMember(req.user, reporter)) {
+          return res.status(403).json({ success: false, message: 'Admins can only delete reports from students in their own school' });
+        }
+      }
       const result = await db.collection('reports').deleteOne({ _id: oid });
       if (result.deletedCount === 0) return res.status(404).json({ success: false, message: 'Report not found' });
       return res.status(200).json({ success: true, message: 'Report deleted' });
