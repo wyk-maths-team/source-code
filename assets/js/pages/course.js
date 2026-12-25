@@ -73,8 +73,8 @@
   };
 
   const root = document.getElementById('courseRoot');
-  // Per-document problem cache: every problem is fetched at most once while this page is alive.
-  // A real browser refresh creates a new JS context, which clears this Map and revalidates from the API.
+  // Per-course problem cache: first load batch-fetches all B problems into IndexedDB;
+  // later loads reuse it while the global problemsVersion matches, and replace it when stale.
   function deferImages(container) {
     if (!container) return;
     container.querySelectorAll('img').forEach(function (img) {
@@ -83,15 +83,119 @@
     });
   }
   const courseProblemCache = new Map();
-  function loadCourseProblem(pid) {
-    if (!courseProblemCache.has(pid)) {
-      const pending = API.get('/api/problem?action=page&id=' + encodeURIComponent(pid)).then(function (res) {
-        if (!res || !res.problem) throw new Error('Problem not available');
-        return res.problem;
-      }).catch(function (err) { courseProblemCache.delete(pid); throw err; });
-      courseProblemCache.set(pid, pending);
+  const courseProblemPending = new Map();
+  let courseProblemCacheReady = Promise.resolve();
+  const COURSE_CACHE_DB = 'wyk_course_problems';
+  const COURSE_CACHE_STORE = 'courses';
+  let courseCacheDbPromise = null;
+
+  function openCourseCacheDb() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB unavailable'));
+    if (!courseCacheDbPromise) {
+      courseCacheDbPromise = new Promise(function (resolve, reject) {
+        var req;
+        try { req = window.indexedDB.open(COURSE_CACHE_DB, 1); } catch (e) { reject(e); return; }
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(COURSE_CACHE_STORE)) db.createObjectStore(COURSE_CACHE_STORE);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error('IndexedDB open failed')); };
+        req.onblocked = function () { reject(new Error('IndexedDB blocked')); };
+      }).catch(function (err) { courseCacheDbPromise = null; throw err; });
     }
-    return courseProblemCache.get(pid);
+    return courseCacheDbPromise;
+  }
+  function courseCacheGet(key) {
+    return openCourseCacheDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(COURSE_CACHE_STORE, 'readonly');
+        var req = tx.objectStore(COURSE_CACHE_STORE).get(key);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error || new Error('IndexedDB read failed')); };
+      });
+    });
+  }
+  function courseCachePut(key, value) {
+    return openCourseCacheDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(COURSE_CACHE_STORE, 'readwrite');
+        tx.objectStore(COURSE_CACHE_STORE).put(value, key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error || new Error('IndexedDB write failed')); };
+        tx.onabort = function () { reject(tx.error || new Error('IndexedDB write aborted')); };
+      });
+    });
+  }
+  function courseProblemCacheKey(track, id) {
+    var user = (typeof window.getCurrentUser === 'function' ? window.getCurrentUser() : null) || {};
+    return 'user:' + (user.username || 'anon') + ':course:' + track + '/' + id;
+  }
+  function hydrateCourseProblemCache(map, ids) {
+    courseProblemCache.clear();
+    var source = map && typeof map === 'object' ? map : {};
+    ids.forEach(function (pid) { if (source[pid] && source[pid].id) courseProblemCache.set(pid, source[pid]); });
+    return courseProblemCache.size;
+  }
+  function prepareCourseProblemCache(track, id, pids) {
+    var ids = Array.from(new Set((pids || []).map(function (p) { return String(p || '').trim(); }).filter(function (p) { return /^B/.test(p); }))).sort();
+    courseProblemPending.clear();
+    if (!ids.length) { courseProblemCache.clear(); courseProblemCacheReady = Promise.resolve(); return courseProblemCacheReady; }
+    var key = courseProblemCacheKey(track, id);
+    var idsKey = ids.join(',');
+    var task = (async function () {
+      var cached = null;
+      try { cached = await courseCacheGet(key); } catch (e) { cached = null; }
+      var cachedUsable = !!(cached && cached.idsKey === idsKey && cached.problems && typeof cached.problems === 'object');
+      if (cachedUsable) {
+        var serverVersion = null;
+        try {
+          var versionRes = await API.get('/api/problem?checkVersion=1');
+          if (versionRes && versionRes.success) serverVersion = Number(versionRes.version) || 0;
+        } catch (e) { /* offline: reuse whatever IndexedDB has */ }
+        if (serverVersion === null || Number(cached.version) === serverVersion) {
+          hydrateCourseProblemCache(cached.problems, ids);
+          window.__courseProblemCacheInfo = { source: 'indexeddb', version: Number(cached.version) || 0, count: courseProblemCache.size, requestedAt: Date.now() };
+          return window.__courseProblemCacheInfo;
+        }
+      }
+      try {
+        var res = await API.get('/api/problem?ids=' + encodeURIComponent(ids.join(',')) + '&withStatement=1');
+        if (!res || !res.success || !Array.isArray(res.problems)) throw new Error('Batch problem request failed');
+        var map = {};
+        res.problems.forEach(function (p) { if (p && p.id) map[p.id] = p; });
+        hydrateCourseProblemCache(map, ids);
+        var version = Number(res.version) || 0;
+        try { await courseCachePut(key, { version: version, idsKey: idsKey, problems: map, savedAt: Date.now() }); } catch (e) { /* memory cache still works */ }
+        window.__courseProblemCacheInfo = { source: 'batch', version: version, count: courseProblemCache.size, requestedAt: Date.now() };
+        return window.__courseProblemCacheInfo;
+      } catch (e) {
+        if (cachedUsable) {
+          hydrateCourseProblemCache(cached.problems, ids);
+          window.__courseProblemCacheInfo = { source: 'indexeddb-stale', version: Number(cached.version) || 0, count: courseProblemCache.size, requestedAt: Date.now() };
+          return window.__courseProblemCacheInfo;
+        }
+        window.__courseProblemCacheInfo = { source: 'none', error: String(e && e.message || e), count: 0, requestedAt: Date.now() };
+        return window.__courseProblemCacheInfo;
+      }
+    })();
+    courseProblemCacheReady = task.catch(function () { return null; });
+    return courseProblemCacheReady;
+  }
+  function loadCourseProblem(pid) {
+    if (courseProblemCache.has(pid)) return Promise.resolve(courseProblemCache.get(pid));
+    return courseProblemCacheReady.catch(function () {}).then(function () {
+      if (courseProblemCache.has(pid)) return courseProblemCache.get(pid);
+      if (!courseProblemPending.has(pid)) {
+        const pending = API.get('/api/problem?action=page&id=' + encodeURIComponent(pid)).then(function (res) {
+          if (!res || !res.problem) throw new Error('Problem not available');
+          courseProblemCache.set(pid, res.problem);
+          return res.problem;
+        }).catch(function (err) { courseProblemPending.delete(pid); throw err; });
+        courseProblemPending.set(pid, pending);
+      }
+      return courseProblemPending.get(pid);
+    });
   }
 
   // 草稿：直接复用题目页 steps 输入框的存储（pd_workbench_drafts:<pid>），
@@ -242,6 +346,7 @@
   // ─────────── 四张卡片（三个 track + Papers）───────────
   async function renderTracks() {
     root.classList.remove('wide');
+    root.classList.remove('course-wrap--book');
     const paperCard = `
         <a class="track-card track-Papers" href="/course/papers">
           <div class="tc-code">P</div>
@@ -281,6 +386,7 @@
   // ─────────── 某个领域的课程列表 ───────────
   async function renderList(track) {
     root.classList.remove('wide');
+    root.classList.remove('course-wrap--book');
     const t = TRACKS[track];
     if (!t) { root.innerHTML = '<div class="course-empty">Unknown track.</div>'; return; }
 
@@ -306,7 +412,7 @@
         <tr class="course-row" data-href="${href}" tabindex="0" role="link">
           <td class="col-id">${esc(c.id)}</td>
           <td class="col-topic">
-            <a href="${href}">${esc(c.topic || '(untitled)')}</a>
+            <a href="${href}">${esc(c.topic || '(untitled)')}</a>${c.format === 'book' ? '<span class="book-format-mark">读本</span>' : ''}
           </td>
           <td class="col-progress">
             <div class="progbar ${cls}"><i style="width:${pct}%"></i></div>
@@ -346,141 +452,231 @@
     });
   }
 
-  // ─────────── Book reader: clean cover/front matter, TOC anchors, accordion by small chapter ───────────
+  // ─────────── Book reader: cover, continuous chapters, margin TOC and numbered inline exercises ───────────
   function tidyHeading(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   function prefersReducedMotion() {
     try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
 
-  function animateBookAccordion(details, shouldOpen, animate) {
-    if (!details) return Promise.resolve(false);
-    var body = details.querySelector(':scope > .book-accordion__body');
-    if (!body) { details.open = !!shouldOpen; return Promise.resolve(true); }
-    if (details.open === !!shouldOpen) return Promise.resolve(true);
-    var canAnimate = !!animate && !prefersReducedMotion() && typeof body.animate === 'function';
-    if (!canAnimate) { details.open = !!shouldOpen; body.style.height = ''; body.style.opacity = ''; details.classList.toggle('is-open', !!shouldOpen); return Promise.resolve(true); }
-    if (details.dataset.accordionBusy === '1') return Promise.resolve(false);
-    details.dataset.accordionBusy = '1';
-    var targetHeight = 0;
-    var animation;
-    try {
-      if (shouldOpen) {
-        details.open = true;
-        details.classList.add('is-open');
-        targetHeight = body.scrollHeight;
-        animation = body.animate([
-          { height: '0px', opacity: 0 }, { height: targetHeight + 'px', opacity: 1 }
-        ], { duration: 260, easing: 'cubic-bezier(.2,.72,.25,1)' });
-      } else {
-        targetHeight = body.scrollHeight;
-        animation = body.animate([
-          { height: targetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }
-        ], { duration: 190, easing: 'cubic-bezier(.4,0,.8,.4)' });
-      }
-    } catch (e) {
-      details.open = !!shouldOpen; delete details.dataset.accordionBusy;
-      details.classList.toggle('is-open', !!shouldOpen); return Promise.resolve(true);
-    }
-    return animation.finished.catch(function () {}).then(function () {
-      if (!shouldOpen) { details.open = false; details.classList.remove('is-open'); }
-      body.style.height = ''; body.style.opacity = '';
-      delete details.dataset.accordionBusy;
-      return true;
-    });
+  function bookChapterTitle(n) {
+    var cn = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    return cn[Number(n)] || String(n);
   }
 
-  function prepareBookReader(contentEl) {
+  function prepareEditorialBook(contentEl) {
+    if (window.__courseBookSpy) {
+      try { window.__courseBookSpy.disconnect(); } catch (e) {}
+      window.__courseBookSpy = null;
+    }
     var nodes = Array.prototype.slice.call(contentEl.children);
     contentEl.textContent = '';
     var frag = document.createDocumentFragment();
     var mode = 'skip';
     var chapter = null;
     var inner = null;
+    var prefaceBody = null;
     var toc = [];
+    var chapterNo = '';
+    var chapterTitle = '';
+    var exerciseSeq = 0;
 
     nodes.forEach(function (node) {
       var tag = node.tagName;
       if (tag === 'H2') {
         var title = tidyHeading(node.textContent);
-        // Front matter/old static contents are removed. The new TOC below is generated from real small chapters.
-        if (title === '内容简介' || title === '前言' || title === '目录') { mode = 'skip'; inner = null; return; }
+        // Cover metadata and the printed CIP page are replaced by the course cover; raw TOC is rebuilt below.
+        if (title === '内容简介' || title === '目录') {
+          mode = 'skip'; inner = null; prefaceBody = null; return;
+        }
+        if (title === '前言') {
+          mode = 'preface';
+          chapter = null; inner = null;
+          var pd = document.createElement('details');
+          pd.className = 'book-preface';
+          var ps = document.createElement('summary');
+          ps.className = 'book-preface__summary';
+          var pl = document.createElement('span'); pl.className = 'book-preface__label'; pl.textContent = '卷首语';
+          var pt = document.createElement('span'); pt.className = 'book-preface__title'; pt.textContent = '前言';
+          var pa = document.createElement('span'); pa.className = 'book-preface__by'; pa.textContent = '周春荔';
+          var pg = document.createElement('span'); pg.className = 'book-preface__toggle'; pg.setAttribute('aria-hidden', 'true');
+          ps.appendChild(pl); ps.appendChild(pt); ps.appendChild(pa); ps.appendChild(pg);
+          pd.appendChild(ps);
+          prefaceBody = document.createElement('div'); prefaceBody.className = 'book-preface__body';
+          pd.appendChild(prefaceBody);
+          frag.appendChild(pd);
+          return;
+        }
         mode = 'chapter';
-        var cm = /^第\s*(\d+)\s*章/.exec(title);
-        var chNum = cm ? cm[1] : String(frag.querySelectorAll('.book-chapter').length + 1);
+        prefaceBody = null;
+        var cm = /^第\s*(\d+)\s*章[\s\u3000]*(.*)$/.exec(title);
+        var num = cm ? cm[1] : String(frag.querySelectorAll('.book-chapter').length + 1);
+        chapterNo = num;
+        chapterTitle = cm ? cm[2] : title;
         chapter = document.createElement('section');
         chapter.className = 'book-chapter';
-        chapter.id = 'chapter-' + chNum;
+        chapter.id = 'chapter-' + num;
+        chapter.dataset.chapter = num;
+        var header = document.createElement('header');
+        header.className = 'book-chapter__header';
+        header.dataset.chapter = String(num).padStart(2, '0');
+        var eyebrow = document.createElement('span');
+        eyebrow.className = 'book-chapter__eyebrow';
+eyebrow.textContent = '第' + bookChapterTitle(num) + '章  ·  CHAPTER ' + String(num).padStart(2, '0');
         node.className = 'book-chapter__title';
-        chapter.appendChild(node);
+        node.textContent = chapterTitle;
+        header.appendChild(eyebrow);
+        header.appendChild(node);
+        chapter.appendChild(header);
         frag.appendChild(chapter);
         inner = null;
         return;
       }
-      if (mode === 'skip') return; // drop cover, author/publisher, preface, introduction and raw static TOC
+      if (mode === 'skip') return;
+      if (mode === 'preface') {
+        if (prefaceBody) prefaceBody.appendChild(node);
+        return;
+      }
       if (tag === 'H3') {
         var raw = tidyHeading(node.textContent);
         var m = /^(\d+(?:\.\d+)+)\s*(.*)$/.exec(raw);
-        var num = m ? m[1] : String(toc.length + 1);
+        var sNum = m ? m[1] : String(toc.length + 1);
         var label = m ? m[2] : raw;
-        var id = 'sec-' + num.replace(/\./g, '-');
-        var details = document.createElement('details');
-        details.className = 'book-accordion';
-        details.id = id;
-        details.dataset.section = num;
-        var summary = document.createElement('summary');
-        summary.className = 'book-accordion__summary';
-        var hash = document.createElement('span'); hash.className = 'ba-hash'; hash.textContent = '#';
-        var idx = document.createElement('span'); idx.className = 'ba-index'; idx.textContent = num;
-        var labelEl = document.createElement('span'); labelEl.className = 'ba-title'; labelEl.textContent = label;
-        var indicator = document.createElement('span'); indicator.className = 'ba-toggle'; indicator.setAttribute('aria-hidden', 'true');
-        summary.appendChild(hash); summary.appendChild(idx); summary.appendChild(labelEl); summary.appendChild(indicator);
-        var body = document.createElement('div'); body.className = 'book-accordion__body';
-        inner = document.createElement('div'); inner.className = 'book-accordion__inner';
-        body.appendChild(inner); details.appendChild(summary); details.appendChild(body);
-        details._bookLabel = label;
-        summary.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          animateBookAccordion(details, !details.open, true);
-        });
-        chapter.appendChild(details);
-        toc.push({ id: id, num: num, title: label });
+        var id = 'sec-' + sNum.replace(/\./g, '-');
+        var section = document.createElement('section');
+        section.className = 'book-section';
+        section.id = id;
+        section.dataset.section = sNum;
+        var head = document.createElement('header');
+        head.className = 'book-section__head';
+        var numEl = document.createElement('span');
+        numEl.className = 'book-section__num';
+        numEl.textContent = sNum;
+        node.className = 'book-section__title';
+        node.textContent = label;
+        head.appendChild(numEl);
+        head.appendChild(node);
+        section.appendChild(head);
+        inner = document.createElement('div');
+        inner.className = 'book-section__body';
+        section.appendChild(inner);
+        chapter.appendChild(section);
+        toc.push({ id: id, num: sNum, title: label, chapterNo: chapterNo, chapterTitle: chapterTitle });
         return;
       }
+      if (tag === 'H4') node.classList.add('book-subhead');
+      var isPlaceholder = tag === 'DIV' && (
+        node.hasAttribute('pid') ||
+        (node.children.length === 0 && !node.textContent.trim() && /^B\d+C\d+Q\d+$/.test(node.id))
+      );
+      if (isPlaceholder) node.dataset.exerciseNo = String(++exerciseSeq).padStart(3, '0');
       if (inner) inner.appendChild(node);
       else if (chapter) chapter.appendChild(node);
     });
 
-    // Quick navigation: every entry is a real fragment link (#sec-1-1 …), opening the target accordion.
+    var layout = document.createElement('div');
+    layout.className = 'book-reader';
+
     var nav = document.createElement('nav');
     nav.className = 'book-toc';
-    nav.setAttribute('aria-label', 'Book quick navigation');
-    var navHead = document.createElement('div'); navHead.className = 'toc-head';
+    nav.setAttribute('aria-label', '本书目录');
+    var navHead = document.createElement('div');
+    navHead.className = 'toc-head';
+    var navKicker = document.createElement('span'); navKicker.className = 'toc-kicker'; navKicker.textContent = 'Contents';
     var navTitle = document.createElement('strong'); navTitle.textContent = '目录';
-    var navHint = document.createElement('span'); navHint.className = 'toc-hint'; navHint.textContent = '快速导航 · 点击 # 展开对应小节';
-    var navCount = document.createElement('span'); navCount.className = 'toc-count'; navCount.textContent = String(toc.length).padStart(2, '0') + ' sections';
-    navHead.appendChild(navTitle); navHead.appendChild(navHint); navHead.appendChild(navCount);
-    var list = document.createElement('ol'); list.className = 'toc-list';
+    var navCount = document.createElement('span'); navCount.className = 'toc-count';
+    var chapterCount = new Set(toc.map(function (it) { return it.chapterNo; })).size;
+    navCount.textContent = chapterCount + ' 章 · ' + String(toc.length).padStart(2, '0') + ' 节';
+    navHead.appendChild(navKicker); navHead.appendChild(navTitle); navHead.appendChild(navCount);
+    nav.appendChild(navHead);
+
+    var list = document.createElement('ol');
+    list.className = 'toc-list';
+    var lastChapter = '';
     toc.forEach(function (item) {
+      if (item.chapterNo !== lastChapter) {
+        lastChapter = item.chapterNo;
+        var groupLabel = document.createElement('li');
+        groupLabel.className = 'toc-chapter';
+groupLabel.textContent = '第' + bookChapterTitle(item.chapterNo) + '章 · ' + item.chapterTitle;
+        list.appendChild(groupLabel);
+      }
       var li = document.createElement('li'); li.className = 'toc-item';
       var a = document.createElement('a'); a.className = 'toc-link'; a.href = '#' + item.id; a.dataset.target = item.id;
-      var h = document.createElement('span'); h.className = 'toc-hash'; h.textContent = '#';
       var n = document.createElement('span'); n.className = 'toc-num'; n.textContent = item.num;
       var t = document.createElement('span'); t.className = 'toc-title'; t.textContent = item.title;
-      a.appendChild(h); a.appendChild(n); a.appendChild(t); li.appendChild(a); list.appendChild(li);
+      a.appendChild(n); a.appendChild(t); li.appendChild(a); list.appendChild(li);
     });
-    nav.appendChild(navHead); nav.appendChild(list);
-    contentEl.appendChild(nav);
-    contentEl.appendChild(frag);
+    nav.appendChild(list);
 
+    var bookText = document.createElement('div');
+    bookText.className = 'book-text';
+    var guide = document.createElement('aside');
+    guide.className = 'book-reader-note';
+    guide.innerHTML = '<span class="book-reader-note__seal" aria-hidden="true">读</span>'
+      + '<div class="book-reader-note__copy"><strong>边读边练</strong><p>例题已排成随文练习。先想一想，再在题下写过程；卡住时看提示，写完交给 AI 批改。</p></div>'
+      + '<div class="book-reader-note__meta"><b>' + exerciseSeq + '</b><span>道随文练习</span></div>';
+    bookText.appendChild(guide);
+    bookText.appendChild(frag);
+    var end = document.createElement('footer');
+    end.className = 'book-endmatter';
+    end.innerHTML = '<span>— 读毕 —</span><p>合上书之前，把没写完的练习留到下一次。</p>';
+    bookText.appendChild(end);
+
+    layout.appendChild(nav);
+    layout.appendChild(bookText);
+    contentEl.appendChild(layout);
+
+    function tocLinks() { return nav.querySelectorAll('.toc-link'); }
+    function setActive(id) {
+      tocLinks().forEach(function (a) { a.classList.toggle('is-active', a.dataset.target === id); });
+    }
+    var cancelRevealGuard = null;
     function revealTarget(id, animate) {
-      var details = document.getElementById(id);
-      if (!details || !details.classList.contains('book-accordion')) return;
-      if (!animate) details.open = true;
-      var pending = animateBookAccordion(details, true, animate);
+      var target = document.getElementById(id);
+      if (!target || !target.classList.contains('book-section')) return Promise.resolve(false);
+      setActive(id);
+      if (cancelRevealGuard) { try { cancelRevealGuard(); } catch (e) {} cancelRevealGuard = null; }
       var reduced = prefersReducedMotion();
-      // Opening starts immediately; scroll to the section while its content unfolds.
-      if (animate) requestAnimationFrame(function () { details.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
-      return pending.then(function () { if (!animate) details.scrollIntoView({ behavior: 'auto', block: 'start' }); });
+      var behavior = animate && !reduced ? 'smooth' : 'auto';
+      target.scrollIntoView({ behavior: behavior, block: 'start' });
+      // Figures are lazy-loaded without intrinsic dimensions in the extracted book HTML.
+      // If one arrives above the destination it inserts height and pushes the section away,
+      // so keep the destination pinned until nearby images settle or the reader takes over.
+      var stopped = false;
+      var cleanups = [];
+      function cleanup() {
+        if (stopped) return;
+        stopped = true;
+        cleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
+        if (cancelRevealGuard === cleanup) cancelRevealGuard = null;
+      }
+      cancelRevealGuard = cleanup;
+      var stopOnInput = function () { cleanup(); };
+      ['wheel', 'touchstart', 'pointerdown'].forEach(function (evt) {
+        window.addEventListener(evt, stopOnInput, { passive: true });
+        cleanups.push(function () { window.removeEventListener(evt, stopOnInput); });
+      });
+      var onKey = function (ev) { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].indexOf(ev.key) >= 0) cleanup(); };
+      window.addEventListener('keydown', onKey);
+      cleanups.push(function () { window.removeEventListener('keydown', onKey); });
+      var started = Date.now();
+      var realign = function () {
+        if (stopped) return;
+        if (Date.now() - started > 8000) { cleanup(); return; }
+        var top = target.getBoundingClientRect().top;
+        if (Math.abs(top - 90) > 4) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      };
+      var pendingImgs = Array.prototype.slice.call(contentEl.querySelectorAll('.book-text img')).filter(function (img) { return !img.complete; });
+      pendingImgs.forEach(function (img) {
+        img.addEventListener('load', realign);
+        img.addEventListener('error', realign);
+        cleanups.push(function () { img.removeEventListener('load', realign); img.removeEventListener('error', realign); });
+      });
+      if (pendingImgs.length) {
+        var settleTimer = setTimeout(cleanup, 8000);
+        cleanups.push(function () { clearTimeout(settleTimer); });
+      }
+      return Promise.resolve(true);
     }
     nav.addEventListener('click', function (ev) {
       var link = ev.target && ev.target.closest ? ev.target.closest('a.toc-link') : null;
@@ -490,7 +686,226 @@
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
       revealTarget(id, true);
     });
+    if (toc.length) setActive(toc[0].id);
+
+    if ('IntersectionObserver' in window) {
+      var visible = {};
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) visible[entry.target.id] = entry.intersectionRatio || 0.001;
+          else delete visible[entry.target.id];
+        });
+        var bestId = '', best = -1;
+        Object.keys(visible).forEach(function (id) { if (visible[id] > best) { best = visible[id]; bestId = id; } });
+        if (bestId) setActive(bestId);
+      }, { rootMargin: '-110px 0px -62% 0px', threshold: [0, 0.01, 0.1] });
+      contentEl.querySelectorAll('.book-section').forEach(function (s) { spy.observe(s); });
+      window.__courseBookSpy = spy;
+    }
+    window.__courseRevealGuard = function () { if (cancelRevealGuard) cancelRevealGuard(); };
     return revealTarget;
+  }
+
+  function hasContactInfo(text) {
+    var value = String(text || '');
+    return /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value)
+      || /(?:联系方式|联系及邮购电话|咨询联系|联系电话|联系邮购|微信号|QQ号)/.test(value)
+      || /(?:质量投诉|盗版侵权举报).{0,12}(?:邮件|电话)/.test(value);
+  }
+  function normTocKey(text) {
+    return tidyHeading(text).replace(/[\s\u200b-\u200d\ufeff]+/g, '');
+  }
+  function chineseHintNumber(n) {
+    var cn = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    return cn[(Number(n) || 1) - 1] || String(n);
+  }
+
+  // ─────────── 原书版：素纸单栏，保留书名页/版权页/前言/原目录，练习嵌在原位置 ───────────
+  function prepareOriginalBook(contentEl) {
+    if (typeof window.__courseRevealGuard === 'function') { try { window.__courseRevealGuard(); } catch (e) {} }
+    window.__courseRevealGuard = null;
+    if (window.__courseBookSpy) { try { window.__courseBookSpy.disconnect(); } catch (e) {} window.__courseBookSpy = null; }
+    var nodes = Array.prototype.slice.call(contentEl.children);
+    contentEl.textContent = '';
+    contentEl.classList.add('course-content--original');
+    var frag = document.createDocumentFragment();
+    var titlePage = document.createElement('header');
+    titlePage.className = 'orig-titlepage';
+    var titleAttached = false;
+    var mode = 'title';
+    var current = null;
+    var exerciseSeq = 0;
+    var subSeq = 0;
+    var tocTargets = new Map();
+    function attachTitlePage() {
+      if (titleAttached || !titlePage.childNodes.length) return;
+      titleAttached = true;
+      frag.appendChild(titlePage);
+    }
+    nodes.forEach(function (node) {
+      var tag = node.tagName;
+      if (tag === 'P' && hasContactInfo(node.textContent)) return;
+      if (tag === 'H1') {
+        mode = 'title';
+        node.className = 'orig-book-title';
+        titlePage.appendChild(node);
+        return;
+      }
+      if (tag === 'H2') {
+        attachTitlePage();
+        var title = tidyHeading(node.textContent);
+        var cm = /^第\s*(\d+)\s*章/.exec(title);
+        if (cm) {
+          mode = 'chapter';
+          current = document.createElement('section');
+          current.className = 'orig-chapter';
+          current.id = 'chapter-' + cm[1];
+          tocTargets.set(normTocKey(title), current.id);
+          node.className = 'orig-chapter__title';
+          current.appendChild(node);
+          frag.appendChild(current);
+        } else if (title === '前言') {
+          mode = 'preface';
+          current = document.createElement('section');
+          current.className = 'orig-front orig-preface';
+          current.id = 'orig-preface';
+          node.className = 'orig-part-title';
+          current.appendChild(node);
+          frag.appendChild(current);
+        } else if (title === '目录') {
+          mode = 'toc';
+          current = document.createElement('section');
+          current.className = 'orig-front orig-toc';
+          current.id = 'orig-toc';
+          node.className = 'orig-part-title';
+          current.appendChild(node);
+          frag.appendChild(current);
+        } else {
+          mode = 'imprint';
+          current = document.createElement('section');
+          current.className = 'orig-front orig-imprint';
+          node.className = 'orig-part-title';
+          current.appendChild(node);
+          frag.appendChild(current);
+        }
+        return;
+      }
+      if (mode === 'title') {
+        titlePage.appendChild(node);
+        return;
+      }
+      if (tag === 'H3') {
+        mode = 'section';
+        var raw = tidyHeading(node.textContent);
+        var hm = /^(\d+(?:\.\d+)+)/.exec(raw);
+        current = document.createElement('section');
+        current.className = 'orig-section';
+        if (hm) current.id = 'sec-' + hm[1].replace(/\./g, '-');
+        if (current.id) tocTargets.set(normTocKey(raw), current.id);
+        node.className = 'orig-section__title';
+        current.appendChild(node);
+        frag.appendChild(current);
+        return;
+      }
+      if (tag === 'H4') {
+        node.classList.add('orig-subhead');
+        var subRaw = tidyHeading(node.textContent);
+        var subNo = /^(\d+(?:\.\d+)+)/.exec(subRaw);
+        node.id = subNo ? 'sec-' + subNo[1].replace(/\./g, '-') : 'orig-sub-' + (++subSeq);
+        tocTargets.set(normTocKey(subRaw), node.id);
+      }
+      var isPlaceholder = tag === 'DIV' && (
+        node.hasAttribute('pid') ||
+        (node.children.length === 0 && !node.textContent.trim() && /^B\d+C\d+Q\d+$/.test(node.id))
+      );
+      if (isPlaceholder) node.dataset.exerciseNo = String(++exerciseSeq).padStart(3, '0');
+      if (current) current.appendChild(node);
+      else titlePage.appendChild(node);
+    });
+    attachTitlePage();
+    contentEl.appendChild(frag);
+    var tocNav = contentEl.querySelector('.orig-toc nav');
+    if (tocNav) {
+      tocNav.querySelectorAll('li').forEach(function (li) {
+        var ownParts = [];
+        var parts = Array.prototype.slice.call(li.childNodes);
+        parts.forEach(function (part) {
+          if (part.nodeType === 1 && part.tagName === 'UL') return;
+          ownParts.push(part.textContent || '');
+        });
+        var ownText = tidyHeading(ownParts.join(' ')).replace(/[\s.…·．]*\d+\s*$/, '').trim();
+        var targetId = tocTargets.get(normTocKey(ownText));
+        if (!targetId) return;
+        var a = document.createElement('a');
+        a.className = 'orig-toc__link';
+        a.href = '#' + targetId;
+        a.dataset.target = targetId;
+        parts.forEach(function (part) {
+          if (part.nodeType === 1 && part.tagName === 'UL') return;
+          a.appendChild(part);
+        });
+        li.insertBefore(a, li.firstChild);
+      });
+    }
+    var cancelRevealGuard = null;
+    function revealTarget(id, animate) {
+      var target = document.getElementById(id);
+      if (!target) return Promise.resolve(false);
+      if (cancelRevealGuard) { try { cancelRevealGuard(); } catch (e) {} cancelRevealGuard = null; }
+      var behavior = animate && !prefersReducedMotion() ? 'smooth' : 'auto';
+      target.scrollIntoView({ behavior: behavior, block: 'start' });
+      var stopped = false;
+      var cleanups = [];
+      function cleanup() {
+        if (stopped) return;
+        stopped = true;
+        cleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
+        if (cancelRevealGuard === cleanup) cancelRevealGuard = null;
+      }
+      cancelRevealGuard = cleanup;
+      var stopOnInput = function () { cleanup(); };
+      ['wheel', 'touchstart', 'pointerdown'].forEach(function (evt) {
+        window.addEventListener(evt, stopOnInput, { passive: true });
+        cleanups.push(function () { window.removeEventListener(evt, stopOnInput); });
+      });
+      var onKey = function (ev) { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].indexOf(ev.key) >= 0) cleanup(); };
+      window.addEventListener('keydown', onKey);
+      cleanups.push(function () { window.removeEventListener('keydown', onKey); });
+      var started = Date.now();
+      var realign = function () {
+        if (stopped) return;
+        if (Date.now() - started > 8000) { cleanup(); return; }
+        var top = target.getBoundingClientRect().top;
+        if (Math.abs(top - 90) > 4) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      };
+      var pendingImgs = Array.prototype.slice.call(contentEl.querySelectorAll('.orig-chapter img, .orig-front img')).filter(function (img) { return !img.complete; });
+      pendingImgs.forEach(function (img) {
+        img.addEventListener('load', realign);
+        img.addEventListener('error', realign);
+        cleanups.push(function () { img.removeEventListener('load', realign); img.removeEventListener('error', realign); });
+      });
+      if (pendingImgs.length) {
+        var settleTimer = setTimeout(cleanup, 8000);
+        cleanups.push(function () { clearTimeout(settleTimer); });
+      }
+      return Promise.resolve(true);
+    }
+    window.__courseRevealGuard = function () { if (cancelRevealGuard) cancelRevealGuard(); };
+    return revealTarget;
+  }
+
+  function prepareBookReader(contentEl, design) {
+    if (design === 'editorial') return prepareEditorialBook(contentEl);
+    return prepareOriginalBook(contentEl);
+  }
+
+  function ensureEditorialBookCss() {
+    if (document.getElementById('bookEditorialCss')) return;
+    var link = document.createElement('link');
+    link.id = 'bookEditorialCss';
+    link.rel = 'stylesheet';
+    link.href = '/assets/css/course-book-editorial.css' + (window.__BUILD_V ? '?v=' + encodeURIComponent(window.__BUILD_V) : '');
+    document.head.appendChild(link);
   }
 
   // ─────────── 单节教程 ───────────
@@ -498,8 +913,9 @@
     const t = TRACKS[track];
     if (!t) { root.innerHTML = '<div class="course-empty">Unknown track.</div>'; return; }
 
-    // 详情页铺满可用宽度
+    // 详情页铺满可用宽度；book 模式默认是素纸原书版，?design=editorial 才启用封存的藏书版。
     root.classList.add('wide');
+    root.classList.remove('course-wrap--book', 'book-edition--editorial', 'book-edition--original');
 
     root.innerHTML = crumbs([{ text: 'Course', href: '/course' }, { text: t.label, href: '/course/' + track }, { text: id }]) +
       '<div class="course-empty"><span class="spinner"></span> Loading…</div>';
@@ -517,31 +933,103 @@
     const solved = new Set(c.solvedPids || []);
     const isBook = c.format === 'book';
     const book = c.book || {};
-    const kicker = isBook
-      ? '<div class="course-kicker"><span class="ck-chip">DOC//BOOK1</span><span>TEXTBOOK MODE</span><span>GEOMETRY / CONSTRUCTION</span></div>'
-      : '<div class="course-kicker"><span class="ck-chip">COURSE//' + esc(track) + '</span><span>LESSON ' + esc(c.id) + '</span></div>';
-    const byline = isBook
-      ? '<div class="course-byline">AUTHOR <b>' + esc(book.author || '周春荔') + '</b><span>PUBLISHER <b>' + esc(book.publisher || '电子工业出版社') + '</b></span><span>ISBN <b>' + esc(book.isbn || '—') + '</b></span></div>'
-      : '';
+    const crumbHtml = crumbs([{ text: 'Course', href: '/course' }, { text: t.label, href: '/course/' + track }, { text: c.topic || c.id }]);
+    const bookDesign = isBook && new URLSearchParams(location.search).get('design') === 'editorial' ? 'editorial' : 'original';
+    root.classList.toggle('course-wrap--book', isBook);
+    root.classList.toggle('book-edition--editorial', isBook && bookDesign === 'editorial');
+    root.classList.toggle('book-edition--original', isBook && bookDesign === 'original');
+    if (isBook) courseProblemCacheReady = prepareCourseProblemCache(track, id, pids);
 
-    root.innerHTML = crumbs([{ text: 'Course', href: '/course' }, { text: t.label, href: '/course/' + track }, { text: c.topic || c.id }]) + `
-      <div class="course-body${isBook ? ' course-body--book' : ''}">
-        ${kicker}
-        <div class="course-title-row">
-          <div class="course-title-main"><h1 class="course-topic">${esc(c.topic || c.id)}</h1>${byline}</div>
-          <span class="diff-chip diff-${esc(c.difficulty)}">${esc(DIFF_LABEL[c.difficulty] || c.difficulty)}</span>
-          <span class="course-stats" data-solved="${solved.size}" data-total="${pids.length}">${solved.size} / ${pids.length} problems solved</span>
-          <button type="button" class="course-reset" title="Clear this lesson's progress">
-            <i class="fas fa-rotate-left"></i> Reset
-          </button>
-        </div>
-        <div class="course-content${isBook ? ' course-content--book' : ''}" id="courseContent"${isBook ? ' data-renderer="book"' : ''}>${c.content || ''}</div>
-      </div>`;
+    if (isBook && bookDesign === 'editorial') {
+      ensureEditorialBookCss();
+      const total = pids.length;
+      const done = solved.size;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      const chapterCount = (String(c.content || '').match(/<h2[^>]*>\s*第\s*\d+\s*章/g) || []).length;
+      const volumeNo = String(book.series || 'Book 1').replace(/^Book\s*0*/i, '') || '01';
+      const coverArt = [
+        '<svg viewBox="0 0 420 300" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">',
+        '<circle cx="212" cy="166" r="132" stroke="currentColor" stroke-width="1" stroke-dasharray="2 10" opacity=".55"/>',
+        '<path d="M52 238 368 236 238 52Z" stroke="currentColor" stroke-width="2"/>',
+        '<path d="M238 52V236M145 144H303M52 238 303 144M368 236 145 144" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 8" opacity=".82"/>',
+        '<path d="M238 220H254V236" stroke="currentColor" stroke-width="1.5" opacity=".7"/>',
+        '<circle cx="52" cy="238" r="4" fill="currentColor"/><circle cx="368" cy="236" r="4" fill="currentColor"/><circle cx="238" cy="52" r="4" fill="currentColor"/><circle cx="238" cy="236" r="3" fill="currentColor"/><circle cx="145" cy="144" r="3" fill="currentColor"/><circle cx="303" cy="144" r="3" fill="currentColor"/>',
+        '<g fill="currentColor" stroke="none" font-family="Georgia,serif" font-size="15" font-style="italic"><text x="31" y="260">A</text><text x="378" y="256">B</text><text x="248" y="45">C</text><text x="244" y="258" font-size="12">D</text><text x="122" y="164">M</text><text x="310" y="164">N</text></g>',
+        '</svg>'
+      ].join('');
+      root.innerHTML = crumbHtml + `
+        <article class="book-volume" aria-labelledby="bookTitle">
+          <header class="book-cover">
+            <div class="book-cover__spine" aria-hidden="true"></div>
+            <div class="book-cover__main">
+              <div class="book-cover__top">
+                <span class="book-cover__series">WYK MATHS · COURSE LIBRARY</span>
+<span class="book-cover__edition">读本 · ${esc(String(volumeNo).padStart(2, '0'))}</span>
+              </div>
+              <div class="book-cover__titleblock">
+                <span class="book-cover__eyebrow">GEOMETRY · CONSTRUCTION · REASONING</span>
+                <h1 class="course-topic" id="bookTitle">${esc(c.topic || c.id)}</h1>
+                <p class="book-cover__subtitle">把辅助线想清楚，把几何证明写下来。</p>
+              </div>
+              <div class="book-cover__meta">
+                <span><b>${esc(book.author || '周春荔')}</b> 编著</span>
+                <span>${esc(book.publisher || '电子工业出版社')}</span>
+                <span>${esc(book.edition || '')}</span>
+                <span>ISBN ${esc(book.isbn || '—')}</span>
+              </div>
+              <div class="book-cover__footer">
+                <div class="book-cover__facts">
+                  <span><b>${chapterCount || 3}</b> 章</span>
+                  <span><b>${total}</b> 道随文练习</span>
+                  <span><b>${esc(String(book.figures || '—'))}</b> 幅图</span>
+                </div>
+                <div class="book-cover__progress">
+                  <span class="course-stats" data-solved="${done}" data-total="${total}">${done} / ${total} 题已练</span>
+                  <span class="book-progress" aria-hidden="true"><i style="width:${pct}%"></i></span>
+                  <button type="button" class="course-reset" title="重置本书练习进度"><i class="fas fa-rotate-left"></i> 重置进度</button>
+                </div>
+              </div>
+            </div>
+            <div class="book-cover__art" aria-hidden="true">${coverArt}</div>
+          </header>
+          <div class="course-body course-body--book">
+            <div class="course-content course-content--book" id="courseContent" data-renderer="book">${c.content || ''}</div>
+          </div>
+        </article>`;
+    } else if (isBook) {
+      const total = pids.length;
+      const done = solved.size;
+      root.innerHTML = crumbHtml + `
+        <div class="book-original-shell">
+          <div class="book-original-tools">
+            <span class="course-stats" data-solved="${done}" data-total="${total}">已练 ${done} / ${total}</span>
+            <button type="button" class="course-reset" title="重置本书练习进度"><i class="fas fa-rotate-left"></i> 重置进度</button>
+          </div>
+          <div class="course-body course-body--book">
+            <div class="course-content course-content--book course-content--original" id="courseContent" data-renderer="book" data-book-design="original">${c.content || ''}</div>
+          </div>
+        </div>`;
+    } else {
+      const kicker = '<div class="course-kicker"><span class="ck-chip">COURSE//' + esc(track) + '</span><span>LESSON ' + esc(c.id) + '</span></div>';
+      root.innerHTML = crumbHtml + `
+        <div class="course-body">
+          ${kicker}
+          <div class="course-title-row">
+            <div class="course-title-main"><h1 class="course-topic">${esc(c.topic || c.id)}</h1></div>
+            <span class="diff-chip diff-${esc(c.difficulty)}">${esc(DIFF_LABEL[c.difficulty] || c.difficulty)}</span>
+            <span class="course-stats" data-solved="${solved.size}" data-total="${pids.length}">${solved.size} / ${pids.length} problems solved</span>
+            <button type="button" class="course-reset" title="Clear this lesson's progress">
+              <i class="fas fa-rotate-left"></i> Reset
+            </button>
+          </div>
+          <div class="course-content" id="courseContent">${c.content || ''}</div>
+        </div>`;
+    }
 
     const contentEl = document.getElementById('courseContent');
     let revealBookTarget = null;
     if (isBook) {
-      revealBookTarget = prepareBookReader(contentEl);
+      revealBookTarget = prepareBookReader(contentEl, bookDesign);
       if (window.__courseHashHandler) { try { window.removeEventListener('hashchange', window.__courseHashHandler); } catch (e) {} }
       window.__courseHashHandler = function () {
         var hid = ''; try { hid = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
@@ -583,7 +1071,7 @@
     // 重置这门课的进度
     root.querySelector('.course-reset')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
-      if (!confirm('Reset progress for this lesson?')) return;
+      if (!confirm(isBook ? '确定要重置这本书的练习进度吗？' : 'Reset progress for this lesson?')) return;
       btn.disabled = true;
       try {
         const res = await API.post('/api/course?action=reset', { track, id });
@@ -624,6 +1112,7 @@
       card.className = 'inline-problem';
       card.dataset.pid = pid;
       card.dataset.solved = solved.has(pid) ? '1' : '0';
+      if (isBook) card.dataset.exerciseNo = ph.dataset.exerciseNo || '';
       card.innerHTML = '<div class="ip-head"><span class="ip-tag">' + esc(pid) + '</span><span class="ip-status">Waiting…</span></div>';
       ph.replaceWith(card);
 
@@ -703,6 +1192,7 @@
     if (!ans) return false;
     const body = ans.querySelector('.ip-answer__body');
     const btn = card.querySelector('.ip-answer-toggle');
+    const inBook = !!card.closest('.course-content--book');
     const isOpen = !!open;
     ans.classList.toggle('is-open', isOpen);
     ans.classList.toggle('is-collapsed', !isOpen);
@@ -713,8 +1203,10 @@
     }
     if (btn) {
       btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      btn.setAttribute('aria-label', isOpen ? 'Collapse answer area' : 'Start answering — expand answer area');
-      btn.title = isOpen ? 'Collapse answer area' : 'Start answering';
+      btn.setAttribute('aria-label', inBook
+        ? (isOpen ? '收起作答区' : '展开作答区')
+        : (isOpen ? 'Collapse answer area' : 'Start answering — expand answer area'));
+      btn.title = inBook ? (isOpen ? '收起作答区' : '展开作答区') : (isOpen ? 'Collapse answer area' : 'Start answering');
     }
     if (isOpen && opts.scroll !== false) {
       setTimeout(function () {
@@ -728,29 +1220,52 @@
     return isOpen;
   }
 
-  function inlineHintHead(hints) {
-    return '<div class="ip-hints-head"><span class="ip-hints-title">Hints</span>'
+  function inlineHintHead(hints, inBook) {
+    const title = inBook ? '思路提示' : 'Hints';
+    return '<div class="ip-hints-head"><span class="ip-hints-title">' + title + '</span>'
       + (hints.length ? '<span class="ip-hints-count">' + hints.length + '</span>' : '') + '</div>';
   }
 
-  function renderInlineHint(h, i) {
-    const label = 'Hint ' + (i + 1);
+  function renderInlineHint(h, i, inBook, simpleBook) {
+    const simpleLabel = '提示' + chineseHintNumber(i + 1);
+    const label = simpleBook ? simpleLabel : ((inBook ? '提示 ' : 'Hint ') + (i + 1));
     const hid = esc(h.id);
     if (h.purchased) {
+      if (simpleBook) {
+        return '<div class="ip-hint is-unlocked" data-hint="' + hid + '">'
+          + '<div class="ip-hint-head"><span class="ip-hint-label"><i class="fas fa-lock-open" aria-hidden="true"></i> ' + label + '</span></div>'
+          + (h.content ? '<div class="ip-hint-content">' + h.content + '</div>' : '')
+          + (h.hasImage ? '<div class="ip-hint-figure" data-hint="' + hid + '"></div>' : '')
+          + '</div>';
+      }
       return '<div class="ip-hint is-unlocked" data-hint="' + hid + '">'
-        + '<div class="ip-hint-head"><span class="ip-hint-label">' + label + '</span><span class="ip-hint-state">Unlocked</span></div>'
+        + '<div class="ip-hint-head"><span class="ip-hint-label">' + label + '</span><span class="ip-hint-state">' + (inBook ? '已解锁' : 'Unlocked') + '</span></div>'
         + (h.content ? '<div class="ip-hint-content">' + h.content + '</div>' : '')
         + (h.hasImage ? '<div class="ip-hint-figure" data-hint="' + hid + '"></div>' : '')
         + '</div>';
     }
     const free = h.freeForYou === true || Number(h.price) === 0;
+    if (simpleBook) {
+      const unlockText = free ? '【免费查看】' : '【解锁：' + (Number(h.price) || 0) + '】';
+      return '<div class="ip-hint is-locked" data-hint="' + hid + '">'
+        + '<button type="button" class="ip-hint-buy ip-hint-buy--row" data-hint="' + hid + '" data-label="' + esc(label) + '">'
+        + '<i class="fas ' + (free ? 'fa-lock-open' : 'fa-lock') + '" aria-hidden="true"></i>'
+        + '<span class="ip-hint-label">' + label + '</span>'
+        + '<span class="ip-hint-unlock">' + unlockText + '</span>'
+        + '</button></div>';
+    }
+    const price = free ? (inBook ? '免费' : 'Free') : fmtHintPrice(h.price);
+    const lockedCopy = free
+      ? (inBook ? '这道题已完成，可以直接查看这条提示。' : 'Free for you — you have solved this problem.')
+      : (inBook ? '解锁后即可展开这条提示。' : 'Unlock this hint to see it.');
+    const action = free
+      ? (inBook ? '展开提示 · 免费' : 'Reveal · Free')
+      : (inBook ? '解锁提示 · ' + fmtHintPrice(h.price) + ' tokens' : 'Unlock · ' + fmtHintPrice(h.price) + ' tokens');
     return '<div class="ip-hint is-locked" data-hint="' + hid + '">'
       + '<div class="ip-hint-head"><span class="ip-hint-label">' + label + '</span>'
-      + '<span class="ip-hint-price"><i class="fas fa-coins"></i> ' + (free ? 'Free' : fmtHintPrice(h.price)) + '</span></div>'
-      + '<div class="ip-hint-locked"><i class="fas fa-' + (h.hasImage ? 'image' : 'lock') + '"></i> '
-      + (free ? 'Free for you — you have solved this problem.' : 'Unlock this hint to see it.') + '</div>'
-      + '<button type="button" class="ip-hint-buy" data-hint="' + hid + '">'
-      + (free ? 'Reveal · Free' : 'Unlock · ' + fmtHintPrice(h.price) + ' tokens') + '</button>'
+      + '<span class="ip-hint-price"><i class="fas fa-coins"></i> ' + price + '</span></div>'
+      + '<div class="ip-hint-locked"><i class="fas fa-' + (h.hasImage ? 'image' : 'lock') + '"></i> ' + lockedCopy + '</div>'
+      + '<button type="button" class="ip-hint-buy" data-hint="' + hid + '">' + action + '</button>'
       + '</div>';
   }
 
@@ -782,6 +1297,8 @@
   }
 
   async function buyInlineHint(card, pid, hintId, btn) {
+    const simpleBook = !!card.closest('.course-content--original');
+    const simpleLabel = btn.dataset.label || '提示';
     btn.disabled = true;
     const old = btn.innerHTML;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
@@ -793,7 +1310,13 @@
         hint.classList.remove('is-locked');
         hint.classList.add('is-unlocked');
         const priceEl = hint.querySelector('.ip-hint-price');
-        if (priceEl) { priceEl.className = 'ip-hint-state'; priceEl.textContent = 'Unlocked'; }
+        if (priceEl) { priceEl.className = 'ip-hint-state'; priceEl.textContent = card.closest('.course-content--book') ? '已解锁' : 'Unlocked'; }
+        if (simpleBook) {
+          const head = document.createElement('div');
+          head.className = 'ip-hint-head';
+          head.innerHTML = '<span class="ip-hint-label"><i class="fas fa-lock-open" aria-hidden="true"></i> ' + esc(simpleLabel) + '</span>';
+          hint.insertBefore(head, hint.firstChild);
+        }
         const locked = hint.querySelector('.ip-hint-locked');
         if (locked) locked.remove();
         const body = document.createElement('div');
@@ -825,67 +1348,90 @@
   async function loadInlineHints(card, pid) {
     const host = card.querySelector('.ip-hints');
     if (!host) return;
+    const inBook = !!card.closest('.course-content--book');
+    const simpleBook = !!card.closest('.course-content--original');
     try {
       const data = await API.get('/api/hint?problemId=' + encodeURIComponent(pid));
-      if (!data || !data.success) throw new Error('Hints unavailable');
+      if (!data || !data.success) throw new Error(inBook ? '暂时无法读取提示' : 'Hints unavailable');
       const hints = Array.isArray(data.hints) ? data.hints : [];
+      if (!hints.length) {
+        host.remove();
+        return;
+      }
       host.dataset.loaded = '1';
-      host.innerHTML = inlineHintHead(hints) + (hints.length
-        ? '<div class="ip-hints-list">' + hints.map(renderInlineHint).join('') + '</div>'
-        : '<div class="ip-hints-empty">No hints for this problem yet.</div>');
+      host.innerHTML = inlineHintHead(hints, inBook) + (hints.length
+? '<div class="ip-hints-list">' + hints.map(function (h, idx) { return renderInlineHint(h, idx, inBook, simpleBook); }).join('') + '</div>'
+        : '<div class="ip-hints-empty">' + (inBook ? '这道题暂时没有提示。' : 'No hints for this problem yet.') + '</div>');
       renderMath(host);
       host.querySelectorAll('.ip-hint-buy').forEach(function (btn) {
         btn.addEventListener('click', function () { buyInlineHint(card, pid, btn.dataset.hint, btn); });
       });
       hydrateInlineHintFigures(card, pid);
     } catch (e) {
-      host.innerHTML = inlineHintHead([]) + '<div class="ip-hints-empty">Hints unavailable right now.</div>';
+      host.innerHTML = inlineHintHead([], inBook) + '<div class="ip-hints-empty">' + (inBook ? '提示暂时不可用，稍后再试。' : 'Hints unavailable right now.') + '</div>';
     }
   }
 
   // ─────────── 内嵌题目 ───────────
   async function loadInlineProblem(card, pid, alreadySolved) {
+    const inBook = !!card.closest('.course-content--book');
+    const originalBook = !!card.closest('.course-content--original');
     let problem = null;
     try {
       problem = await loadCourseProblem(pid);
     } catch (e) {
-      card.innerHTML = '<div class="ip-head"><span class="ip-tag">' + esc(pid) + '</span>'
-        + '<span class="ip-status err">Problem not available</span></div>';
+      card.innerHTML = originalBook
+        ? '<div class="ip-head"><span class="ip-status err">暂时读不到这道题</span></div>'
+        : '<div class="ip-head"><span class="ip-tag">' + esc(pid) + '</span>'
+          + '<span class="ip-status err">' + (inBook ? '暂时读不到这道练习' : 'Problem not available') + '</span></div>';
       return;
     }
 
-    const badge = alreadySolved
-      ? '<span class="ip-badge solved"><i class="fas fa-check"></i> Solved</span>'
-      : '<span class="ip-badge todo">Not solved</span>';
+    const exNo = card.dataset.exerciseNo || '';
+    const badge = originalBook
+      ? (alreadySolved ? '<span class="ip-badge solved"><i class="fas fa-check"></i> 已完成</span>' : '')
+      : inBook
+        ? (alreadySolved
+            ? '<span class="ip-badge solved"><i class="fas fa-check"></i> 已完成</span>'
+            : '<span class="ip-badge todo">待完成</span>')
+        : (alreadySolved
+            ? '<span class="ip-badge solved"><i class="fas fa-check"></i> Solved</span>'
+            : '<span class="ip-badge todo">Not solved</span>');
+    const headHtml = originalBook
+      ? '<div class="ip-head"><div class="ip-heading"><span class="ip-title">' + esc(problem.name || '') + '</span></div>' + badge + '</div>'
+      : inBook
+        ? '<div class="ip-head">'
+            + '<span class="ip-mark" aria-hidden="true">练</span>'
+            + '<div class="ip-heading"><span class="ip-kicker">随文练习 <span class="ip-no">' + esc(exNo || '—') + '</span></span>'
+            + '<span class="ip-title">' + esc(problem.name || '') + '</span></div>'
+            + '<span class="ip-tag">' + esc(pid) + '</span>'
+            + badge + '</div>'
+        : '<div class="ip-head"><span class="ip-tag">' + esc(pid) + '</span><span style="font-weight:600;">' + esc(problem.name || '') + '</span>' + badge + '</div>';
 
     const answerId = inlineAnswerId(pid);
     card.innerHTML = `
-      <div class="ip-head">
-        <span class="ip-tag">${esc(pid)}</span>
-        <span style="font-weight:600;">${esc(problem.name || '')}</span>
-        ${badge}
-      </div>
+      ${headHtml}
       <div class="ip-statement">${problem.statement || ''}
-        <button type="button" class="ip-answer-toggle" aria-expanded="false" aria-controls="${answerId}" aria-label="Start answering — expand answer area" title="Start answering"><span class="ip-answer-toggle__tri" aria-hidden="true"></span></button>
+        <button type="button" class="ip-answer-toggle" aria-expanded="false" aria-controls="${answerId}" aria-label="Start answering — expand answer area" title="Start answering"><span class="ip-answer-toggle__tri" aria-hidden="true"></span><span class="ip-answer-toggle__cue" aria-hidden="true"></span></button>
       </div>
       <div class="ip-hints" data-hints-for="${esc(pid)}">
-        <div class="ip-hints-head"><span class="ip-hints-title">Hints</span><span class="ip-hints-loading">Loading…</span></div>
+        <div class="ip-hints-head"><span class="ip-hints-title">${inBook ? '思路提示' : 'Hints'}</span><span class="ip-hints-loading">${inBook ? '正在整理提示…' : 'Loading…'}</span></div>
       </div>
       <div class="ip-answer is-collapsed" id="${answerId}" data-open="0">
         <div class="ip-answer__body" inert aria-hidden="true">
           <div class="ip-modes">
-            <button type="button" data-mode="text" class="on">Text</button>
-            <button type="button" data-mode="draw">Draw</button>
+            <button type="button" data-mode="text" class="on">${inBook ? '文字作答' : 'Text'}</button>
+            <button type="button" data-mode="draw">${inBook ? '画图作答' : 'Draw'}</button>
           </div>
           <div class="ip-input-row">
-            <textarea placeholder="Write your steps here — the AI grades the reasoning, not just the answer."></textarea>
+            <textarea placeholder="${inBook ? '在这里写下证明或推导过程；AI 会按步骤批改，而不只看最后答案。' : 'Write your steps here — the AI grades the reasoning, not just the answer.'}"></textarea>
             <div class="ip-board paper-pad paper-pad-locked" hidden></div>
           </div>
           <div class="ip-draft-note" style="display:none;padding:0 16px 8px;font-size:.74rem;color:var(--text-secondary);">
-            <i class="fas fa-floppy-disk"></i> Draft restored
+            <i class="fas fa-floppy-disk"></i> ${inBook ? '已恢复上次草稿' : 'Draft restored'}
           </div>
           <div class="ip-actions">
-            <button type="button" class="ip-submit">Submit to AI</button>
+            <button type="button" class="ip-submit">${inBook ? '交给 AI 批改' : 'Submit to AI'}</button>
             <span class="ip-status"></span>
           </div>
         </div>
@@ -912,7 +1458,7 @@
     if (draft) {
       textarea.value = draft;
       const note = card.querySelector('.ip-draft-note');
-      if (note) { note.style.display = ''; note.textContent = 'Draft restored'; }
+      if (note) { note.style.display = ''; note.textContent = inBook ? '已恢复上次草稿' : 'Draft restored'; }
     }
 
     // 输入即存；清空则删掉
@@ -949,7 +1495,7 @@
       const unlock = document.createElement('button');
       unlock.type = 'button';
       unlock.className = 'paper-pad-unlock';
-      unlock.innerHTML = '<i class="fas fa-pen"></i> Tap to write';
+      unlock.innerHTML = '<i class="fas fa-pen"></i> ' + (inBook ? '点此落笔' : 'Tap to write');
       boardEl.appendChild(unlock);
       unlock.addEventListener('click', () => {
         boardEl.classList.remove('paper-pad-locked');
@@ -972,18 +1518,18 @@
         modeBtns.forEach((o) => o.classList.toggle('on', o === b));
         textarea.hidden = false;
         boardEl.hidden = true;
-        btn.textContent = 'Submit to AI';
+        btn.textContent = inBook ? '交给 AI 批改' : 'Submit to AI';
       });
     });
 
     btn.addEventListener('click', async () => {
       if (mode === 'draw') {
         const pd = ensureIpPad();
-        if (pd.isEmpty()) { statusEl.textContent = 'Draw something first.'; statusEl.className = 'ip-status err'; return; }
+        if (pd.isEmpty()) { statusEl.textContent = inBook ? '先画一点内容再提交。' : 'Draw something first.'; statusEl.className = 'ip-status err'; return; }
         const image = pd.toDataUrl();
-        if (!image) { statusEl.textContent = 'Could not export the drawing'; statusEl.className = 'ip-status err'; return; }
+        if (!image) { statusEl.textContent = inBook ? '画图导出失败，请重试。' : 'Could not export the drawing'; statusEl.className = 'ip-status err'; return; }
         btn.disabled = true;
-        statusEl.textContent = 'Uploading…';
+        statusEl.textContent = inBook ? '正在上传…' : 'Uploading…';
         statusEl.className = 'ip-status';
         try {
           const sub = await API.post('/api/submit', { problemId: pid, type: 'image', image });
@@ -991,7 +1537,7 @@
           if (sub.unlockedAchievements && typeof window.showAchievementToasts === 'function') {
             window.showAchievementToasts(sub.unlockedAchievements);
           }
-          statusEl.textContent = 'Grading…';
+          statusEl.textContent = inBook ? 'AI 批改中…' : 'Grading…';
           const graded = await API.post('/api/image-grade', { problemId: pid, subid: sub.subid, imageUrl: sub.imageUrl });
           if (graded && graded.unlockedAchievements && typeof window.showAchievementToasts === 'function') {
             window.showAchievementToasts(graded.unlockedAchievements);
@@ -1000,13 +1546,13 @@
             const g = graded.grade;
             inlineAnswerBody(card).insertAdjacentHTML('beforeend', '<div class="ip-result" style="padding:0 16px 14px;"><strong>' + esc(String(g.score != null ? g.score : '')) + '</strong> ' + esc(g.comment || '') + '</div>');
             renderMath(card);
-            statusEl.textContent = 'Graded';
+            statusEl.textContent = inBook ? '批改完成' : 'Graded';
           } else {
-            statusEl.textContent = 'Submitted — grading is still running';
+            statusEl.textContent = inBook ? '已提交，批改仍在进行。' : 'Submitted — grading is still running';
           }
           pd.clear();
         } catch (e) {
-          statusEl.textContent = e.message || 'Submit failed';
+          statusEl.textContent = e.message || (inBook ? '提交失败，请稍后再试。' : 'Submit failed');
           statusEl.className = 'ip-status err';
         } finally {
           btn.disabled = false;
@@ -1015,10 +1561,10 @@
       }
 
       const steps = textarea.value.trim();
-      if (!steps) { statusEl.textContent = 'Write something first.'; statusEl.className = 'ip-status err'; return; }
+      if (!steps) { statusEl.textContent = inBook ? '先写下你的过程再提交。' : 'Write something first.'; statusEl.className = 'ip-status err'; return; }
 
       btn.disabled = true;
-      statusEl.textContent = 'Submitting…';
+      statusEl.textContent = inBook ? '正在提交…' : 'Submitting…';
       statusEl.className = 'ip-status';
 
       try {
@@ -1028,13 +1574,13 @@
         if (res.status === 'done') {
           showResult(card, res.result, res.subid);
         } else if (res.taskId) {
-          statusEl.textContent = 'Grading… (this can take a minute)';
+          statusEl.textContent = inBook ? 'AI 批改中…（可能需要一分钟）' : 'Grading… (this can take a minute)';
           pollGrade(card, res.taskId);
         } else {
-          throw new Error('Unexpected response');
+          throw new Error(inBook ? '服务返回格式异常' : 'Unexpected response');
         }
       } catch (e) {
-        statusEl.textContent = e.message || 'Submit failed';
+        statusEl.textContent = e.message || (inBook ? '提交失败，请稍后再试。' : 'Submit failed');
         statusEl.className = 'ip-status err';
         btn.disabled = false;
       }
@@ -1859,29 +2405,36 @@
   }
 
   function showResult(card, result, subid) {
+    const inBook = !!card.closest('.course-content--book');
     const score = Number(result && result.score);
     const ok = score === 100;
     if (ok) {
       card.classList.add('solved');
     }
     const box = document.createElement('div');
-    box.className = 'ip-result';
-    box.innerHTML = '<strong>' + (ok ? 'Accepted' : 'Scored ' + (Number.isFinite(score) ? score : '?')) + '</strong>'
+    box.className = 'ip-result' + (inBook ? ' ip-result--book' : '');
+    box.innerHTML = '<strong>' + (ok ? (inBook ? '已通过' : 'Accepted') : (inBook ? '得分 ' : 'Scored ') + (Number.isFinite(score) ? score : '?')) + '</strong>'
       + (result && result.comment
           ? '<div class="ip-comment" style="margin-top:6px;opacity:.9;">' + esc(result.comment).replace(/\n/g, '<br>') + '</div>'
           : '')
-      + (subid ? '<a href="/submissions/' + encodeURIComponent(subid)+'/detail' + '">View submission <i class="fas fa-arrow-right"></i></a>' : '');
+      + (subid ? '<a href="/submissions/' + encodeURIComponent(subid)+'/detail' + '">' + (inBook ? '查看提交' : 'View submission') + ' <i class="fas fa-arrow-right"></i></a>' : '');
     inlineAnswerBody(card).appendChild(box);
     renderMath(box);   // AI 评语里可能有 $...$
 
     const btn = card.querySelector('.ip-submit');
     if (btn) { btn.disabled = false; }
     const statusEl = card.querySelector('.ip-actions .ip-status');
-    if (statusEl) { statusEl.textContent = ok ? 'Solved!' : 'Submitted'; statusEl.className = 'ip-status ' + (ok ? 'ok' : ''); }
+    if (statusEl) { statusEl.textContent = inBook ? (ok ? '已完成！' : '已提交') : (ok ? 'Solved!' : 'Submitted'); statusEl.className = 'ip-status ' + (ok ? 'ok' : ''); }
 
     if (ok) {
-      const badge = card.querySelector('.ip-badge');
-      if (badge) { badge.className = 'ip-badge solved'; badge.innerHTML = '<i class="fas fa-check"></i> Solved'; }
+      let badge = card.querySelector('.ip-badge');
+      if (!badge && card.closest('.course-content--original')) {
+        badge = document.createElement('span');
+        badge.className = 'ip-badge solved';
+        const head = card.querySelector('.ip-head');
+        if (head) head.appendChild(badge);
+      }
+      if (badge) { badge.className = 'ip-badge solved'; badge.innerHTML = '<i class="fas fa-check"></i> ' + (inBook ? '已完成' : 'Solved'); }
 
       // 做对了就不用留着草稿了
       const pid = card.dataset.pid;
@@ -1894,6 +2447,7 @@
   }
 
   async function pollGrade(card, taskId) {
+    const inBook = !!card.closest('.course-content--book');
     const btn = card.querySelector('.ip-submit');
     const statusEl = card.querySelector('.ip-actions .ip-status');
     let tries = 0;
@@ -1908,15 +2462,15 @@
           return;
         }
         if (res.status === 'error') {
-          statusEl.textContent = res.message || 'Grading failed';
+          statusEl.textContent = res.message || (inBook ? '批改失败，请稍后再试。' : 'Grading failed');
           statusEl.className = 'ip-status err';
           if (btn) btn.disabled = false;
           return;
         }
-        statusEl.textContent = 'Grading… (' + (tries * 2) + 's)';
+        statusEl.textContent = inBook ? 'AI 批改中…（已等待 ' + (tries * 2) + ' 秒）' : 'Grading… (' + (tries * 2) + 's)';
       } catch (e) { /* 继续轮询 */ }
     }
-    statusEl.textContent = 'Grading is taking too long. Check your submissions page.';
+    statusEl.textContent = inBook ? '批改等待时间较长，请稍后到提交记录查看。' : 'Grading is taking too long. Check your submissions page.';
     statusEl.className = 'ip-status err';
     if (btn) btn.disabled = false;
   }

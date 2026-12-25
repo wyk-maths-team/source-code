@@ -141,3 +141,6 @@ test-results/
 .audit-*/
 audit-output/
 !tools/serve.mjs
+scripts/
+.dev-cache/
+.dsh/

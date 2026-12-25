@@ -54,7 +54,7 @@ test('course API carries book format metadata and extracts id-based problem plac
   has(api, "book: course.format === 'book' && course.book");
 });
 
-test('course renderer caches problems per document and implements book cleanup, TOC links and animated accordions', () => {
+test('course defaults to the original-book reading order and keeps the editorial design archived behind ?design=editorial', () => {
   const js = read('assets/js/pages/course.js');
   has(js, 'const courseProblemCache = new Map();');
   has(js, "API.get('/api/problem?action=page&id='");
@@ -63,20 +63,46 @@ test('course renderer caches problems per document and implements book cleanup, 
   has(js, 'function deferImages(container)');
   has(js, "img.setAttribute('loading', 'lazy')");
   has(js, "const isBook = c.format === 'book';");
-  has(js, 'function prepareBookReader(contentEl)');
-  has(js, "if (title === '内容简介' || title === '前言' || title === '目录')");
-  has(js, "details.className = 'book-accordion'");
-  has(js, "nav.className = 'book-toc'");
-  has(js, "a.href = '#' + item.id; a.dataset.target = item.id;");
-  has(js, 'animateBookAccordion(details, true, animate)');
-  has(js, "body.animate([");
-  has(js, "window.addEventListener('hashchange', window.__courseHashHandler)");
+  has(js, "const bookDesign = isBook && new URLSearchParams(location.search).get('design') === 'editorial' ? 'editorial' : 'original';");
+  has(js, "function prepareBookReader(contentEl, design) {");
+  has(js, "if (design === 'editorial') return prepareEditorialBook(contentEl);");
+  has(js, 'return prepareOriginalBook(contentEl);');
+  has(js, 'function prepareOriginalBook(contentEl) {');
+  has(js, 'function prepareEditorialBook(contentEl) {');
+  has(js, "root.classList.toggle('book-edition--editorial', isBook && bookDesign === 'editorial');");
+  has(js, 'if (isBook && bookDesign === \'editorial\') {');
+  has(js, 'ensureEditorialBookCss();');
+  has(js, "link.href = '/assets/css/course-book-editorial.css'");
+  has(js, '} else if (isBook) {');
+  has(js, 'book-original-tools');
+  has(js, 'course-content--book course-content--original');
+  has(js, "titlePage.className = 'orig-titlepage';");
+  has(js, "node.className = 'orig-chapter__title';");
+  has(js, "node.className = 'orig-section__title';");
+  has(js, "current.className = 'orig-front orig-imprint';");
+  has(js, "current.className = 'orig-front orig-preface';");
+  has(js, "current.className = 'orig-front orig-toc';");
+  has(js, 'var exerciseSeq = 0;');
+  has(js, "if (isPlaceholder) node.dataset.exerciseNo = String(++exerciseSeq).padStart(3, '0');");
+  has(js, 'window.addEventListener(\'hashchange\', window.__courseHashHandler)');
   has(js, 'if (!isBook) {');
   has(js, 'renderProblemIndex(c);');
   has(js, 'renderCourseDrawPad(c);');
   has(js, 'Book reader keeps every problem inline at its original place only');
   has(js, 'ph.replaceWith(card);');
+  assert.ok(!js.includes('book-accordion'), 'book chapters are no longer folded terminal accordions');
+  assert.ok(!js.includes('animateBookAccordion'), 'old accordion animation is gone');
   assert.ok(!js.includes('class="course-console"'), 'obvious command-line bar removed');
+  // The archived editorial skin still has its cover, generated TOC, preface fold and workbook labelling.
+  has(js, "if (title === '前言')");
+  has(js, "pd.className = 'book-preface';");
+  has(js, "nav.className = 'book-toc';");
+  has(js, 'book-cover__art');
+  has(js, 'class="ip-mark"');
+  has(js, '随文练习');
+  has(js, 'img.addEventListener(\'load\', realign);');
+  has(js, "inBook ? '文字作答' : 'Text'");
+  has(js, "inBook ? '交给 AI 批改' : 'Submit to AI'");
 });
 
 test('course Draw opens shared full-screen scratchpad with statement and submits sketch', () => {
@@ -91,31 +117,53 @@ test('course Draw opens shared full-screen scratchpad with statement and submits
   has(js, "if (b.dataset.mode === 'draw')");
   has(js, 'openInlineScratchpad(problem, pid, card, statusEl);');
   const pad = read('assets/js/pd-scratchpad.js');
-  has(pad, "let activeContext = null;");
-  has(pad, "window.PDScratchpad = { open: openScratchpad, close: close };");
-  has(pad, "const external = !!(opts && typeof opts === 'object' && opts.external === true);");
+  has(pad, 'let activeContext = null;');
+  has(pad, 'window.PDScratchpad = { open: openScratchpad, close: close };');
+  has(pad, 'const external = !!(opts && typeof opts === \'object\' && opts.external === true);');
   has(pad, 'if (activeContext && activeContext.onSubmit)');
   has(pad, 'if (!isProblemDetailPage()) return;');
   has(pad, 'function close(skipSave)');
 });
 
-test('geek course stylesheet: removed CLI bar, softened radii, token-only, accordion/TOC/inline states', () => {
+test('original-book default is quiet and token-only; editorial archive CSS remains intact', () => {
   const css = read('assets/css/course.css');
   const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.equal((noComments.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g) || []).length, 0, 'course.css must use semantic tokens only');
   assert.ok(!css.includes('.course-console'));
   has(css, '.track-card {');
   has(css, 'border-radius: 6px;');
-  has(css, '.book-toc {');
-  has(css, '.book-accordion {');
-  has(css, '.book-accordion__summary {');
-  has(css, '.ba-toggle::before { content: "+"; }');
-  has(css, 'scroll-margin-top: 86px;');
-  has(css, '.course-content--book figure img {');
-  has(css, 'background: var(--ck-terminal-bg);');
+  has(css, '.course-wrap--book .course-body--book {');
+  has(css, '.course-content--original .orig-titlepage {');
+  has(css, '.course-content--original .orig-titlepage h1 {');
+  has(css, '.course-content--original .orig-imprint {');
+  has(css, '.course-content--original .orig-preface {');
+  has(css, '.course-content--original .orig-toc nav > ul {');
+  has(css, '.course-content--original .orig-chapter__title {');
+  has(css, '.course-content--original .orig-section__title {');
+  has(css, '.course-content--original .orig-subhead {');
+  has(css, '.course-content--original .inline-problem {');
+  has(css, '.course-content--original .ip-answer-toggle__cue::before { content: "展开作答"; }');
+  has(css, '.book-original-tools {');
+  has(css, '.book-format-mark {');
+  assert.ok(!css.includes('.book-cover {'), 'default book has no decorative cover block');
+  assert.ok(!css.includes('book-cover__art'), 'default book has no cover illustration');
   has(css, 'prefers-reduced-motion');
+
+  const archive = read('assets/css/course-book-editorial.css');
+  const archiveNoComments = archive.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal((archiveNoComments.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g) || []).length, 0, 'archived stylesheet must also stay token-only');
+  has(archive, '.book-cover {');
+  has(archive, '.book-cover__spine {');
+  has(archive, '.book-cover__art {');
+  has(archive, '.course-content--book .book-toc {');
+  has(archive, '.toc-chapter {');
+  has(archive, '.ip-mark {');
+  has(archive, '动笔写一写');
+  has(archive, '--bk-accent-text:');
+  assert.ok(!archive.includes('.book-accordion'), 'obsolete accordion rules stay out of the archive');
+
   const html = read('course.html');
   const styleEnd = html.indexOf('</style>');
   const link = html.indexOf('/assets/css/course.css');
-  assert.ok(link > styleEnd && link < html.indexOf('</head>'), 'geek overrides load after legacy inline rules');
+  assert.ok(link > styleEnd && link < html.indexOf('</head>'), 'course styles load after legacy inline rules');
 });
