@@ -1131,6 +1131,8 @@ async function handler(req, res) {
       // 補上 solves（一次遍歷，O(N)）
       for (const p of problems) {
         p.solves = solvesMap[p.id] || 0;
+        // 即使在 catalog/all 模式，statement 也只發給 B 開頭的書本題。
+        if (withStatement && !/^B/.test(String(p.id))) delete p.statement;
       }
 
       const version = meta?.version || 0;
@@ -1146,14 +1148,40 @@ async function handler(req, res) {
       });
     }
 
-    // 多個 ID（收藏夾）
+    // 多個 ID（收藏夾 / Course 批量預取）
     if (ids) {
-      const idArray = String(ids).split(',').map(s => s.trim()).filter(Boolean);
+      const idArray = [...new Set(String(ids).split(',').map(s => s.trim()).filter(Boolean))];
       if (idArray.length === 0) {
         return res.status(200).json({ success: true, problems: [], allTags: [] });
       }
       const baseFilter = adminUser ? {} : { public: true };
       const filter = { ...baseFilter, id: { $in: idArray } };
+
+      // 批量帶 statement 僅限書本題（B 開頭）；其它題目/收藏夾請求仍走不含 statement 的舊路徑。
+      if (req.query.withStatement === '1') {
+        if (idArray.length > 500) {
+          return res.status(400).json({ success: false, message: 'Too many ids (max 500)' });
+        }
+        if (!idArray.every(id => /^B/.test(id))) {
+          return res.status(400).json({ success: false, message: 'statement is only available for B-prefixed problems' });
+        }
+        const [meta, problems] = await Promise.all([
+          db.collection('metadata').findOne({ _key: 'problemsVersion' }, { projection: { version: 1, _id: 0 } }),
+          db.collection('problems').find(filter, {
+            projection: { _id: 0, ans: 0, logic: 0, exact: 0, exactAns: 0 },
+          }).sort({ id: 1 }).toArray(),
+        ]);
+        try {
+          const canSeeInner = await isSmallGroup(db, req.user && req.user.username);
+          for (const p of problems) {
+            if (typeof p.statement === 'string') p.statement = filterInnerImages(p.statement, canSeeInner);
+          }
+        } catch (e) {
+          console.error('[problem] batch inner image filter failed:', e && e.message);
+        }
+        return res.status(200).json({ success: true, version: meta ? meta.version || 0 : 0, problems });
+      }
+
       const problems = await fetchProblemsWithSolves(db, filter, sortBy, order);
       const allTags = await fetchAllTags(db, baseFilter);
       return res.status(200).json({ success: true, problems, allTags });
