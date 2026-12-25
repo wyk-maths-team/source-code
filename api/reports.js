@@ -14,6 +14,7 @@ import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
 import { auditLog } from '../lib/audit.js';
 import crypto from 'crypto';
+import { listSchoolUsernames, findSchoolMember, canManageMember } from '../lib/schools.js';
 
 const MAX_BODY = 4000;
 // 现在是 2；以后放宽只改这个数字，前端按它渲染上传位
@@ -33,7 +34,8 @@ async function handler(req, res) {
 
   const decoded = await verifyToken(req);
   if (!decoded) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  req.user = { username: decoded.username, role: decoded.role };
+  // 保留 schoolId：学校隔离判断依赖它（丢失会被 effectiveSchoolId 当作 WYK）。
+  req.user = { username: decoded.username, role: decoded.role, schoolId: decoded.schoolId };
 
   const db = await connectToDatabase();
   const action = req.query.action || 'create';
@@ -112,6 +114,11 @@ async function handler(req, res) {
     if (req.method !== 'GET') return res.status(405).json({ success: false, message: 'Method not allowed' });
     const onlyOpen = req.query.status === 'open';
     const filter = onlyOpen ? { status: 'open' } : {};
+    // 学校隔离：admin 只列本校成员提交的反馈；root 看全站。
+    if (req.user.role !== 'root') {
+      const names = (await listSchoolUsernames(db, req.user)) || [];
+      filter.username = { $in: names };
+    }
     const rows = await db.collection('web_reports')
       .find(filter)
       .sort({ createdAt: -1 })
@@ -126,6 +133,15 @@ async function handler(req, res) {
     const id = String((req.body && req.body.id) || '').trim();
     const handled = !(req.body && req.body.reopen);
     if (!id) return res.status(400).json({ success: false, message: 'Missing id' });
+
+    const report = await db.collection('web_reports').findOne({ id }, { projection: { username: 1 } });
+    if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
+    if (req.user.role !== 'root') {
+      const reporter = await findSchoolMember(db, report.username);
+      if (!canManageMember(req.user, reporter)) {
+        return res.status(403).json({ success: false, message: 'Admins can only handle reports from students in their own school' });
+      }
+    }
 
     const r = await db.collection('web_reports').updateOne(
       { id },

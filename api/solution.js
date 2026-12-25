@@ -16,6 +16,7 @@ import { deductTokens } from '../lib/wallet.js';
 import { getTokenBalance } from '../lib/token.js';
 import { ObjectId } from 'mongodb';
 import { auditLog } from '../lib/audit.js';
+import { listSchoolUsernames, findSchoolMember, canManageMember } from '../lib/schools.js';
 
 const POST_COST = 10000;
 const LIKE_REWARD = 1000;
@@ -61,8 +62,13 @@ async function charge(db, username, amount, label) {
   return { ok: true, tokens: { daily: res.token.daily, global: res.token.global } };
 }
 
-async function listSolutions(db, problemId, username, { includeHidden = false } = {}) {
-  const filter = includeHidden ? { problemId } : { problemId, hidden: { $ne: true } };
+async function listSolutions(db, problemId, username, { includeHidden = false, hiddenScopeNames = null } = {}) {
+  // 隐藏的题解只有 root 能全部看到；学校管理员只看得到本校作者被隐藏的题解。
+  let filter;
+  if (!includeHidden) filter = { problemId, hidden: { $ne: true } };
+  else if (Array.isArray(hiddenScopeNames)) {
+    filter = { problemId, $or: [{ hidden: { $ne: true } }, { username: { $in: hiddenScopeNames } }] };
+  } else filter = { problemId };
   const rows = await db.collection('solutions')
     .find(filter)
     .sort({ likes: -1, createdAt: -1 })
@@ -111,6 +117,14 @@ async function handler(req, res) {
   const db = await connectToDatabase();
   const username = user.username;
 
+  // 题解是学生花 token 写的：学校管理员只能隐藏/删除本校学生的题解（root 全校；作者可删自己的）。
+  async function canModerateSolutionAuthor(authorUsername) {
+    if (user.role === 'root' || authorUsername === username) return true;
+    if (user.role !== 'admin') return false;
+    const author = await findSchoolMember(db, authorUsername);
+    return canManageMember(user, author);
+  }
+
   try {
     // ── 管理页：全站题解列表（只有管理员）──
     if (req.method === 'GET' && String(req.query.action || '') === 'adminList') {
@@ -122,7 +136,17 @@ async function handler(req, res) {
 
       const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const filter = {};
-      if (userFilter) filter.username = { $regex: '^' + esc(userFilter), $options: 'i' };
+      if (user.role === 'root') {
+        if (userFilter) filter.username = { $regex: '^' + esc(userFilter), $options: 'i' };
+      } else {
+        // 学校隔离：adminList 只列本校作者的题解；root 看全站。
+        let names = (await listSchoolUsernames(db, user)) || [];
+        if (userFilter) {
+          const prefix = userFilter.toLowerCase();
+          names = names.filter((n) => String(n).toLowerCase().startsWith(prefix));
+        }
+        filter.username = { $in: names };
+      }
       if (problemFilter) filter.problemId = { $regex: '^' + esc(problemFilter), $options: 'i' };
       if (hiddenFilter === 'visible') filter.hidden = { $ne: true };
       else if (hiddenFilter === 'hidden') filter.hidden = true;
@@ -169,8 +193,15 @@ async function handler(req, res) {
         return res.status(403).json({ success: false, message: 'Solve this problem first to view solutions' });
       }
 
-      // 管理员可以看到被隐藏的题解（方便恢复）
-      const solutions = await listSolutions(db, problemId, username, { includeHidden: isAdmin(user) });
+      // root 可以看到全部被隐藏的题解；学校管理员只多看到本校作者的隐藏题解。
+      let includeHidden = false;
+      let hiddenScopeNames = null;
+      if (user.role === 'root') includeHidden = true;
+      else if (isAdmin(user)) {
+        includeHidden = true;
+        hiddenScopeNames = (await listSchoolUsernames(db, user)) || [];
+      }
+      const solutions = await listSolutions(db, problemId, username, { includeHidden, hiddenScopeNames });
       return res.status(200).json({
         success: true,
         solutions,
@@ -200,6 +231,9 @@ async function handler(req, res) {
 
       const sol = await db.collection('solutions').findOne({ _id: oid });
       if (!sol) return res.status(404).json({ success: false, message: 'Solution not found' });
+      if (!(await canModerateSolutionAuthor(sol.username))) {
+        return res.status(403).json({ success: false, message: 'Admins can only moderate solutions from students in their own school' });
+      }
 
       // 点赞记录一起清掉，否则结算任务会去找一个不存在的题解
       const likeResult = await db.collection('solutionLikes').deleteMany({ solutionId: String(oid) });
@@ -232,6 +266,11 @@ async function handler(req, res) {
       let oid;
       try { oid = new ObjectId(String(body.solutionId || '')); }
       catch { return res.status(400).json({ success: false, message: 'Bad solution id' }); }
+      const sol = await db.collection('solutions').findOne({ _id: oid }, { projection: { username: 1 } });
+      if (!sol) return res.status(404).json({ success: false, message: 'Solution not found' });
+      if (!(await canModerateSolutionAuthor(sol.username))) {
+        return res.status(403).json({ success: false, message: 'Admins can only moderate solutions from students in their own school' });
+      }
 
       const hidden = body.hidden === true || body.hidden === 'true';
       const upd = await db.collection('solutions').updateOne(
