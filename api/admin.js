@@ -16,7 +16,9 @@
 import { connectToDatabase } from './_db.js';
 import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
-import { canManageMember } from '../lib/schools.js';
+import {
+  canManageMember, canViewMemberData, listSchoolUsernames, findSchoolMember,
+} from '../lib/schools.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import * as nodeCrypto      from 'crypto';
 import * as nodeUtil        from 'util';
@@ -273,11 +275,17 @@ async function restoreDatabaseHelper(db, releaseId, dryRun, onlyCollection) {
 // ═══════════════════════════════════════════════════════════════════
 
 // ── Marker: 待批改列表 ──
-async function handleMarkerList(req, res, db) {
+async function handleMarkerList(req, res, db, decoded) {
   if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
 
+  const filter = { type: 'image', status: { $exists: false } };
+  if (decoded.role !== 'root') {
+    const names = (await listSchoolUsernames(db, decoded)) || [];
+    if (!names.length) return ok(res, { success: true, submissions: [] });
+    filter.username = { $in: names };
+  }
   const submissions = await db.collection('submissions')
-    .find({ type: 'image', status: { $exists: false } })
+    .find(filter)
     .sort({ timestamp: -1 })
     .project({ username: 1, problemId: 1, subid: 1, timestamp: 1, _id: 0 })
     .toArray();
@@ -286,7 +294,7 @@ async function handleMarkerList(req, res, db) {
 }
 
 // ── Marker: 單筆詳情 ──
-async function handleMarkerDetail(req, res, db) {
+async function handleMarkerDetail(req, res, db, decoded) {
   if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
 
   const { subid } = req.query;
@@ -294,6 +302,13 @@ async function handleMarkerDetail(req, res, db) {
 
   const sub = await db.collection('submissions').findOne({ subid });
   if (!sub) return fail(res, 404, 'Submission not found');
+  // 学校隔离：admin 只能看本校学生的提交；root 不受限。
+  if (decoded.role !== 'root') {
+    const owner = await findSchoolMember(db, sub.username);
+    if (!canViewMemberData(decoded, owner)) {
+      return fail(res, 403, 'Admins can only access students in their own school');
+    }
+  }
 
   const { username, problemId, timestamp, marked, score, comment, image, markedAt } = sub;
   return ok(res, {
@@ -321,7 +336,17 @@ async function handleListSystemMessages(req, res, db, decoded) {
 
   const filter = { from: 'system' };
   const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (toUser) filter.username = { $regex: '^' + esc(toUser), $options: 'i' };
+  if (decoded.role === 'root') {
+    if (toUser) filter.username = { $regex: '^' + esc(toUser), $options: 'i' };
+  } else {
+    // 学校隔离：admin 只看发给本校成员的系统消息。
+    let names = (await listSchoolUsernames(db, decoded)) || [];
+    if (toUser) {
+      const prefix = toUser.toLowerCase();
+      names = names.filter((n) => String(n).toLowerCase().startsWith(prefix));
+    }
+    filter.username = { $in: names };
+  }
   if (q) filter.content = { $regex: esc(q), $options: 'i' };
 
   const [rows, total] = await Promise.all([
@@ -376,6 +401,17 @@ async function handleSendMessage(req, res, db, decoded) {
   const { targetUser, template, variables, broadcast } = req.body || {};
   if (!template) return fail(res, 400, 'Missing template');
   if (!broadcast && !targetUser) return fail(res, 400, 'Missing targetUser or template');
+
+  // 全局群发与跨校发信都不是学校管理员的能力；admin 只能给本校学生发。
+  if (broadcast && decoded.role !== 'root') {
+    return fail(res, 403, 'Only root can broadcast to all users');
+  }
+  if (!broadcast && decoded.role !== 'root') {
+    const target = await findSchoolMember(db, targetUser);
+    if (!canManageMember(decoded, target)) {
+      return fail(res, 403, 'Admins can only message students in their own school');
+    }
+  }
 
   let content = '';
   if (template === 'reviewed') {
@@ -478,6 +514,14 @@ async function handleMarkSubmit(req, res, db, decoded) {
 
   const sub = await db.collection('submissions').findOne({ subid });
   if (!sub) return fail(res, 404, 'Submission not found');
+
+  // 学校隔离：评分会改写成绩、竞赛结果与 userstats，只能由 root 或本校管理员操作。
+  if (decoded.role !== 'root') {
+    const owner = await findSchoolMember(db, sub.username);
+    if (!canManageMember(decoded, owner)) {
+      return fail(res, 403, 'Admins can only mark students in their own school');
+    }
+  }
 
   const numScore = Number(score);
   if (isNaN(numScore) || numScore < 0 || numScore > 100) {
@@ -721,7 +765,7 @@ async function handleRestoreDatabase(req, res, db, decoded) {
 
 
 // ── 審計日誌查詢 ──
-async function handleLogs(req, res, db) {
+async function handleLogs(req, res, db, decoded) {
   if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
 
   const { page = '1', limit = '20', actionFilter, operatorFilter } = req.query;
@@ -730,7 +774,17 @@ async function handleLogs(req, res, db) {
 
   const filter = {};
   if (actionFilter)   filter.action   = { $regex: actionFilter,   $options: 'i' };
-  if (operatorFilter) filter.operator = { $regex: operatorFilter, $options: 'i' };
+  if (decoded && decoded.role !== 'root') {
+    // 学校隔离：admin 只看本校成员产生的审计记录。
+    let names = (await listSchoolUsernames(db, decoded)) || [];
+    if (operatorFilter) {
+      const re = new RegExp(operatorFilter, 'i');
+      names = names.filter((n) => re.test(n));
+    }
+    filter.operator = { $in: names };
+  } else if (operatorFilter) {
+    filter.operator = { $regex: operatorFilter, $options: 'i' };
+  }
 
   const [total, logs] = await Promise.all([
     db.collection('audit_logs').countDocuments(filter),
@@ -755,6 +809,7 @@ async function handleLogs(req, res, db) {
 // ── 同步版本號 ──
 async function handleSyncVersion(req, res, db, decoded) {
   if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
+  if (decoded.role !== 'root') return fail(res, 403, 'Root only');
 
   const newVer = Date.now();
   await db.collection('metadata').updateOne(
@@ -771,6 +826,7 @@ async function handleSyncVersion(req, res, db, decoded) {
 // ── 手動設定題目難度 ──
 async function handleSetDifficulty(req, res, db, decoded) {
   if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
+  if (decoded.role !== 'root') return fail(res, 403, 'Root only');
 
   const { problemId, difficulty, lock } = req.body || {};
   if (!problemId) return fail(res, 400, 'Missing problemId');
@@ -990,15 +1046,15 @@ async function handler(req, res) {
   // 分派（每個 handler 內部有自己的 try/catch 或由上層兜底）
   try {
     switch (action) {
-      case 'markerList':      return await handleMarkerList(req, res, db);
-      case 'markerDetail':    return await handleMarkerDetail(req, res, db);
+      case 'markerList':      return await handleMarkerList(req, res, db, decoded);
+      case 'markerDetail':    return await handleMarkerDetail(req, res, db, decoded);
       case 'markSubmit':      return await handleMarkSubmit(req, res, db, decoded);
       case 'backupDatabase':  return await handleBackupDatabase(req, res, db, decoded);
       case 'dumpDatabase':    return await handleDumpDatabase(req, res, db, decoded);
       case 'listBackups':     return await handleListBackups(req, res, decoded);
       case 'listReleaseAssets': return await handleListReleaseAssets(req, res, decoded);
       case 'restoreDatabase': return await handleRestoreDatabase(req, res, db, decoded);
-      case 'logs':            return await handleLogs(req, res, db);
+      case 'logs':            return await handleLogs(req, res, db, decoded);
       case 'syncVersion':     return await handleSyncVersion(req, res, db, decoded);
       case 'setDifficulty':   return await handleSetDifficulty(req, res, db, decoded);
       case 'runDifficultyAdjust': return await handleRunDifficultyAdjust(req, res, db, decoded);

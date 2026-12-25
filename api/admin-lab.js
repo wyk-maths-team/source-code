@@ -95,6 +95,8 @@ async function handler(req, res) {
 
   // ── 保存 prompt 模板 ──
   if (action === 'savePrompt' && req.method === 'POST') {
+    // 全局 AI 批改/难度 prompt 只由 root 维护。
+    if (decoded.role !== 'root') return sendError(req, res, 'FORBIDDEN', 'Root only');
     const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
     const text = String(body.text || '');
     if (!text.trim()) return sendError(req, res, 'BAD_REQUEST', 'Template is empty');
@@ -113,6 +115,7 @@ async function handler(req, res) {
 
   // ── 恢复出厂 prompt ──
   if (action === 'resetPrompt' && req.method === 'POST') {
+    if (decoded.role !== 'root') return sendError(req, res, 'FORBIDDEN', 'Root only');
     await db.collection('settings').deleteOne({ _id: PROMPT_DOC_ID });
     return res.status(200).json({ success: true, reset: true, text: DEFAULT_TEMPLATE });
   }

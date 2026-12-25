@@ -91,7 +91,9 @@ async function listSolutions(db, problemId, username, { includeHidden = false } 
     username: r.username,
     displayName: r.displayName || r.username,
     pfp: pfpMap.get(r.username) || '',
-    content: r.content,
+    // 讀出時再過一次白名單：修補前寫入的舊題解可能仍帶著繞過 scheme 檢查的連結，
+    // 不能讓它們繼續以 stored XSS 的形式送到瀏覽器。
+    content: sanitizeHTML(String(r.content || '')),
     likes: Number(r.likes) || 0,
     createdAt: r.createdAt,
     liked: liked.has(String(r._id)),

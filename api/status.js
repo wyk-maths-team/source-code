@@ -456,7 +456,10 @@ async function handleOsAction(action, req, res, decoded) {
         return res.status(200).json({ success: true, url });
       } catch (err) {
         console.error('Wallpaper upload error:', err);
-        return res.status(500).json({ success: false, message: 'Upload failed: ' + err.message });
+        if (err && err.code === 'INVALID_IMAGE') {
+          return res.status(400).json({ success: false, message: 'Invalid image data: only png/jpeg/gif/webp base64 data URLs are accepted' });
+        }
+        return res.status(500).json({ success: false, message: 'Upload failed' });
       }
     }
 

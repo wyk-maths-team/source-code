@@ -23,6 +23,21 @@ export const config = {
 const RENDER_TIMEOUT_MS = 120_000;
 
 /**
+ * 渲染器只允許「純文件」：所有非 data: 的請求（file://、http(s)、ftp、ws…）
+ * 一律中止，避免任何注入/遠端資源把本機檔案或內網資訊帶出去。
+ * 配合 lib/paper-html.js 的嚴格轉義 + CSP，形成兩層防線。
+ */
+async function lockDownPage(page) {
+  await page.route('**/*', (route) => {
+    let url = '';
+    try { url = route.request().url(); } catch { /* ignore */ }
+    if (/^data:/i.test(url)) return route.continue().catch(() => {});
+    return route.abort('blockedbyclient').catch(() => {});
+  });
+  page.on('dialog', (d) => { d.dismiss().catch(() => {}); });
+}
+
+/**
  * Vercel 用 @sparticuz/chromium 带的二进制，本机用 playwright 自带的 Chromium。
  *
  * 之前这里 catch 掉所有错误再往下走，线上就会报
@@ -73,6 +88,7 @@ export async function renderPaperPdf(paper, opts = {}) {
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1240, height: 1754 } });
+    await lockDownPage(page);
     page.setDefaultTimeout(RENDER_TIMEOUT_MS);
     await page.setContent(html, { waitUntil: 'load', timeout: RENDER_TIMEOUT_MS });
     // 等分頁 JS 把 body[data-ready] 標上
@@ -106,6 +122,7 @@ export async function renderSolutionPdf(paper, solutions, opts = {}) {
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1240, height: 1754 } });
+    await lockDownPage(page);
     page.setDefaultTimeout(RENDER_TIMEOUT_MS);
     await page.setContent(html, { waitUntil: 'load', timeout: RENDER_TIMEOUT_MS });
     await page.waitForFunction(() => document.body.dataset.ready === '1', { timeout: RENDER_TIMEOUT_MS });
@@ -142,7 +159,7 @@ async function loadPaperFromDb(id) {
   const { connectToDatabase } = await import('./_db.js');
   const db = await connectToDatabase();
   const doc = await db.collection('genpapers').findOne({ _id: String(id) });
-  return doc ? doc.paper : null;
+  return doc || null;
 }
 
 async function handler(req, res) {
@@ -151,6 +168,7 @@ async function handler(req, res) {
 
   const decoded = await verifyToken(req);
   if (!decoded) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  const isAdmin = decoded.role === 'admin' || decoded.role === 'root';
 
   const inline = String(req.query.inline || (req.body && req.body.inline) || '') === '1';
 
@@ -162,10 +180,21 @@ async function handler(req, res) {
 
   try {
     if (body.paper && Array.isArray(body.paper.questions)) {
+      // 任意 paper JSON 只有管理員可以送進來渲染；學生只能渲染已存檔的公開試卷。
+      if (!isAdmin) {
+        return res.status(403).json({ success: false, message: 'Admin only for ad-hoc papers; use ?id= of a stored paper' });
+      }
       paper = body.paper;
       source = 'body';
     } else if (paperId) {
-      paper = await loadPaperFromDb(paperId);
+      const doc = await loadPaperFromDb(paperId);
+      if (!doc || doc.deleted === true) {
+        return res.status(404).json({ success: false, message: 'Paper not found' });
+      }
+      if (!isAdmin && doc.public === false) {
+        return res.status(403).json({ success: false, message: 'Forbidden' });
+      }
+      paper = doc.paper;
       source = 'db';
     }
 
@@ -194,7 +223,7 @@ async function handler(req, res) {
     return res.status(500).json({
       success: false,
       message: 'Render failed',
-      detail: String(err && err.message ? err.message : err).slice(0, 300),
+      ...(isAdmin ? { detail: String(err && err.message ? err.message : err).slice(0, 300) } : {}),
     });
   }
 }
