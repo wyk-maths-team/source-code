@@ -16,8 +16,9 @@ async function handler(req, res) {
   }
   if (!(await applyRateLimit(req, res))) return;
   const decoded = await verifyToken(req);
-  if (!decoded || (decoded.role !== 'admin' && decoded.role !== 'root')) {
-    return res.status(403).json({ success: false, message: 'Admin only' });
+  // 全站所有学生的解题状态重算属于全局维护，只允许 root 触发。
+  if (!decoded || decoded.role !== 'root') {
+    return res.status(403).json({ success: false, message: 'Root only' });
   }
   const action = String(req.query.action || req.body?.action || 'syncSolves');
   if (action !== 'syncSolves') return res.status(400).json({ success: false, message: 'Unknown action' });

@@ -26,7 +26,8 @@ test('Recalculate admin page exposes one solve-sync button and a five-minute fun
   const cfg = JSON.parse(read('vercel.json'));
   assert.equal(cfg.functions['api/admin-recalculate*'].maxDuration, 300);
   assert.ok(cfg.rewrites.some(r => r.source === '/admin/recalculate' && r.destination === '/admin/recalculate.html'));
-  assert.match(read('api/admin-recalculate.js'), /decoded\.role !== 'admin' && decoded\.role !== 'root'/);
+  // 全站重算只允许 root（学校管理员不能触发跨校维护）。
+  assert.match(read('api/admin-recalculate.js'), /!decoded \|\| decoded\.role !== 'root'/);
 });
 test('state sync clears materialized rating caches when a user changes', () => {
   const src = read('lib/state-recalc.js');

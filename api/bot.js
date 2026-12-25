@@ -25,7 +25,9 @@ async function handler(req, res) {
 
   const user = await verifyToken(req);
   if (!user) return sendError(req, res, 'UNAUTHORIZED', 'Unauthorized');
-  // if (!['admin', 'root'].includes(user.role)) return sendError(req, res, 'FORBIDDEN', 'Admin only');
+  // 管理员专用：bot 会消耗服务端 DeepSeek 额度 / 转发到带 PYBOT_TOKEN 的上游，
+  // 任何学生 JWT 都不应能调用。不要再次注释掉这一行。
+  if (!['admin', 'root'].includes(user.role)) return sendError(req, res, 'FORBIDDEN', 'Admin only');
 
   if (!(await applyRateLimit(req, res, { name: 'bot', key: 'u:' + user.username, max: 20, windowMs: 60_000, banMs: 60_000 }))) return;
 

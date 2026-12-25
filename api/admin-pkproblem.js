@@ -65,6 +65,8 @@ async function handler(req, res) {
   // ── 更新 ──
   if (action === 'update') {
     if (req.method !== 'PUT') return res.status(405).json({ error: 'Method not allowed' });
+    // PK 题库是全站共享内容，学校管理员不能改写；读取仍对 admin 开放。
+    if (decoded.role !== 'root') return res.status(403).json({ success: false, message: 'Root only' });
     const { id, statement, choice, ans } = req.body || {};
     const idStr = String(id || '').trim();
     if (!idStr) return res.status(400).json({ success: false, message: 'Missing id' });

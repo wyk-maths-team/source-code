@@ -6,7 +6,10 @@ import { runCustomLogic } from '../lib/logic-runner.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
 import { auditLog } from '../lib/audit.js';
-import { normalizeSchoolId, DEFAULT_SCHOOL_ID } from '../lib/schools.js';
+import {
+  normalizeSchoolId, DEFAULT_SCHOOL_ID,
+  canManageMember, canViewMemberData, listSchoolUsernames, findSchoolMember,
+} from '../lib/schools.js';
 import { statusOf, labelOf, statusFilter, parseStatus, encodeStatus } from '../lib/submission-status.js';
 //  移除 executeCustomLogic 死函數（原使用 vm，但 import 被註釋 → 一旦被呼叫就 ReferenceError）
 
@@ -26,6 +29,22 @@ async function getPublicProblemIds(db) {
 // =============== 共用 ===============
 function isAdminUser(user) {
   return !!user && (user.role === 'admin' || user.role === 'root');
+}
+
+/** 学校隔离：管理员只能读本校学生的数据；root 不受限。 */
+async function canReadOwner(db, decoded, username) {
+  if (decoded.role === 'root') return true;
+  if (decoded.role !== 'admin') return false;
+  const owner = await findSchoolMember(db, username);
+  return canViewMemberData(decoded, owner);
+}
+
+/** 学校隔离：管理员只能改写/删除本校学生的数据；root 不受限。 */
+async function canWriteOwner(db, decoded, username) {
+  if (decoded.role === 'root') return true;
+  if (decoded.role !== 'admin') return false;
+  const owner = await findSchoolMember(db, username);
+  return canManageMember(decoded, owner);
 }
 
 function buildProblemIdFilter(rawIds) {
@@ -153,6 +172,14 @@ async function handler(req, res) {
 
     if (!sub) return res.status(404).json({ success: false, message: 'Submission not found' });
     const isOwner = sub.username === decoded.username;
+    const ownerDoc = await db.collection('users').findOne(
+      { username: sub.username },
+      { projection: { role: 1, schoolId: 1 } }
+    );
+    // 同校管理员才享有管理员视角；跨校管理员只能按普通用户规则（公开题/已通过）看。
+    const adminInScope = decoded.role === 'root'
+      || (decoded.role === 'admin' && canViewMemberData(decoded, ownerDoc));
+    const viewerIsAdmin = isAdmin && adminInScope;
 
     const [problem, attempts] = await Promise.all([
       db.collection('problems').findOne(
@@ -162,14 +189,14 @@ async function handler(req, res) {
       db.collection('submissions').countDocuments({ username: sub.username, problemId: sub.problemId })
     ]);
 
-    if (!isOwner && !isAdmin) {
+    if (!isOwner && !viewerIsAdmin) {
       if (!problem || problem.public !== true) {
         return res.status(403).json({ success: false, message: 'Access denied' });
       }
     }
 
     const hasPassed = userStats?.states?.[String(sub.problemId)] === 'passed';
-    const canSeeContent = isAdmin || isOwner || hasPassed;
+    const canSeeContent = viewerIsAdmin || isOwner || hasPassed;
     const problemName = problem ? problem.name : `Problem #${sub.problemId}`;
 
     const result = {
@@ -189,7 +216,7 @@ async function handler(req, res) {
     };
 
     if (sub.type === 'image') {
-      if (isOwner || isAdmin) {
+      if (isOwner || viewerIsAdmin) {
         result.image = sub.image || '';
       } else {
         result.imageHidden = true;
@@ -205,10 +232,6 @@ async function handler(req, res) {
 
     // 谁能举报这条提交：不是本人、且提交者不是 root
     // （管理员举报自己或 root 的提交没有意义，直接在前端隐藏、后端拒绝）
-    const ownerDoc = await db.collection('users').findOne(
-      { username: result.username },
-      { projection: { role: 1 } }
-    );
     const canReport = result.username !== decoded.username && ownerDoc?.role !== 'root';
 
     return res.status(200).json({
@@ -219,7 +242,7 @@ async function handler(req, res) {
       canSeeContent,
       isOwner,
       canReport,
-      isAdmin,
+      isAdmin: viewerIsAdmin,
     });
   }
   // ---------- 管理员：标记违规 (Flag) ----------
@@ -232,6 +255,9 @@ async function handler(req, res) {
 
     const sub = await db.collection('submissions').findOne({ subid });
     if (!sub) return res.status(404).json({ success: false, message: 'Submission not found' });
+    if (!(await canWriteOwner(db, decoded, sub.username))) {
+      return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school' });
+    }
 
     // 违规标记：分数、评语都保留，只是多一层紫色 Violation。
     // 不论红卡黄卡，对外一律只显示 Violation。
@@ -243,7 +269,7 @@ async function handler(req, res) {
           status: 'V' + String(Math.max(0, Math.min(99, Math.round(Number(sub.score) || 0)))).padStart(2, '0'),
           violationType: flagType,
           violationAt: new Date(),
-          violationBy: req.user ? req.user.username : 'system',
+          violationBy: decoded.username,
         },
       }
     );
@@ -338,6 +364,12 @@ async function handler(req, res) {
 
     const includeResolved = req.query.resolved === '1';
     const filter = includeResolved ? {} : { resolved: { $ne: true } };
+    // 学校隔离：管理员只看本校学生的举报；root 看全部。
+    const scopedNames = decoded.role === 'root' ? null : await listSchoolUsernames(db, decoded);
+    if (scopedNames !== null) {
+      if (!scopedNames.length) return res.status(200).json({ success: true, reports: [] });
+      filter.submissionOwner = { $in: scopedNames };
+    }
     const rows = await db.collection('submission_reports')
       .find(filter)
       .sort({ createdAt: -1 })
@@ -368,6 +400,12 @@ async function handler(req, res) {
     let oid;
     try { oid = new ObjectId(id); } catch { return res.status(400).json({ success: false, message: 'Invalid id' }); }
 
+    const report = await db.collection('submission_reports').findOne({ _id: oid });
+    if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
+    if (!(await canReadOwner(db, decoded, report.submissionOwner))) {
+      return res.status(403).json({ success: false, message: 'Admins can only manage reports from their own school' });
+    }
+
     await db.collection('submission_reports').updateOne(
       { _id: oid },
       { $set: { resolved: resolved !== false, resolvedAt: new Date(), resolvedBy: decoded.username } }
@@ -386,6 +424,9 @@ async function handler(req, res) {
 
     const sub = await db.collection('submissions').findOne({ subid });
     if (!sub) return res.status(404).json({ success: false, message: 'Submission not found', code: 'SUBMISSION_NOT_FOUND' });
+    if (!(await canWriteOwner(db, decoded, sub.username))) {
+      return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school', code: 'NOT_IN_SCHOOL' });
+    }
 
     // ── 非 AI 提交：按正常流程重新判一遍 ──
     if (sub.type !== 'steps') {
@@ -570,6 +611,9 @@ async function handler(req, res) {
 
     const sub = await db.collection('submissions').findOne({ subid });
     if (!sub) return res.status(404).json({ success: false, message: 'Submission not found', code: 'SUBMISSION_NOT_FOUND' });
+    if (!(await canWriteOwner(db, decoded, sub.username))) {
+      return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school', code: 'NOT_IN_SCHOOL' });
+    }
 
     await db.collection('submissions').deleteOne({ subid });
 
@@ -613,6 +657,16 @@ async function handler(req, res) {
       //  FIX：用 user（不是 qUser）
       const targetUser = String(user || qUsername || '').trim().slice(0, 50);
       if (targetUser) filter.username = targetUser;
+      // 学校隔离：admin 只能看本校学生的提交；root 不限制。
+      const scopedNames = await listSchoolUsernames(db, decoded);   // root → null
+      if (scopedNames !== null) {
+        if (targetUser && !scopedNames.includes(targetUser)) {
+          return res.status(200).json({
+            success: true, submissions: [], total: 0, page: pageNum, limit: limitNum, totalPages: 0, toMark: 0,
+          });
+        }
+        if (!targetUser) filter.username = { $in: scopedNames };
+      }
 
       if (problem_id) filter.problemId = { $in: buildProblemIdFilter([problem_id]) };
       const sf = status ? buildStatusFilter(status) : null;
@@ -624,7 +678,10 @@ async function handler(req, res) {
 
       const [total, toMark, subs] = await Promise.all([
         db.collection('submissions').countDocuments(filter),
-        db.collection('submissions').countDocuments({ type: 'image', status: { $exists: false } }),
+        db.collection('submissions').countDocuments({
+          type: 'image', status: { $exists: false },
+          ...(scopedNames !== null ? { username: { $in: scopedNames } } : {}),
+        }),
         db.collection('submissions').find(filter, { projection: { image: 0 } })
           .sort({ timestamp: -1 })
           .skip((pageNum - 1) * limitNum)
@@ -667,8 +724,14 @@ async function handler(req, res) {
       if (!submissionId) return res.status(400).json({ success: false, message: 'Missing submission ID' });
       let oid;
       try { oid = new ObjectId(submissionId); } catch { return res.status(400).json({ success: false, message: 'Invalid ID' }); }
+      const target = await db.collection('submissions').findOne({ _id: oid }, { projection: { username: 1 } });
+      if (!target) return res.status(404).json({ success: false, message: 'Submission not found' });
+      if (!(await canWriteOwner(db, decoded, target.username))) {
+        return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school' });
+      }
       const result = await db.collection('submissions').deleteOne({ _id: oid });
       if (result.deletedCount === 0) return res.status(404).json({ success: false, message: 'Submission not found' });
+      await auditLog(db, 'submission_delete', { submissionId: String(oid), owner: target.username }, decoded.username, 'warn').catch(() => {});
       return res.status(200).json({ success: true, message: 'Submission deleted' });
     }
 
@@ -681,6 +744,9 @@ async function handler(req, res) {
 
       const sub = await db.collection('submissions').findOne({ _id: oid });
       if (!sub) return res.status(404).json({ success: false, message: 'Submission not found' });
+      if (!(await canWriteOwner(db, decoded, sub.username))) {
+        return res.status(403).json({ success: false, message: 'Admins can only manage students in their own school' });
+      }
       const problem = await db.collection('problems').findOne({ id: sub.problemId });
       if (!problem) return res.status(404).json({ success: false, message: 'Problem not found' });
 
@@ -839,6 +905,16 @@ async function handler(req, res) {
         filter.problemId = { $in: allIds };
       }
 
+    } else if (decoded.role === 'admin') {
+      // 学校隔离：管理员不能借 ?all=1 或 ?user=<别校学生> 读到别校学生的提交。
+      const scopedNames = await listSchoolUsernames(db, decoded) || [];
+      if (targetUser) {
+        if (!scopedNames.includes(targetUser)) {
+          return res.status(200).json({ success: true, submissions: [], page: pageNum, limit: limitNum, hasMore: false });
+        }
+      } else {
+        filter.username = { $in: scopedNames };
+      }
     }
 
     //  去掉 countDocuments（O(N)），改用 limit+1 判斷 hasMore

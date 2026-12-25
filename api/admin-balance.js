@@ -5,8 +5,9 @@ import { wrapHandler } from '../lib/errors.js';
 
 export default wrapHandler(async (req, res) => {
   const decoded = await verifyToken(req);
-  if (!decoded || (decoded.role !== 'admin' && decoded.role !== 'root')) {
-    return res.status(403).json({ success: false, message: 'Admin only' });
+  // DeepSeek 账号余额是全站共用的运维信息，只给 root 看。
+  if (!decoded || decoded.role !== 'root') {
+    return res.status(403).json({ success: false, message: 'Root only' });
   }
 
   const apiKey = process.env.DEEPSEEK_API_KEY;

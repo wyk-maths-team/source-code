@@ -133,10 +133,17 @@ async function pickProblems(db, targetDiff, players) {
 function opt(session, extra = {}) { return session ? { ...extra, session } : extra; }
 
 /** Multi-document money changes run in a MongoDB transaction. Atlas is a replica
- * set; if a transaction cannot be started we fail rather than silently paying twice. */
+ * set; if a transaction cannot be started we FAIL CLOSED (503) rather than silently
+ * running the callback without a session. The old fn(null) fallback turned
+ * every debit/credit into separate non-atomic writes and let concurrent accepts
+ * double-debit the same stake. */
 async function withTransaction(db, fn) {
   const client = db && db.client;
-  if (!client || typeof client.startSession !== 'function') return fn(null);
+  if (!client || typeof client.startSession !== 'function') {
+    const err = new Error('PK transactions unavailable: no MongoClient session support');
+    err.pkTransactionUnavailable = true;
+    throw err;
+  }
   const session = client.startSession();
   try {
     let out;
@@ -245,14 +252,29 @@ async function handler(req, res) {
         const now = new Date();
         if (new Date(invite.expiresAt) <= now) return { expired: true };
 
+        // 1) 先原子抢占邀请：只有仍为 pending 时才能写入 accepted + roomId。
+        //    并发的第二个事务会在这里写冲突并重试，重试时读到 accepted 直接返回同一房间，
+        //    不会走到扣款；不依赖「先扣钱再改状态」的顺序碰运气。
+        const roomId = genId('PKB');
+        const accepted = await db.collection('pk_bet_invitations').updateOne(
+          { id: inviteId, status: 'pending' },
+          { $set: { status: 'accepted', roomId, acceptedAt: now } },
+          opt(session)
+        );
+        if (accepted.modifiedCount !== 1) { const e = new Error('INVITE_STATE_CHANGED'); e.pkConflict = true; throw e; }
+
+        // 2) 抢占成功后才扣接受方的 stake。余额不足时抛错回滚上面的抢占。
         const me = await db.collection('users').findOne({ username }, opt(session, { projection: { token: 1, displayName: 1 } }));
         const myTokens = Number(me?.token?.global) || 0;
         const paid = await db.collection('users').updateOne(
           { username, 'token.global': { $gte: invite.stake } }, { $inc: { 'token.global': -invite.stake } }, opt(session)
         );
-        if (paid.modifiedCount !== 1) return { error: [400, 'Not enough permanent tokens to match this stake: need ' + invite.stake.toLocaleString() + ', you have ' + myTokens.toLocaleString() + '.', 'INSUFFICIENT_TOKENS', myTokens] };
+        if (paid.modifiedCount !== 1) {
+          const e = new Error('INSUFFICIENT_TOKENS');
+          e.pkInsufficient = { stake: invite.stake, have: myTokens };
+          throw e;
+        }
 
-        const roomId = genId('PKB');
         const { pool, fee, prize } = poolForStake(invite.stake);
         await db.collection('pk_bet_rooms').insertOne({
           id: roomId,
@@ -265,15 +287,19 @@ async function handler(req, res) {
           targetDifficulty: targetDiff, startAt: now, endAt: new Date(now.getTime() + DURATION_MS),
           status: 'active', createdAt: now,
         }, opt(session));
-        const accepted = await db.collection('pk_bet_invitations').updateOne(
-          { id: inviteId, status: 'pending' }, { $set: { status: 'accepted', roomId, acceptedAt: now } }, opt(session)
-        );
-        if (accepted.modifiedCount !== 1) { const e = new Error('INVITE_STATE_CHANGED'); e.pkConflict = true; throw e; }
         await recordLedger(db, session, { _id: 'invite:' + inviteId + ':match', kind: 'match_stake', inviteId, roomId, username, amount: -invite.stake });
         return { roomId, pool, fee };
       });
     } catch (e) {
       if (e && e.pkConflict) return res.status(409).json({ success: false, message: 'Invitation state changed, retry' });
+      if (e && e.pkInsufficient) {
+        const { stake, have } = e.pkInsufficient;
+        return res.status(400).json({
+          success: false,
+          message: 'Not enough permanent tokens to match this stake: need ' + stake.toLocaleString() + ', you have ' + have.toLocaleString() + '.',
+          code: 'INSUFFICIENT_TOKENS', need: stake, have,
+        });
+      }
       throw e;
     }
     if (out.expired) { await refundInvite(db, pre, 'expired'); return res.status(410).json({ success: false, message: 'Expired' }); }
@@ -657,6 +683,19 @@ async function settleRoom(db, roomInput) {
   return outcome;
 }
 
-export { settleRoom, refundInvite, expireDueInvites };
+export { settleRoom, refundInvite, expireDueInvites, withTransaction };
 
-export default wrapHandler(handler);
+export default wrapHandler(async (req, res) => {
+  try {
+    return await handler(req, res);
+  } catch (e) {
+    if (e && e.pkTransactionUnavailable) {
+      return res.status(503).json({
+        success: false,
+        code: 'TRANSACTIONS_UNAVAILABLE',
+        message: 'PK token operations are temporarily unavailable; nothing was charged. Please retry later.',
+      });
+    }
+    throw e;
+  }
+});

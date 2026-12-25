@@ -3,6 +3,7 @@ import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
+import { listSchoolUsernames } from '../lib/schools.js';
 
 async function handler(req, res) {
   if (!(await applyRateLimit(req, res))) return;
@@ -19,17 +20,24 @@ async function handler(req, res) {
     try {
       const { search, sortBy, order } = req.query;
       
-      let filter = {};
+      const conds = [];
       if (search) {
-        const regex = new RegExp(search, 'i');
-        filter = {
+        const safe = String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(safe, 'i');
+        conds.push({
           $or: [
             { username: regex },
             { displayName: regex },
             { realName: regex }
           ]
-        };
+        });
       }
+      // 学校隔离：admin 只能查询本校成员的 token 余额；root 可查全站。
+      if (decoded.role !== 'root') {
+        const names = (await listSchoolUsernames(db, decoded)) || [];
+        conds.push({ username: { $in: names } });
+      }
+      const filter = conds.length === 0 ? {} : (conds.length === 1 ? conds[0] : { $and: conds });
 
       let sort = { username: 1 };
       const sortDir = order === 'asc' ? 1 : -1;

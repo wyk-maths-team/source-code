@@ -17,6 +17,7 @@ import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
 import { COLLECTION as HISTORY, durationByDifficulty, recalcDifficulty } from '../lib/grading-history.js';
+import { listSchoolUsernames } from '../lib/schools.js';
 
 const MAX_LIMIT = 200;
 const STATUSES = ['pending', 'processing', 'done', 'error'];
@@ -31,10 +32,18 @@ function clampInt(v, def, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
-async function listHistory(db, req, limit) {
+async function listHistory(db, req, limit, allowedNames = null) {
   const filter = { durationMs: { $gt: 0 } };
 
   if (req.query.username) filter.username = String(req.query.username).slice(0, 40);
+  // 学校隔离：admin 只能看本校成员的批改历史；root 不受限。
+  if (allowedNames !== null) {
+    if (filter.username) {
+      if (!allowedNames.includes(filter.username)) return { items: [], nextBefore: null };
+    } else {
+      filter.username = { $in: allowedNames };
+    }
+  }
   if (req.query.problemId) filter.problemId = String(req.query.problemId).slice(0, 40);
   if (req.query.type) filter.type = String(req.query.type).slice(0, 20);
 
@@ -79,10 +88,17 @@ async function listHistory(db, req, limit) {
   return { items, nextBefore };
 }
 
-async function listQueue(db, req, limit) {
+async function listQueue(db, req, limit, allowedNames = null) {
   const filter = {};
   if (STATUSES.includes(req.query.status)) filter.status = req.query.status;
   if (req.query.username) filter.username = String(req.query.username).slice(0, 40);
+  if (allowedNames !== null) {
+    if (filter.username) {
+      if (!allowedNames.includes(filter.username)) return { items: [], nextBefore: null };
+    } else {
+      filter.username = { $in: allowedNames };
+    }
+  }
   if (req.query.problemId) filter.problemId = String(req.query.problemId).slice(0, 40);
 
   if (req.query.since) {
@@ -144,12 +160,18 @@ async function handler(req, res) {
 
   const db = await connectToDatabase();
   const action = req.query.action || 'list';
+  // 学校隔离：除了 root，一律先算出本校成员用户名白名单。
+  const allowedNames = user.role === 'root' ? null : ((await listSchoolUsernames(db, user)) || []);
 
   // ── 按当前题目难度刷新历史 ──
   // 难度是写入时的快照。你手动改了题目难度之后，老记录还停在旧值，
   // 同一道题会被算进两个档位，预期时间跟着失真。这个按钮把它们拉回来。
   // 唯一的写操作，但它只改 difficulty 一个字段，且必须显式 POST。
   if (isPost && action === 'recalcDifficulty') {
+    // 全表重写难度快照是全局维护动作，学校管理员不能触发。
+    if (user.role !== 'root') {
+      return res.status(403).json({ success: false, message: 'Root only' });
+    }
     const dryRun = req.query.dry === '1';
     const r = await recalcDifficulty(db, { dryRun });
     return res.status(200).json({
@@ -169,36 +191,41 @@ async function handler(req, res) {
     const limit = clampInt(req.query.limit, 50, 1, MAX_LIMIT);
     const source = req.query.source === 'queue' ? 'queue' : 'history';
     const out = source === 'queue'
-      ? await listQueue(db, req, limit)
-      : await listHistory(db, req, limit);
+      ? await listQueue(db, req, limit, allowedNames)
+      : await listHistory(db, req, limit, allowedNames);
     return res.status(200).json({ success: true, source, ...out, limit });
   }
 
   // ── 统计 ──
   if (action === 'stats') {
     const since24 = new Date(Date.now() - 24 * 3600_000);
+    const scopeMatch = allowedNames === null ? {} : { username: { $in: allowedNames } };
 
     const [histTotal, hist7d, byDifficulty, queueTotals, queue24, topErrors] = await Promise.all([
-      db.collection(HISTORY).estimatedDocumentCount(),
-      db.collection(HISTORY).countDocuments({ submittedAt: { $gte: new Date(Date.now() - 7 * 86400_000) } }),
-      durationByDifficulty(db, { days: 30 }).catch(async () => {
+      allowedNames === null ? db.collection(HISTORY).estimatedDocumentCount() : db.collection(HISTORY).countDocuments(scopeMatch),
+      db.collection(HISTORY).countDocuments({ ...scopeMatch, submittedAt: { $gte: new Date(Date.now() - 7 * 86400_000) } }),
+      (allowedNames === null
+        ? durationByDifficulty(db, { days: 30 })
+        : Promise.reject(new Error('scoped'))
+      ).catch(async () => {
         // $percentile 需要 MongoDB 7；拿不到就退回平均值
         const rows = await db.collection(HISTORY).aggregate([
-          { $match: { submittedAt: { $gte: new Date(Date.now() - 30 * 86400_000) }, durationMs: { $gt: 0 }, difficulty: { $ne: null } } },
+          { $match: { ...scopeMatch, submittedAt: { $gte: new Date(Date.now() - 30 * 86400_000) }, durationMs: { $gt: 0 }, difficulty: { $ne: null } } },
           { $group: { _id: '$difficulty', n: { $sum: 1 }, avgMs: { $avg: '$durationMs' } } },
           { $sort: { _id: 1 } },
         ]).toArray();
         return rows.map(r => ({ difficulty: r._id, n: r.n, avgMs: Math.round(r.avgMs), p50Ms: null, p90Ms: null }));
       }),
       db.collection('steps_grading_tasks').aggregate([
+        { $match: scopeMatch },
         { $group: { _id: '$status', n: { $sum: 1 } } },
       ]).toArray(),
       db.collection('steps_grading_tasks').aggregate([
-        { $match: { createdAt: { $gte: since24 } } },
+        { $match: { ...scopeMatch, createdAt: { $gte: since24 } } },
         { $group: { _id: '$status', n: { $sum: 1 }, avgMs: { $avg: '$elapsedMs' } } },
       ]).toArray(),
       db.collection('steps_grading_tasks').aggregate([
-        { $match: { status: 'error', createdAt: { $gte: since24 } } },
+        { $match: { ...scopeMatch, status: 'error', createdAt: { $gte: since24 } } },
         { $project: { first: { $arrayElemAt: [{ $split: [{ $ifNull: ['$error', 'unknown'] }, ':'] }, 0] } } },
         { $group: { _id: '$first', n: { $sum: 1 } } },
         { $sort: { n: -1 } },
