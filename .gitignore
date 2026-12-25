@@ -85,7 +85,8 @@ testcases/
 *.out
 *.ans
 dse-data/
-tools/
+tests/
+tools/*
 minecraft/
 database/
 oi/

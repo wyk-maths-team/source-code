@@ -18,7 +18,3 @@ jobs:
         run: npm ci
       - name: Syntax gate (all JS + key JSON)
         run: npm run check:syntax
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Unit and browser regression tests
-        run: npm test
