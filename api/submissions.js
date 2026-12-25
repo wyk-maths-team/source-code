@@ -2,7 +2,6 @@
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
-import { runCustomLogic } from '../lib/logic-runner.js';
 import { ObjectId } from 'mongodb';
 import { wrapHandler } from '../lib/errors.js';
 import { auditLog } from '../lib/audit.js';
@@ -754,32 +753,15 @@ async function handler(req, res) {
         return res.status(400).json({ success: false, message: 'Cannot rejudge image submissions (manual marking)' });
       }
 
-      let correct = false;
-      let systemError = false;
-      let score = 0;
-      let comment = '';
-
-      const ansStr = String(problem.ans ?? '');
-      const userAns = String(sub.answer ?? '');
-      const hasLogic = typeof problem.logic === 'string' && problem.logic.trim() !== '';
-
-      if (hasLogic) {
-        const r = await runCustomLogic(problem.logic, problem.ans, sub.answer);
-        score = r.score;
-        comment = r.comment;
-        systemError = r.systemError;
-        correct = !systemError && score === 100;
-      } else {
-        const isValid = s => s !== '' && Number.isFinite(Number(s));
-        if (!isValid(ansStr.trim())) systemError = true;
-        else if (!isValid(userAns.trim())) systemError = true;
-        else {
-          const ansNum = Number(ansStr);
-          const userNum = Number(userAns);
-          correct = Math.abs(userNum - ansNum) < 1e-6;
-          score = correct ? 100 : 0;
-        }
-      }
+      // 与管理端 action=rejudge、学生提交共用 lib/submission.js 的 judge()：
+      // 自定义 logic → 沙箱；有限数字 → 数值容差；非数字 → 删除所有空白后字符串精确匹配。
+      // 不再在本分支维护第二份会走偏的判题规则。
+      const { judge } = await import('../lib/submission.js');
+      const jr = await judge({ problem, answer: sub.answer });
+      const correct = !!jr.correct;
+      const systemError = !!jr.systemError;
+      const score = Number(jr.score) || 0;
+      const comment = jr.comment || '';
 
       await db.collection('submissions').updateOne(
         { _id: oid },
