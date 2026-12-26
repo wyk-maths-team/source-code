@@ -42,7 +42,7 @@
     const l = document.createElement('link');
     l.id = 'radialMenuCss';
     l.rel = 'stylesheet';
-    l.href = '/assets/css/radial-menu.css' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '');
+    l.href = '/assets/css/radial-menu.css' + (window.__assetV ? window.__assetV('/assets/css/radial-menu.css') : '');
     document.head.appendChild(l);
   }
 

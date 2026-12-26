@@ -192,8 +192,8 @@
       return;
     }
     // 先讓面板樣式到位再執行 tutor.js：避免探查回來很快時，面板先無樣式彈出再跳成有樣式。
-    loadCssOnce('/assets/css/tutor.css' + assetV()).then(function () {
-      return loadScript('/assets/js/tutor.js' + assetV());
+    loadCssOnce('/assets/css/tutor.css' + assetV('/assets/css/tutor.css')).then(function () {
+      return loadScript('/assets/js/tutor.js' + assetV('/assets/js/tutor.js'));
     }).catch(function (err) {
       console.warn('[tutor] lazy load failed:', err && err.message);
       window.__mojTutorLoadFailed();
@@ -737,10 +737,10 @@
   // ─────────────────────────────────────────────────────────────
   // 样式表在 /assets/css/ 下。之前写成 /css/ 一直 404，浮窗因此没有
   // position:fixed，直接掉到文档最底下。
-  const MCQ_CSS_URL   = '/assets/css/pd-pdf.css';
-  function assetV(){ return window.__BUILD_V ? '?v=' + window.__BUILD_V : ''; }
-  const MCQ_JS_URL    = '/assets/js/pd-mcq.js' + assetV();
-  const EXTRAS_JS_URL = '/assets/js/pd-extras.js' + assetV();
+  function assetV(path){ return (window.__assetV && path) ? window.__assetV(path) : ''; }
+  const MCQ_CSS_URL   = '/assets/css/pd-pdf.css' + assetV('/assets/css/pd-pdf.css');
+  const MCQ_JS_URL    = '/assets/js/pd-mcq.js' + assetV('/assets/js/pd-mcq.js');
+  const EXTRAS_JS_URL = '/assets/js/pd-extras.js' + assetV('/assets/js/pd-extras.js');
 
   let _mcqPromise = null;
   let _extrasPromise = null;

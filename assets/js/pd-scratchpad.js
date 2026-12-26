@@ -380,7 +380,7 @@
     const l = document.createElement('link');
     l.id = 'spCss';
     l.rel = 'stylesheet';
-    l.href = '/assets/css/pd-scratchpad.css' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '');
+    l.href = '/assets/css/pd-scratchpad.css' + (window.__assetV ? window.__assetV('/assets/css/pd-scratchpad.css') : '');
     document.head.appendChild(l);
   }
 

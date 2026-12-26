@@ -23,8 +23,11 @@
 
   /* ═══════════ 1. 常量 ═══════════ */
   const CDN_BASE = '/assets/js/';
-  // 静态资源版本号：由 build 时 tools/version-assets.mjs 注入到 window.__BUILD_V
-  function assetV() { return window.__BUILD_V ? '?v=' + window.__BUILD_V : ''; }
+  // 每个资源的内容 hash：部署构建时由 scripts/version-assets.mjs 注入到 bundle-loader 的 window.__assetV(path)。
+  function assetV(name) {
+    const full = CDN_BASE + name;
+    return (window.__assetV && window.__assetV(full)) || '';
+  }
   const HOME_PAGE = '/';
 
   // APPS 構建函式（於 init 時呼叫，此時 user 已確定）
@@ -65,75 +68,75 @@
     calculator: {
       id:'calculator', title:'Calculator', icon:'fa-calculator',
       category:'Tools', width:340, height:520,
-      scriptUrl: CDN_BASE + 'os-app-calculator.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-calculator.js' + assetV('os-app-calculator.js'),
     },
     paint: {
       id:'paint', title:'Paint', icon:'fa-palette',
       category:'Tools', width:940, height:660,
-      scriptUrl: CDN_BASE + 'os-app-paint.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-paint.js' + assetV('os-app-paint.js'),
     },
     notepad: {
       id:'notepad', title:'Notepad', icon:'fa-pen',
       category:'Tools', width:720, height:520,
-      scriptUrl: CDN_BASE + 'os-app-notepad.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-notepad.js' + assetV('os-app-notepad.js'),
     },
     music: {
       id:'music', title:'Music', icon:'fa-music',
       category:'Tools', width:560, height:700,
-      scriptUrl: CDN_BASE + 'os-app-music.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-music.js' + assetV('os-app-music.js'),
     },
     //  之前加過的
     pomodoro: {
       id:'pomodoro', title:'Pomodoro', icon:'fa-stopwatch',
       category:'Tools', width:420, height:640,
-      scriptUrl: CDN_BASE + 'os-app-pomodoro.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-pomodoro.js' + assetV('os-app-pomodoro.js'),
     },
     todo: {
       id:'todo', title:'To-Do', icon:'fa-list-check',
       category:'Tools', width:560, height:640,
-      scriptUrl: CDN_BASE + 'os-app-todo.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-todo.js' + assetV('os-app-todo.js'),
     },
     notes: {
       id:'notes', title:'Notes', icon:'fa-book',
       category:'Tools', width:1000, height:680,
-      scriptUrl: CDN_BASE + 'os-app-notes.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-notes.js' + assetV('os-app-notes.js'),
     },
     matrix: {
       id:'matrix', title:'Matrix', icon:'fa-table-cells',
       category:'Tools', width:820, height:720,
-      scriptUrl: CDN_BASE + 'os-app-matrix.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-matrix.js' + assetV('os-app-matrix.js'),
     },
     random: {
       id:'random', title:'Random', icon:'fa-dice',
       category:'Tools', width:560, height:600,
-      scriptUrl: CDN_BASE + 'os-app-random.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-random.js' + assetV('os-app-random.js'),
     },
 
     //  本次新增
     draw: {
       id:'draw', title:'Draw', icon:'fa-paintbrush',
       category:'Tools', width:1000, height:720,
-      scriptUrl: CDN_BASE + 'os-app-draw.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-draw.js' + assetV('os-app-draw.js'),
     },
     graph: {
       id:'graph', title:'Graph', icon:'fa-chart-line',
       category:'Tools', width:1100, height:720,
-      scriptUrl: CDN_BASE + 'os-app-graph.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-graph.js' + assetV('os-app-graph.js'),
     },
     stopwatch: {
       id:'stopwatch', title:'Stopwatch', icon:'fa-stopwatch-20',
       category:'Tools', width:520, height:660,
-      scriptUrl: CDN_BASE + 'os-app-stopwatch.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-stopwatch.js' + assetV('os-app-stopwatch.js'),
     },
     converter: {
       id:'converter', title:'Converter', icon:'fa-arrows-rotate',
       category:'Tools', width:620, height:660,
-      scriptUrl: CDN_BASE + 'os-app-converter.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-converter.js' + assetV('os-app-converter.js'),
     },
     formula: {
       id:'formula', title:'Formulas', icon:'fa-square-root-variable',
       category:'Tools', width:1000, height:720,
-      scriptUrl: CDN_BASE + 'os-app-formula.js' + assetV(),
+      scriptUrl: CDN_BASE + 'os-app-formula.js' + assetV('os-app-formula.js'),
     },
   };
   const ICON_CHOICES = [

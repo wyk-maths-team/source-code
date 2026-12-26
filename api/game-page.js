@@ -10,8 +10,8 @@
 //
 // 路由：vercel.json 把 /game 与 /game.html 重写到本函数。
 
-import { createHash } from 'node:crypto';
 import { SHELL } from '../lib/game-shell.js';
+import { ASSET_HASHES, BUILD_VERSION } from '../lib/asset-versions.js';
 
 const dec = (s) => Buffer.from(s, 'base64').toString('utf8');
 
@@ -25,18 +25,15 @@ function build() {
   const mapJs = dec(SHELL.gameMapJs);
   const js = dec(SHELL.gameJs);
 
-  const buildId = createHash('sha256')
-    .update(html).update(css).update(mapJs).update(js)
-    .digest('hex').slice(0, 8);
-
   // 用函数式 replace：CSS/JS 里的 $& 、$' 之类不能被当成替换模式
   const out = html
     .replace(/<link[^>]*href="\/assets\/css\/game\.css[^"]*"[^>]*>/i, () => '<style>\n' + css + '\n</style>')
     .replace(/<script[^>]*src="\/assets\/js\/pages\/game-map\.js[^"]*"[^>]*><\/script>/i, () => '<script>\n' + mapJs + '\n</script>')
     .replace(/<script[^>]*src="\/assets\/js\/pages\/game\.js[^"]*"[^>]*><\/script>/i, () => '<script>\n' + js + '\n</script>')
-    .replace(/window\.__BUILD_V='[^']*'/, () => "window.__BUILD_V='" + buildId + "'")
-    // 共享资源（core/api.js、auth.js …）的指纹统一跟构建号走，避免内联页面里留着旧版号
-    .replace(/\?v=[0-9a-f]{8}/g, () => '?v=' + buildId);
+    .replace(/window\.__BUILD_V='[^']*'/, () => "window.__BUILD_V='" + BUILD_VERSION + "'")
+    // 共享资源（core/api.js、auth.js …）逐个使用自己的内容 hash，与静态页同一套 manifest。
+    .replace(/((?:src|href)=["'])(\/assets\/(?:js|css)\/[^"'?#]+)(?:\?v=[0-9a-f]{8})?(["'])/g,
+      (m, pre, url, post) => pre + url + (ASSET_HASHES[url] ? '?v=' + ASSET_HASHES[url] : '') + post);
 
   cached = out;
   return cached;
