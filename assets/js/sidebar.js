@@ -22,6 +22,7 @@
         <i class="fa-solid fa-shield-halved fa-fw"></i> Admin Dashboard
       </a>
     </li>
+    <li><a href="/organizations" class="sidebar-link require-login sidebar-link-admin" data-page="organizations"><i class="fa-solid fa-building-columns fa-fw"></i> Organizations</a></li>
     <li>
       <a href="/reports" class="sidebar-link require-login sidebar-link-admin" data-page="admin-webreports">
         <i class="fa-solid fa-flag fa-fw"></i> Web Reports
@@ -174,9 +175,9 @@
         ${renderSidebarGroup('help')}
         ${isAdmin ? `
           <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
-          <li><a href="/organizations" class="sidebar-link require-login sidebar-link-admin" data-page="organizations"><i class="fa-solid fa-building-columns fa-fw"></i> Organizations</a></li>
-          <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
+          
           ${adminMenu}
+          
           <li><hr style="margin:8px 0; border-color:rgba(255,255,255,0.2);"></li>
         ` : ''}
       </ul>
