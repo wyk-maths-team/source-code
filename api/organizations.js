@@ -96,19 +96,22 @@ export default wrapHandler(async (req, res) => {
         pfp: u.pfp || '' 
       }));
     const usernames=members.map((u)=>u.username).filter(Boolean);
-    const statsDocs=usernames.length
-    ?await db.collection('userstats')
-    .find(
-      {username:{$in:usernames}},
-      {projection:{_id:0,username:1,ratingSolvedCount:1}}
-    ).toArray():[];
-    const username_solves=new Map(
-      statsDocs.map((s)=>[s.username,s.ratingSolvedCount??0])
-    );
-    let solvescount=0;
-    for( const t of username_solves.values()){
-      solvescount+=Number(t??0);
-    }
+    // 总解题数直接从 states 里数 passed；不要读 ratingSolvedCount —— 那是
+    // getUserRating() 的惰性物化缓存，用户没打开过 profile 时可能缺失/过期。
+    const solvesAgg = usernames.length
+      ? await db.collection('userstats').aggregate([
+          { $match: { username: { $in: usernames } } },
+          { $project: {
+              passedCount: { $size: { $filter: {
+                input: { $objectToArray: { $ifNull: ['$states', {}] } },
+                as: 's',
+                cond: { $eq: ['$$s.v', 'passed'] },
+              } } },
+          } },
+          { $group: { _id: null, total: { $sum: '$passedCount' } } },
+        ]).toArray()
+      : [];
+    const solvescount=Number(solvesAgg[0]?.total)||0;
     const users = members
       .slice()
       .sort((a, b) => (roleRank(a.role) - roleRank(b.role)) || String(a.username).localeCompare(String(b.username)))
