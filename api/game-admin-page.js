@@ -9,8 +9,8 @@
 //
 // 路由：vercel.json 把 /admin/game 与 /admin/game.html 重写到本函数。
 
-import { createHash } from 'node:crypto';
 import { SHELL } from '../lib/game-shell.js';
+import { ASSET_HASHES, BUILD_VERSION } from '../lib/asset-versions.js';
 
 const dec = (s) => Buffer.from(s, 'base64').toString('utf8');
 
@@ -22,14 +22,11 @@ function build() {
   const html = dec(SHELL.adminHtml);
   const js = dec(SHELL.adminJs);
 
-  const buildId = createHash('sha256')
-    .update(html).update(js)
-    .digest('hex').slice(0, 8);
-
   const out = html
     .replace(/<script[^>]*src="\/assets\/js\/pages\/admin-game\.js[^"]*"[^>]*><\/script>/i, () => '<script>\n' + js + '\n</script>')
-    .replace(/window\.__BUILD_V='[^']*'/, () => "window.__BUILD_V='" + buildId + "'")
-    .replace(/\?v=[0-9a-f]{8}/g, () => '?v=' + buildId);
+    .replace(/window\.__BUILD_V='[^']*'/, () => "window.__BUILD_V='" + BUILD_VERSION + "'")
+    .replace(/((?:src|href)=["'])(\/assets\/(?:js|css)\/[^"'?#]+)(?:\?v=[0-9a-f]{8})?(["'])/g,
+      (m, pre, url, post) => pre + url + (ASSET_HASHES[url] ? '?v=' + ASSET_HASHES[url] : '') + post);
 
   cached = out;
   return cached;

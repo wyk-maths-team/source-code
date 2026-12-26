@@ -1,0 +1,7 @@
+# Normalize text files to LF in the repository and in working trees.
+# Without this, Windows editors/tools saved some tracked files as CRLF while the
+# index stored LF; the next edit then showed every line as changed.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

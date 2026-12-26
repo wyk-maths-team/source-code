@@ -142,7 +142,7 @@ function observeDrawpadState() {
 
 async function loadDrawTool() {
   if (window.DrawTool) return window.DrawTool;
-  await loadScript('/assets/js/draw.js' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : ''));
+  await loadScript('/assets/js/draw.js' + (window.__assetV ? window.__assetV('/assets/js/draw.js') : ''));
   if (!window.DrawTool) throw new Error('DrawTool not found in draw.js');
   return window.DrawTool;
 }
@@ -1198,7 +1198,7 @@ window.__PD_EXTRAS__ = {
     document.getElementById('submissionsBtn')?.addEventListener('click', () => window.location.href = `/submissions/problem/${problemId}`);
 
     // 草稿板（全屏画板，提交时把图塞进 photo 面板走同一条批改路径）
-    loadScript('/assets/js/pd-scratchpad.js' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '')).catch((e) => console.warn('[scratchpad]', e));
+    loadScript('/assets/js/pd-scratchpad.js' + (window.__assetV ? window.__assetV('/assets/js/pd-scratchpad.js') : '')).catch((e) => console.warn('[scratchpad]', e));
 
     // 全屏绘图遮罩（画笔 / 橡皮 / 多指）
     document.getElementById('drawToggleBtn')?.addEventListener('click', toggleDrawMode);

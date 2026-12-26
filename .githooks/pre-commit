@@ -2,8 +2,8 @@
 #
 # 提交闸门：
 #   1. 每次提交先跑全仓 JS/JSON 语法检查；失败直接拒绝，index 保留但不会产生提交。
-#   2. 有 assets/ 或 HTML 变更时，只有版本号确实过期才运行 version-assets 并重新暂存；
-#      若已提前生成好版本（例如单独的 version 提交），这里不会重复改写。
+#   2. 有 assets/ 或 HTML 变更时，刷新 lib/asset-versions.js（每个资源自己的内容 hash）。
+#      HTML 里不再写 ?v=；部署构建时由 scripts/version-assets.mjs --in-place 注入。
 #
 changed=$(git diff --cached --name-only --diff-filter=ACMR)
 [ -z "$changed" ] && exit 0
@@ -18,18 +18,20 @@ echo "$changed" | grep -qE '^assets/' && need=1
 echo "$changed" | grep -qE '\.html$' && need=1
 [ "$need" = "0" ] && exit 0
 
-# tools/ 是本机的运维脚本，别人 clone 下来可能没有
-[ -f tools/version-assets.mjs ] || exit 0
-# 已与当前 assets 内容一致：无需再次改写或暂存页面。
-if node tools/version-assets.mjs --check >/dev/null 2>&1; then
+# 已与当前 assets 内容一致、且源 HTML 没有残留 ?v=/__BUILD_V：无需改写。
+if node scripts/version-assets.mjs --check >/dev/null 2>&1; then
   exit 0
 fi
 
-if node tools/version-assets.mjs >/dev/null 2>&1; then
-  git add -u -- '*.html'
-  git add -- assets/
+if node scripts/version-assets.mjs >/dev/null 2>&1; then
+  # 只暂存生成的小清单；HTML 不再因版本号产生 diff。
+  git add -- lib/asset-versions.js
+  if ! node scripts/version-assets.mjs --check >/dev/null 2>&1; then
+    echo "[pre-commit] 源 HTML 仍含 ?v= 或 window.__BUILD_V，请移除后再提交。" >&2
+    exit 1
+  fi
 else
-  echo "[pre-commit] version-assets.mjs 执行失败，已中止 commit。" >&2
+  echo "[pre-commit] scripts/version-assets.mjs 执行失败，已中止 commit。" >&2
   exit 1
 fi
 

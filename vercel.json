@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node scripts/version-assets.mjs --in-place",
   "functions": {
     "api/render-paper*": {
       "memory": 1536,

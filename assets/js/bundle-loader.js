@@ -21,11 +21,17 @@
   var BUNDLE_HEAD = 'bundle.head.e398925327.js';   // 由构建脚本改写
   var BUNDLE_BODY = 'bundle.body.0192e17377.js';   // 由构建脚本改写
 
+  // 由 scripts/version-assets.mjs 在部署构建时注入：每个 JS/CSS 的内容 hash。
+  // 源码里保持空对象；本地开发不带 ?v=，部署产物按文件逐个带 ?v=<filehash>。
+  var ASSET_H = /*__ASSET_HASHES__*/{};
+  window.__ASSET_HASHES__ = ASSET_H;
+  window.__assetV = function (path) {
+    var h = ASSET_H[path];
+    return h ? '?v=' + h : '';
+  };
+
   var self = document.currentScript;
   var part = (self && self.getAttribute('data-part')) || 'body';
-
-  var v = (self && self.src && self.src.match(/[?&]v=([A-Za-z0-9_-]+)/) || [])[1];
-  var q = v ? '?v=' + v : '';
 
   var LISTS = {
     head: {
@@ -61,7 +67,7 @@
     : cfg.files.map(function (f) { return '/assets/js/' + f; });
 
   for (var i = 0; i < files.length; i++) {
-    document.write('<script src="' + files[i] + q + '"><\/script>');
+    document.write('<script src="' + files[i] + window.__assetV(files[i]) + '"><\/script>');
   }
 
   // 汇总两个 loader 的状态，设置页和调试用

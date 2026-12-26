@@ -904,7 +904,7 @@ groupLabel.textContent = '第' + bookChapterTitle(item.chapterNo) + '章 · ' + 
     var link = document.createElement('link');
     link.id = 'bookEditorialCss';
     link.rel = 'stylesheet';
-    link.href = '/assets/css/course-book-editorial.css' + (window.__BUILD_V ? '?v=' + encodeURIComponent(window.__BUILD_V) : '');
+    link.href = '/assets/css/course-book-editorial.css' + (window.__assetV ? window.__assetV('/assets/css/course-book-editorial.css') : '');
     document.head.appendChild(link);
   }
 
@@ -1129,7 +1129,7 @@ groupLabel.textContent = '第' + bookChapterTitle(item.chapterNo) + '章 · ' + 
     if (courseScratchpadPromise) return courseScratchpadPromise;
     courseScratchpadPromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = '/assets/js/pd-scratchpad.js' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '');
+      s.src = '/assets/js/pd-scratchpad.js' + (window.__assetV ? window.__assetV('/assets/js/pd-scratchpad.js') : '');
       s.async = true;
       s.onload = function () { window.PDScratchpad && window.PDScratchpad.open ? resolve(window.PDScratchpad) : reject(new Error('Scratchpad failed to initialise.')); };
       s.onerror = function () { reject(new Error('Could not load the Scratchpad. Check your connection and try again.')); };

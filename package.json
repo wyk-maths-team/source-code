@@ -25,11 +25,12 @@
     "quickjs-emscripten": "^0.32.0"
   },
   "scripts": {
+    "build": "node scripts/version-assets.mjs --in-place",
     "test": "node --test \"tests/*.test.mjs\"",
     "check:syntax": "node scripts/check-syntax.mjs",
     "new:page": "node tools/new-page.mjs",
-    "version:assets": "node tools/version-assets.mjs",
-    "check:versions": "node tools/version-assets.mjs --check",
+    "version:assets": "node scripts/version-assets.mjs",
+    "check:versions": "node scripts/version-assets.mjs --check",
     "test:errors": "node tools/test-errors.mjs",
     "test:quests": "node dev/test-quests.mjs",
     "test:db": "node dev/test-db-concurrency.mjs",
