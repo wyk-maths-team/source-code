@@ -239,6 +239,26 @@ async function handleCreate(req, res, db, decoded) {
     }
     if (!problem) return respond(404, { success: false, message: 'Problem not found' });
   }
+  // no-feedback 竞赛进行中：AI steps 会立刻给出分数/反馈，直接拒绝
+  {
+    try {
+      const nowC = new Date();
+      const { findActiveContestForProblem, detectTeamContext } = await import('../lib/submission.js');
+      let nfContest = await findActiveContestForProblem(db, decoded.username, String(problemId), nowC);
+      if (!nfContest) {
+        const tc = await detectTeamContext(db, decoded.username, String(problemId), nowC);
+        if (tc && tc.inContest) nfContest = tc.contest;
+      }
+      if (nfContest && nfContest.noFeedback === true) {
+        return respond(400, {
+          success: false,
+          message: 'This contest is running in no-feedback mode. AI steps grading is unavailable until the contest ends.',
+        });
+      }
+    } catch (e) {
+      console.error('[steps-grade] no-feedback guard failed:', e && e.message);
+    }
+  }
   // 每日 AI 额度（rating > 2200 豁免）
   stage('quota', "Checking today's AI quota…");
   const { checkAiQuota, addAiUsage } = await import('../lib/aiQuota.js');

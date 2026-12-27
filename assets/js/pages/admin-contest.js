@@ -41,7 +41,7 @@
         contests.forEach(c => {
           html += `<tr class="contest-row">
             <td onclick="window.location.href='/contest/${c.id}'">${c.id}</td>
-            <td onclick="window.location.href='/contest/${c.id}'">${escapeHtml(c.name)}</td>
+            <td onclick="window.location.href='/contest/${c.id}'">${escapeHtml(c.name)}${c.noFeedback === true ? ' <span class="badge-private">No feedback</span>' : ''}</td>
             <td onclick="window.location.href='/contest/${c.id}'">
               ${c.public !== false ? '<span class="badge-public">Public</span>' : '<span class="badge-private">Private</span>'}
             </td>

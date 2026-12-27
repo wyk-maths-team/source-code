@@ -88,7 +88,8 @@
         problems,
         participants,
         public: isPublic,
-        special: document.getElementById('isSpecial').checked
+        special: document.getElementById('isSpecial').checked,
+        noFeedback: document.getElementById('isNoFeedback').checked
       };
 
       try {

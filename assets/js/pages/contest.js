@@ -212,6 +212,7 @@
                   <i class="fas fa-users"></i>
                   <span>${count} participant${count !== 1 ? 's' : ''}</span>
                 </div>
+                ${c.noFeedback === true ? '<div class="ct-meta-item is-nofeedback"><i class="fas fa-eye-slash"></i><span>No feedback</span></div>' : ''}
               </div>
 
               <div class="ct-countdown" data-start="${startMs}" data-end="${endMs}">

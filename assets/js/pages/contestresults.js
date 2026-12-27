@@ -129,7 +129,12 @@
         .concat(startStr ? ['<span class="cs-meta-pill"><i class="fa-regular fa-calendar"></i>' + escapeHtml(startStr) + '</span>'] : [])
         .concat(durMin ? ['<span class="cs-meta-pill"><i class="fa-regular fa-clock"></i>' + escapeHtml(durStr) + '</span>'] : [])
         .concat(participantCount ? ['<span class="cs-meta-pill"><i class="fa-solid fa-users"></i>' + participantCount + ' participating</span>'] : [])
+        .concat(contest && contest.noFeedback === true ? ['<span class="cs-meta-pill is-nofeedback"><i class="fa-solid fa-eye-slash"></i>No feedback</span>'] : [])
         .join('');
+
+      const noFeedbackNotice = (contest && contest.noFeedback === true)
+        ? '<div class="cs-notice" role="status"><i class="fas fa-eye-slash"></i><div><strong>No-feedback contest</strong><span>Verdicts and scores were hidden during the contest and published when it ended.</span></div></div>'
+        : '';
 
       function heroHtml(eyebrow, title) {
         return '<header class="cs-hero cs-results-hero"><div class="cs-hero-grid"><div class="cs-hero-main">'
@@ -143,6 +148,7 @@
         mainContainer.innerHTML = '<div class="cs-page cs-results-page">'
           + heroHtml('Contest results', contestName)
           + navTabs
+          + noFeedbackNotice
           + '<div class="cs-card cs-empty-card"><span class="cs-empty-icon"><i class="fa-solid fa-chart-simple"></i></span><h2>No results yet</h2><p>Standings will appear here once the contest has started and submissions have been scored.</p><a href="/contest/' + contestId + '" class="cs-btn cs-btn--primary"><i class="fa-solid fa-arrow-left"></i> Back to contest</a></div>'
           + '</div>';
         return;
@@ -171,6 +177,7 @@
       let html = '<div class="cs-page cs-results-page">';
       html += heroHtml('Contest standings', contestName);
       html += navTabs;
+      html += noFeedbackNotice;
 
       html += '<div class="cs-kpi-grid">'
         + '<div class="cs-kpi"><span class="cs-kpi-icon"><i class="fa-solid fa-users"></i></span><div class="cs-kpi-info"><span class="cs-kpi-label">Participants</span><strong class="cs-kpi-value">' + totalParticipants + '</strong></div></div>'

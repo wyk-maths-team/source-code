@@ -38,6 +38,8 @@
 .cs-hero-meta { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: .8rem; color: var(--color-text-muted); font-size: .78rem; }
 .cs-meta-pill { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; border-radius: 0; background: transparent; color: var(--color-text-muted); font-size: .78rem; font-weight: 500; line-height: 1.5; white-space: nowrap; }
 .cs-meta-pill i { color: var(--cs-link); font-size: .72rem; }
+.cs-meta-pill.is-nofeedback { padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--cs-violet) 35%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--cs-violet) 7%, transparent); color: var(--cs-violet); font-weight: 600; }
+.cs-meta-pill.is-nofeedback i { color: currentColor; }
 .cs-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: .9rem; }
 
 /* stamp-like status */
@@ -73,6 +75,12 @@
 .cs-tab.active { color: var(--cs-heading); background: transparent; border-bottom-color: var(--cs-solid); box-shadow: none; }
 .cs-tab.is-disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
 .cs-tab i { font-size: .72rem; color: var(--cs-link); }
+
+/* no-feedback explanation banner */
+.cs-notice { display: flex; align-items: flex-start; gap: .65rem; padding: .7rem .95rem; border: 1px solid var(--cs-rule); border-left: 3px solid var(--cs-violet); border-radius: var(--cs-radius); background: color-mix(in srgb, var(--cs-violet) 5%, var(--cs-paper)); color: var(--color-text); font-size: .78rem; line-height: 1.55; }
+.cs-notice > i { flex: none; margin-top: .12rem; color: var(--cs-violet); font-size: .82rem; }
+.cs-notice strong { display: block; color: var(--cs-heading); font-family: var(--cs-serif); font-size: .8rem; font-weight: 700; }
+.cs-notice span { display: block; color: var(--color-text-muted); }
 
 /* scorebox-like countdown */
 .cs-countdown-card { flex: 0 0 222px; max-width: 100%; padding: .75rem .9rem .8rem; border: 1px solid var(--cs-rule); border-radius: 3px; background: transparent; box-shadow: none; }
@@ -115,6 +123,7 @@
 .cs-problem-row--solved td:first-child { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--cs-green) 65%, transparent); }
 .cs-problem-row--partial td:first-child { box-shadow: inset 2px 0 0 var(--cs-amber); }
 .cs-problem-row--failed td:first-child { box-shadow: inset 2px 0 0 var(--cs-red); }
+.cs-problem-row--pending td:first-child { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--cs-amber) 65%, transparent); }
 .cs-problem-id { display: inline; padding: 0; border: none; border-radius: 0; background: transparent; color: var(--cs-link); font-family: var(--cs-font); font-size: .76rem; font-weight: 700; white-space: nowrap; }
 .cs-problem-name { color: var(--cs-heading); font-family: var(--cs-serif); font-size: .89rem; font-weight: 600; line-height: 1.45; }
 .cs-problem-row:hover .cs-problem-name { color: var(--cs-link); }
@@ -130,6 +139,7 @@
 .cs-state.is-partial { color: var(--cs-amber); background: transparent; }
 .cs-state.is-failed { color: var(--cs-red); background: transparent; }
 .cs-state.is-before { color: var(--cs-violet); background: transparent; }
+.cs-state.is-pending { color: var(--cs-amber); background: transparent; }
 .cs-state.is-none { color: var(--color-text-muted); background: transparent; }
 .cs-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
 
@@ -256,6 +266,8 @@
 .ct-card-meta { display: flex; flex-direction: column; gap: 5px; margin: 0; }
 .ct-meta-item { display: flex; align-items: center; gap: 7px; color: var(--color-text-muted); font-size: .76rem; font-weight: 500; line-height: 1.5; }
 .ct-meta-item i { width: 13px; flex: none; color: var(--cs-link); font-size: .68rem; text-align: center; opacity: .85; }
+.ct-meta-item.is-nofeedback { color: var(--cs-violet); font-weight: 600; }
+.ct-meta-item.is-nofeedback i { color: currentColor; }
 .ct-meta-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-countdown { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: auto; padding: .55rem 0 0; border: none; border-top: 1px solid var(--cs-rule-soft); border-radius: 0; background: transparent; }
 .ct-countdown-label { color: var(--color-text-muted); font-family: var(--cs-serif); font-size: .69rem; font-style: italic; font-weight: 500; letter-spacing: .01em; line-height: 1.4; text-transform: none; }
@@ -297,6 +309,7 @@
   .ct-hero-name { font-size: 1.55rem; }
   .ct-grid { grid-template-columns: 1fr; gap: .8rem; }
   .ct-card { padding: 1rem 1.05rem .95rem; }
+  .cs-notice { padding: .6rem .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cs-progress-fill, .cs-btn, .ct-card { transition: none !important; }

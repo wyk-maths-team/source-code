@@ -523,6 +523,25 @@ async function handleSingleSubmit(ctx) {
       return res.status(400).json({ success: false, message: 'Problem is WA-locked' });
     }
 
+    // no-feedback 竞赛：进行中只存 PD，不判题、不计分、不发奖；结束后的
+    // lib/contest-feedback.js finalizeNoFeedbackContest 统一结算。
+    if (activeContest.noFeedback === true) {
+      if ((contestProblem.evalType || 'numeric') !== 'numeric' || type !== 'text') {
+        return res.status(400).json({ success: false, message: 'No-feedback contests only accept auto-judged numeric answers' });
+      }
+      submissionData.status = 'PD';
+      submissionData.noFeedbackReceivedAt = now;
+      await db.collection('submissions').insertOne(submissionData);
+      return res.status(200).json({
+        success: true,
+        subid: submissionData.subid,
+        problemId: pid,
+        status: 'PD',
+        pending: true,
+        message: 'Submitted. Results will be revealed when the contest ends.',
+      });
+    }
+
 
     // Image in contest → save & wait for manual marking
     if (type === 'image') {
@@ -680,6 +699,25 @@ async function handleBatch(req, res, username, now, schoolId) {
     );
     const userStates = statsDoc?.states || {};
 
+    // no-feedback 竞赛进行中：批量提交也不能提前透露判题结果
+    const noFeedbackProblemIds = new Set();
+    try {
+      const nfContests = await db.collection('contests').find({
+        noFeedback: true,
+        participants: username,
+        startTime: { $lte: now },
+        $expr: { $gte: [{ $add: ['$startTime', { $multiply: ['$duration', 60000] }] }, now] },
+      }, { projection: { problems: 1, _id: 0 } }).toArray();
+      for (const c of nfContests) {
+        for (const p of (c.problems || [])) {
+          const id = (typeof p === 'object' && p && p.problemId) ? String(p.problemId) : String(p);
+          if (id) noFeedbackProblemIds.add(id);
+        }
+      }
+    } catch (e) {
+      console.error('[submit] no-feedback batch guard failed:', e && e.message);
+    }
+
     const results = [];
     const inserts = [];
     const setObj = {};
@@ -695,6 +733,10 @@ async function handleBatch(req, res, username, now, schoolId) {
       const prob = problemMap[pid];
       if (!prob) {
         results.push({ problemId: pid, error: 'Problem not found', skipped: true });
+        continue;
+      }
+      if (noFeedbackProblemIds.has(pid)) {
+        results.push({ problemId: pid, error: 'No-feedback contest: results are hidden until the contest ends', skipped: true });
         continue;
       }
       if (userStates[pid] === 'passed') {

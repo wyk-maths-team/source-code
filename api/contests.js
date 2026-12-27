@@ -4,6 +4,7 @@ import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
+import { finalizeNoFeedbackContest, validateNoFeedbackProblems } from '../lib/contest-feedback.js';
 
 function isAdminUser(user) {
   return !!user && (user.role === 'admin' || user.role === 'root');
@@ -55,7 +56,7 @@ async function handler(req, res) {
       const [total, contests] = await Promise.all([
         db.collection('contests').countDocuments(filter),
         db.collection('contests')
-          .find(filter, { projection: { id: 1, name: 1, startTime: 1, duration: 1, public: 1, participants: 1 } })
+          .find(filter, { projection: { id: 1, name: 1, startTime: 1, duration: 1, public: 1, participants: 1, noFeedback: 1 } })
           .sort({ id: -1 })
           .skip((pageNum - 1) * limitNum)
           .limit(limitNum)
@@ -68,6 +69,7 @@ async function handler(req, res) {
         startTime: c.startTime,
         duration: c.duration,
         public: c.public !== false,
+        noFeedback: c.noFeedback === true,
         contestantCount: Array.isArray(c.participants) ? c.participants.length : 0
       }));
 
@@ -119,6 +121,13 @@ async function handler(req, res) {
         }
       }
       const status = deriveStatus(contest);
+      if (status === 'ended' && contest.noFeedback === true) {
+        try {
+          await finalizeNoFeedbackContest(db, contest.id, { now: new Date() });
+        } catch (e) {
+          console.error('No-feedback finalize error:', e);
+        }
+      }
 
       let normProblems = normalizeProblems(contest.problems);
 
@@ -161,10 +170,12 @@ async function handler(req, res) {
         participantCount: Array.isArray(contest.participants) ? contest.participants.length : 0,
         participants: Array.isArray(contest.participants) ? contest.participants : [],
         public: contest.public !== false,
+        noFeedback: contest.noFeedback === true,
         problems: [],
         userScores: {},
         userContestStates: {},
         userWrongAttempts: {},
+        pendingCounts: {},
         team: teamInfo, 
         special: !!contest.special,
         globalStates: {}
@@ -226,6 +237,19 @@ async function handler(req, res) {
             result.userLocked = locked;
           })
       );
+      // 2b) no-feedback 进行中：只告诉学生「交了多少次」，不泄露对错/分数
+      if (status === 'ongoing' && contest.noFeedback === true) {
+        tasks.push(
+          db.collection('submissions').aggregate([
+            { $match: { contestId: contest.id, username: scoreUsername, status: 'PD' } },
+            { $group: { _id: '$problemId', count: { $sum: 1 } } },
+          ]).toArray().then(rows => {
+            const pending = {};
+            for (const r of rows) pending[String(r._id)] = Number(r.count) || 0;
+            result.pendingCounts = pending;
+          })
+        );
+      }
 
       // 3) 全域狀態（給「賽前已完成」判斷用）
       if (showProblems) {
@@ -256,6 +280,12 @@ async function handler(req, res) {
       }
 
       await Promise.all(tasks);
+      if (status === 'ongoing' && contest.noFeedback === true && !isAdmin) {
+        result.userScores = {};
+        result.userContestStates = {};
+        result.userWrongAttempts = {};
+        result.userLocked = {};
+      }
       return res.status(200).json({ success: true, contest: result });
     } catch (err) {
       console.error('Contest page error:', err);
@@ -334,6 +364,9 @@ async function handler(req, res) {
       if (!(contest.participants || []).includes(username)) {
         return res.status(400).json({ success: false, message: 'You are not in this contest' });
       }
+      if (contest.noFeedback === true) {
+        return res.status(400).json({ success: false, message: 'Finish early is not available in a no-feedback contest' });
+      }
 
       const problemIds = (contest.problems || [])
         .map((p) => (typeof p === 'object' && p && p.problemId ? String(p.problemId) : String(p)))
@@ -378,8 +411,23 @@ async function handler(req, res) {
       if (!isAdmin && !contest.public) {
         return res.status(404).json({ success: false, message: 'Contest not found' });
       }
-      if (new Date() < new Date(contest.startTime) && !isAdmin) {
+      const now = new Date();
+      if (now < new Date(contest.startTime) && !isAdmin) {
         return res.status(403).json({ success: false, message: 'Contest not started yet' });
+      }
+      if (contest.noFeedback === true) {
+        const end = new Date(new Date(contest.startTime).getTime() + (Number(contest.duration) || 0) * 60000);
+        if (now < end) {
+          if (!isAdmin) {
+            return res.status(403).json({ success: false, message: 'Results will be available after the contest ends' });
+          }
+        } else {
+          try {
+            await finalizeNoFeedbackContest(db, contest.id, { now });
+          } catch (e) {
+            console.error('No-feedback finalize error:', e);
+          }
+        }
       }
       const stats = await calculateContestStats(db, contest);
       return res.status(200).json({ success: true, stats });
@@ -406,9 +454,14 @@ async function handler(req, res) {
 
     if (action === 'adminCreate') {
       if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-      const { name, problems, participants, startTime, duration, public: isPublic, special: isSpecial } = req.body || {};
+      const { name, problems, participants, startTime, duration, public: isPublic, special: isSpecial, noFeedback } = req.body || {};
       if (!name || !startTime || !duration) {
         return res.status(400).json({ success: false, message: 'Missing required fields (name, startTime, duration)' });
+      }
+      const wantsNoFeedback = noFeedback === true;
+      if (wantsNoFeedback) {
+        const err = await validateNoFeedbackProblems(db, problems);
+        if (err) return res.status(400).json({ success: false, message: err });
       }
 
       const lastContest = await db.collection('contests')
@@ -427,6 +480,7 @@ async function handler(req, res) {
         participants: Array.isArray(participants) ? participants : [],
         public: isPublic !== false,
         special: isSpecial === true,
+        noFeedback: wantsNoFeedback,
         createdBy: username
       };
 
@@ -451,7 +505,20 @@ async function handler(req, res) {
       }
       if (req.body.problems !== undefined) upd.problems = Array.isArray(req.body.problems) ? req.body.problems : [];
       if (req.body.participants !== undefined) upd.participants = Array.isArray(req.body.participants) ? req.body.participants : [];
-            if (req.body.special !== undefined) upd.special = !!req.body.special;
+      if (req.body.special !== undefined) upd.special = !!req.body.special;
+      if (req.body.public !== undefined) upd.public = req.body.public !== false;
+      const nextNoFeedback = req.body.noFeedback !== undefined ? !!req.body.noFeedback : exist.noFeedback === true;
+      if (req.body.noFeedback !== undefined) {
+        if (nextNoFeedback !== (exist.noFeedback === true) && new Date() >= new Date(exist.startTime)) {
+          return res.status(400).json({ success: false, message: 'Cannot change feedback mode after the contest starts' });
+        }
+        upd.noFeedback = nextNoFeedback;
+      }
+      if (nextNoFeedback) {
+        const problemsForCheck = req.body.problems !== undefined ? req.body.problems : exist.problems;
+        const err = await validateNoFeedbackProblems(db, problemsForCheck);
+        if (err) return res.status(400).json({ success: false, message: err });
+      }
 
       if (Object.keys(upd).length === 0) {
         return res.status(400).json({ success: false, message: 'No fields to update' });

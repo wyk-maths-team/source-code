@@ -66,7 +66,9 @@ function deriveStatus(s) {
 
 function buildStatusFilter(status) {
   // 全部走 status 字段，规则集中在 lib/submission-status.js
-  if (status === 'pending') return { type: 'image', status: { $exists: false } };
+  if (status === 'pending') {
+    return { $or: [{ type: 'image', status: { $exists: false } }, { status: 'PD' }] };
+  }
   return statusFilter(status);
 }
 

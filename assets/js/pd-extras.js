@@ -888,7 +888,12 @@ function bindSubmitEvent() {
       if (st === 'AC') {   // 状态是唯一真相
         PD.setProblemState(problemId, 'passed');
         if (localStorage.getItem('nekoModeUnlocked') === 'true' && localStorage.getItem('showNekos') === 'true') fetchNekoAndShow();
-      } else if (S.userStates[problemId] !== 'passed') PD.setProblemState(problemId, 'failed');
+      } else {
+        // PD / pending（no-feedback 竞赛进行中、虚拟比赛）不是失败，别在本地标成 failed
+        const parsedSt = window.SubStatus ? window.SubStatus.parse(st) : null;
+        const isPending = !!(result.pending || st === 'PD' || (parsedSt && parsedSt.pending));
+        if (!isPending && S.userStates[problemId] !== 'passed') PD.setProblemState(problemId, 'failed');
+      }
       updateProblemDetailIcon();
 
       if (window.PD.cooldown) window.PD.cooldown.start(payload.type === 'image' ? 'photo' : 'text');

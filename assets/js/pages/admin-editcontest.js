@@ -150,6 +150,16 @@
           </div>
 
           <div class="form-group">
+            <label>
+              <input type="checkbox" id="isNoFeedback" ${contest.noFeedback === true ? 'checked' : ''}>
+              <strong>No-feedback mode</strong>
+            </label>
+            <small style="color: var(--text-secondary); display:block; margin-top: 4px;">
+              During the contest, submissions are stored as pending and judged only when it ends. Results are revealed after the end. Only auto-judged numeric problems are allowed, and the mode cannot be changed after the contest starts.
+            </small>
+          </div>
+
+          <div class="form-group">
             <button type="submit" class="btn btn-primary">Save Changes</button>
             <a href="/admin/contest" class="btn btn-secondary">Cancel</a>
             <button type="button" id="deleteBtn" class="btn btn-danger">Delete</button>
@@ -198,7 +208,8 @@
             problems,
             participants,
             public: isPublic,
-            special: isSpecial
+            special: isSpecial,
+            noFeedback: document.getElementById('isNoFeedback').checked
           });
           const msgEl = document.getElementById('message');
           if (result.success) {

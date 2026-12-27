@@ -151,6 +151,7 @@
       const userAttempts = contest.userWrongAttempts || {};
       const userLocked = contest.userLocked || {};
       const globalStates = contest.globalStates || {};
+      const pendingCounts = contest.pendingCounts || {};
       const currentUser = (typeof getCurrentUser === 'function' && getCurrentUser()) || {};
       const myUsername = currentUser.username || '';
 
@@ -180,9 +181,15 @@
           : '<button id="joinBtn" class="cs-btn cs-btn--primary"><i class="fas fa-right-to-bracket"></i> Join contest</button>';
       } else if (status === 'ongoing') {
         if (isParticipant) {
-          actionHtml = contest.hasRetired
-            ? '<button class="cs-btn cs-btn--ghost" disabled title="You already finished this contest"><i class="fas fa-flag-checkered"></i> Finished</button>'
-            : '<button id="retireBtn" class="cs-btn cs-btn--success" title="Only available after you AC every problem"><i class="fas fa-flag-checkered"></i> Finish early</button>';
+          if (contest.noFeedback === true) {
+            actionHtml = contest.hasRetired
+              ? '<button class="cs-btn cs-btn--ghost" disabled title="You already finished this contest"><i class="fas fa-flag-checkered"></i> Finished</button>'
+              : '<button class="cs-btn cs-btn--ghost" disabled title="No-feedback contest: results are revealed when the contest ends"><i class="fas fa-eye-slash"></i> No feedback</button>';
+          } else {
+            actionHtml = contest.hasRetired
+              ? '<button class="cs-btn cs-btn--ghost" disabled title="You already finished this contest"><i class="fas fa-flag-checkered"></i> Finished</button>'
+              : '<button id="retireBtn" class="cs-btn cs-btn--success" title="Only available after you AC every problem"><i class="fas fa-flag-checkered"></i> Finish early</button>';
+          }
         } else {
           actionHtml = '<button id="joinBtn" class="cs-btn cs-btn--primary"><i class="fas fa-right-to-bracket"></i> Join live contest</button>';
         }
@@ -206,6 +213,7 @@
                 <span class="cs-meta-pill"><i class="fa-regular fa-calendar"></i>${escapeHtml(startStr)}</span>
                 <span class="cs-meta-pill"><i class="fa-regular fa-clock"></i>${escapeHtml(durStr)}</span>
                 <span class="cs-meta-pill"><i class="fa-solid fa-users"></i>${contest.participantCount} participating</span>
+                ${contest.noFeedback === true ? '<span class="cs-meta-pill is-nofeedback"><i class="fa-solid fa-eye-slash"></i>No feedback</span>' : ''}
               </div>
               ${actionHtml ? '<div class="cs-hero-actions">' + actionHtml + '</div>' : ''}
             </div>
@@ -224,11 +232,27 @@
       html += `
         <nav class="cs-tabs cs-contest-tabs" aria-label="Contest sections">
           <a class="cs-tab active" href="/contest/${contestId}"><i class="fa-solid fa-list-check"></i> Problems</a>
-          ${status !== 'upcoming'
+          ${status !== 'upcoming' && !(contest.noFeedback === true && status === 'ongoing')
             ? '<a class="cs-tab" href="/contest/' + contestId + '/results"><i class="fa-solid fa-ranking-star"></i> Results</a>'
-            : '<span class="cs-tab is-disabled" title="Results open after the contest starts"><i class="fa-solid fa-lock"></i> Results</span>'}
+            : (contest.noFeedback === true && status === 'ongoing'
+              ? '<span class="cs-tab is-disabled" title="Results open after the contest ends"><i class="fa-solid fa-lock"></i> Results</span>'
+              : '<span class="cs-tab is-disabled" title="Results open after the contest starts"><i class="fa-solid fa-lock"></i> Results</span>')}
         </nav>
       `;
+
+      if (contest.noFeedback === true && status !== 'ended') {
+        html += `
+          <div class="cs-notice" role="status">
+            <i class="fas fa-eye-slash"></i>
+            <div>
+              <strong>No-feedback mode</strong>
+              <span>${status === 'ongoing'
+                ? 'Your submissions are recorded as pending. Verdicts, scores and the leaderboard are revealed when the contest ends.'
+                : 'During this contest you will not see verdicts or scores. Results are revealed when it ends.'}</span>
+            </div>
+          </div>
+        `;
+      }
 
       const canSeeProblems =
         (status === 'ongoing' || status === 'ended') &&
@@ -241,7 +265,9 @@
             <div class="cs-card-head cs-card-head--between">
               <div class="cs-card-title-group">
                 <span class="cs-card-icon"><i class="fa-solid fa-list-check"></i></span>
-                <div><h2>Problems</h2><p>Open a problem to make a submission. Your latest score is shown below.</p></div>
+                <div><h2>Problems</h2><p>${contest.noFeedback === true && status === 'ongoing'
+                  ? 'Open a problem to make a submission. Submissions stay pending until the contest ends.'
+                  : 'Open a problem to make a submission. Your latest score is shown below.'}</p></div>
               </div>
               <span class="cs-count-pill">${shownProblems} problem${shownProblems !== 1 ? 's' : ''}</span>
             </div>
@@ -253,7 +279,7 @@
                     <th>Problem name</th>
                     <th class="cs-hide-sm" style="width:124px;">Type</th>
                     <th class="cs-hide-sm" style="width:92px;">Difficulty</th>
-                    <th style="width:176px;">Your result</th>
+                    <th style="width:176px;">${contest.noFeedback === true && status === 'ongoing' ? 'Your submissions' : 'Your result'}</th>
                     <th style="width:224px;text-align:right;">Action</th>
                   </tr>
                 </thead>
@@ -268,12 +294,15 @@
           const solved = state === 'passed';
           const locked = userLocked[prob.id] === true;
           const globalPassed = globalStates[prob.id] === 'passed';
+          const pendingCount = Number(pendingCounts[prob.id]) || 0;
 
           let rowClass = 'none';
           let badgeIcon = 'fa-minus';
           let statusDisplay = 'Not attempted';
 
-          if (!hasContestRecord && globalPassed) {
+          if (contest.noFeedback === true && pendingCount > 0) {
+            rowClass = 'pending'; badgeIcon = 'fa-hourglass-half'; statusDisplay = 'Pending (' + pendingCount + ' submitted)';
+          } else if (!hasContestRecord && globalPassed) {
             rowClass = 'before'; badgeIcon = 'fa-circle-check'; statusDisplay = 'Finished before';
           } else if (solved && attempts === 0) {
             rowClass = 'perfect'; badgeIcon = 'fa-star'; statusDisplay = fmtScore(score) + ' pts';
@@ -331,6 +360,7 @@
             <div class="cs-kv-list">
               <div class="cs-kv"><span>Format</span><strong>${contest.special === true ? 'Team contest' : 'Individual contest'}</strong></div>
               <div class="cs-kv"><span>Visibility</span><strong>${contest.public !== false ? 'Public' : 'Invite only'}</strong></div>
+              <div class="cs-kv"><span>Feedback</span><strong>${contest.noFeedback === true ? 'No feedback · revealed when the contest ends' : 'Immediate'}</strong></div>
               <div class="cs-kv"><span>Problems</span><strong>${(status === 'upcoming' && shownProblems === 0) ? 'Revealed at start' : shownProblems}</strong></div>
               <div class="cs-kv"><span>Your entry</span><strong>${participationLabel}</strong></div>
             </div>
