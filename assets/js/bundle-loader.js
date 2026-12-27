@@ -18,8 +18,8 @@
 // 会打乱依赖顺序。
 
 (function () {
-  var BUNDLE_HEAD = 'bundle.head.e398925327.js';   // 由构建脚本改写
-  var BUNDLE_BODY = 'bundle.body.0192e17377.js';   // 由构建脚本改写
+  var BUNDLE_HEAD = 'bundle.head.192a8cd8eb.js';   // 由构建脚本改写
+  var BUNDLE_BODY = 'bundle.body.4a398e4544.js';   // 由构建脚本改写
 
   // 由 scripts/version-assets.mjs 在部署构建时注入：每个 JS/CSS 的内容 hash。
   // 源码里保持空对象；本地开发不带 ?v=，部署产物按文件逐个带 ?v=<filehash>。
@@ -47,7 +47,7 @@
     body: {
       bundle: BUNDLE_BODY,
       files: [
-        'auth.js', 'core/preferences.js', 'core/catalog-cache.js', 'app.js', 'topbar.js', 'sidebar.js',
+        'auth.js', 'virtual-guard.js', 'core/preferences.js', 'core/catalog-cache.js', 'app.js', 'topbar.js', 'sidebar.js',
         'core/polling.js', 'heartbeat.js', 'pk-invite-widget.js', 'pk-notify.js',
       ],
     },

@@ -78,6 +78,11 @@
         <i class="fa-solid fa-wand-magic-sparkles fa-fw"></i> Paper generator
       </a>
     </li>
+    <li>
+      <a href="/admin/virtual-contests" class="sidebar-link require-login sidebar-link-admin" data-page="admin-virtual-contests">
+        <i class="fa-solid fa-bolt fa-fw"></i> Virtual Contests
+      </a>
+    </li>
   `;
 
   // ═══════════════ 扩展导航 ═══════════════

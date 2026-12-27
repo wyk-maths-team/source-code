@@ -13,6 +13,9 @@
     "api/admin-recalculate*": {
       "maxDuration": 300
     },
+    "api/virtual-contest*": {
+      "maxDuration": 300
+    },
     "api/ai*": {
       "maxDuration": 300
     }
@@ -797,6 +800,18 @@
     {
       "source": "/admin/paper",
       "destination": "/admin/papers.html"
+    },
+    {
+      "source": "/vc",
+      "destination": "/vc.html"
+    },
+    {
+      "source": "/vc/:contestId",
+      "destination": "/vc.html"
+    },
+    {
+      "source": "/admin/virtual-contests",
+      "destination": "/admin/virtual-contests.html"
     },
     {
       "source": "/(.*)",

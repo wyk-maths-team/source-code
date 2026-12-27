@@ -44,6 +44,11 @@ async function handler(req, res) {
     const now = Date.now();
     // 未登录的访客走公共缓存；登录用户要按自己的进度打码，不能复用。
     const viewer = await verifyToken(req).catch(() => null);
+    // active 虚拟比赛期间：首页最近 AC 一律为空（不能泄露任何历史 / 他人记录）
+    if (viewer && req.virtualLock) {
+      res.setHeader('Cache-Control', PRIVATE_CACHE);
+      return res.status(200).json({ success: true, items: [], cached: false, ttl: 0, virtualLocked: true });
+    }
     const canUseCache = !viewer;
 
     // 登录用户的响应绝不能进共享缓存

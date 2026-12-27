@@ -35,6 +35,8 @@
     if (s === 'AC') return { raw: 'AC', verdict: 'AC', score: 100, correct: true, systemError: false, violation: false };
     if (s === 'WA') return { raw: 'WA', verdict: 'WA', score: 0, correct: false, systemError: false, violation: false };
     if (s === 'SE') return { raw: 'SE', verdict: 'SE', score: 0, correct: false, systemError: true, violation: false };
+    // PD = 虚拟比赛进行中的 Pending 提交（不是失败，也不是未知状态）
+    if (s === 'PD') return { raw: 'PD', verdict: 'Pending', score: 0, correct: false, systemError: false, violation: false, pending: true };
 
     var m = /^PS(\d{1,2})$/.exec(s);
     if (m) {

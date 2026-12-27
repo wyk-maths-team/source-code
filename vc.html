@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="auth-gate">(function(){try{var ok=!!localStorage.getItem("auth_token")||/(?:^|;\s*)moj_auth=1(?:;|$)/.test(document.cookie||"");if(!ok){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
+<meta name="robots" content="noindex, nofollow" />
+<!-- moj-core-head:start -->
+  <script src="/assets/js/bundle-loader.js" data-part="head"></script>
+<!-- moj-core-head:end -->
+<meta charset="UTF-8">
+<script>(function(){try{
+  var t = localStorage.getItem('theme') || 'light';
+  if (t === 'dark' || t === 'scifi') document.documentElement.setAttribute('data-theme', t);
+}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Virtual Contest - WYK Maths Team</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="/assets/css/styles.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js"></script>
+<style>
+  .vc-root { max-width: 1020px; margin: 0 auto; padding: 8px 6px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .vc-card { background: var(--card-bg, #171c2e); border: 1px solid var(--border-color, #2b3350); border-radius: 12px; padding: 16px 18px; }
+  .vc-warn { border-color: var(--color-warning, #d97706); background: color-mix(in srgb, var(--color-warning, #d97706) 10%, transparent); }
+  .vc-title { font-size: 1.5rem; font-weight: 700; margin: 0 0 4px; }
+  .vc-sub { opacity: .78; font-size: .9rem; }
+  .vc-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .vc-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--c-surface-raised, #232b45); border: 1px solid var(--border-color, #2b3350); }
+  .vc-pill.pd { color: var(--color-warning, #f59e0b); }
+  .vc-pill.ac { color: var(--color-success, #22c55e); }
+  .vc-pill.bad { color: var(--color-danger, #ef4444); }
+  .vc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 9px; border: 1px solid var(--border-color, #2b3350); background: var(--c-surface-raised, #232b45); color: inherit; font-weight: 600; cursor: pointer; font-size: .92rem; }
+  .vc-btn.primary { background: var(--accent, #3b82f6); color: #fff; border-color: transparent; }
+  .vc-btn.danger { background: var(--danger, #dc2626); color: #fff; border-color: transparent; }
+  .vc-btn[disabled] { opacity: .55; cursor: not-allowed; }
+  .vc-timer { font-variant-numeric: tabular-nums; font-size: 2rem; font-weight: 800; letter-spacing: .04em; }
+  .vc-timer.urgent { color: var(--color-danger, #ef4444); }
+  .vc-problem { display: flex; flex-direction: column; gap: 10px; }
+  .vc-problem-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .vc-problem-title { font-size: 1.08rem; font-weight: 700; }
+  .vc-statement { line-height: 1.7; overflow-wrap: anywhere; }
+  .vc-statement img { max-width: 100%; height: auto; }
+  .vc-statement table { border-collapse: collapse; max-width: 100%; }
+  .vc-statement td, .vc-statement th { border: 1px solid var(--border-color, #2b3350); padding: 4px 8px; }
+  .vc-answer-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .vc-answer-row input { flex: 1 1 220px; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color, #2b3350); background: var(--input-bg, var(--card-bg, #171c2e)); color: inherit; font-size: .95rem; }
+  .vc-subs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .84rem; }
+  .vc-subs li { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 4px 8px; border-radius: 6px; background: var(--c-surface-raised, rgba(255,255,255,.04)); }
+  .vc-table-wrap { overflow-x: auto; }
+  table.vc-board { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  table.vc-board th, table.vc-board td { padding: 7px 8px; border-bottom: 1px solid var(--border-color, #2b3350); text-align: left; white-space: nowrap; }
+  table.vc-board th { font-weight: 700; opacity: .8; }
+  table.vc-board tr.pb td { background: color-mix(in srgb, var(--accent, #3b82f6) 14%, transparent); }
+  table.vc-board tr.pending td { opacity: .8; font-style: italic; }
+  .vc-badge-pb { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent, #3b82f6); color: #fff; font-size: .68rem; font-weight: 700; }
+  .vc-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; }
+  .vc-progress { height: 6px; border-radius: 3px; background: var(--c-surface-raised, #232b45); overflow: hidden; }
+  .vc-progress > div { height: 100%; background: var(--accent, #3b82f6); width: 0; transition: width .25s linear; }
+  .vc-muted { opacity: .7; font-size: .82rem; }
+  .vc-hidden { display: none !important; }
+  .vc-contest-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--border-color, #2b3350); flex-wrap: wrap; }
+  @media (max-width: 720px) {
+    .vc-card { padding: 12px; }
+    .vc-timer { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body class="index-body">
+  <div id="appContainer">
+    <header class="topbar" id="topbarContainer"></header>
+    <aside class="sidebar" id="sidebarContainer"></aside>
+    <main class="main-content" id="mainContent">
+      <div id="vcRoot" class="vc-root"><div class="vc-card">Loading…</div></div>
+    </main>
+  </div>
+
+  <!-- moj-core-body:start -->
+  <script src="/assets/js/bundle-loader.js" data-part="body"></script>
+<!-- moj-core-body:end -->
+  <script src="/assets/js/pages/vc.js"></script>
+</body>
+</html>

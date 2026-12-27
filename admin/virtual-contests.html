@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script id="auth-gate">(function(){try{var ok=!!localStorage.getItem("auth_token")||/(?:^|;\s*)moj_auth=1(?:;|$)/.test(document.cookie||"");if(!ok){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
+<meta name="robots" content="noindex, nofollow" />
+<!-- moj-core-head:start -->
+  <script src="/assets/js/bundle-loader.js" data-part="head"></script>
+<!-- moj-core-head:end -->
+<meta charset="UTF-8">
+<script>(function(){try{
+  var t = localStorage.getItem('theme') || 'light';
+  if (t === 'dark' || t === 'scifi') document.documentElement.setAttribute('data-theme', t);
+}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Virtual Contests - Admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/styles.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+<style>
+  .vcw { max-width: 1060px; margin: 0 auto; padding: 8px 6px 48px; display: flex; flex-direction: column; gap: 14px; }
+  .vcw-card { background: var(--card-bg, #171c2e); border: 1px solid var(--border-color, #2b3350); border-radius: 10px; padding: 14px 16px; }
+  .vcw-h { font-size: 1.25rem; font-weight: 700; margin: 0 0 8px; }
+  .vcw-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .vcw-row label { min-width: 90px; font-weight: 600; }
+  .vcw input[type=text], .vcw input[type=number], .vcw textarea { padding: 8px 10px; border: 1px solid var(--border-color, #2b3350); border-radius: 7px; background: var(--input-bg, var(--card-bg, #171c2e)); color: inherit; font: inherit; }
+  .vcw input[type=text], .vcw input[type=number] { flex: 1 1 200px; }
+  .vcw textarea { width: 100%; min-height: 70px; box-sizing: border-box; }
+  .vcw button { padding: 7px 13px; border-radius: 7px; border: 1px solid var(--border-color, #2b3350); background: var(--c-surface-raised, #232b45); color: inherit; cursor: pointer; font-weight: 600; }
+  .vcw button.primary { background: var(--accent, #3b82f6); color: #fff; border-color: transparent; }
+  .vcw button.danger { background: var(--danger, #dc2626); color: #fff; border-color: transparent; }
+  .vcw button[disabled] { opacity: .55; cursor: not-allowed; }
+  .vcw-list { display: flex; flex-direction: column; gap: 6px; }
+  .vcw-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px; border: 1px solid var(--border-color, #2b3350); border-radius: 8px; }
+  .vcw-item .grow { flex: 1 1 240px; }
+  .vcw-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; border: 1px solid var(--border-color, #2b3350); }
+  .vcw-pill.ok { color: var(--color-success, #22c55e); }
+  .vcw-pill.bad { color: var(--color-danger, #ef4444); }
+  .vcw-pill.muted { opacity: .75; }
+  .vcw-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  .vcw-table th, .vcw-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color, #2b3350); text-align: left; }
+  .vcw-msg { min-height: 1.2em; margin-top: 6px; font-size: .88rem; white-space: pre-wrap; }
+  .vcw-msg.err { color: var(--color-danger, #ef4444); }
+  .vcw-msg.ok { color: var(--color-success, #22c55e); }
+  .vcw-muted { opacity: .72; font-size: .82rem; }
+  .vcw-scroll { overflow-x: auto; }
+  @media (max-width: 720px) { .vcw-row { align-items: stretch; } .vcw-row label { min-width: 100%; } }
+</style>
+</head>
+<body class="index-body">
+  <div id="appContainer">
+    <header class="topbar" id="topbarContainer"></header>
+    <aside class="sidebar" id="sidebarContainer"></aside>
+    <main class="main-content" id="mainContent">
+      <div class="vcw" id="vcwRoot">
+        <div class="vcw-card"><div class="vcw-h">Virtual Contests</div><div class="vcw-muted">Loading…</div></div>
+      </div>
+    </main>
+  </div>
+  <!-- moj-core-body:start -->
+  <script src="/assets/js/bundle-loader.js" data-part="body"></script>
+<!-- moj-core-body:end -->
+  <script src="/assets/js/pages/admin-virtual-contests.js"></script>
+</body>
+</html>

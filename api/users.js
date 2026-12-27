@@ -482,12 +482,15 @@ async function handler(req, res) {
 
     // ---------- 用户状态 ----------
     if (action === 'stats') {
+      // active 虚拟比赛期间：历史 state 一律清空，只允许当前 attempt 自己的提交信息
+      if (req.virtualLock) return res.status(200).json({ success: true, states: {} });
       const stats = await db.collection('userstats').findOne({ username: decoded.username });
       return res.status(200).json({ success: true, states: stats?.states || {} });
     }
 
     if (action === 'preload') {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+      if (req.virtualLock) return res.status(200).json({ success: true, states: {}, favorites: [] });
       const [stats, userdata] = await Promise.all([
         db.collection('userstats').findOne({ username: decoded.username }),
         db.collection('userdata').findOne({ username: decoded.username })
@@ -1142,6 +1145,39 @@ if (isPeriodMode) {
       if (!username) return res.status(400).json({ success: false, message: 'Missing username' });
 
       const isAdminUser = decoded.role === 'admin' || decoded.role === 'root';
+      // 虚拟比赛 active 期间：只允许看自己的空白主页（verifyToken 已拦住他人主页）。
+      // 不返回任何历史提交 / solved / rating 等可推断历史的信息。
+      if (req.virtualLock) {
+        const self = await db.collection('users').findOne(
+          { username: decoded.username },
+          { projection: { pfp: 1, displayName: 1, _id: 0 } }
+        );
+        if (!self) return res.status(404).json({ success: false, message: 'User not found' });
+        return res.status(200).json({
+          success: true,
+          username: decoded.username,
+          displayName: self.displayName || decoded.username,
+          realName: '',
+          pfp: self.pfp || '',
+          postedCount: 0,
+          schoolId: '',
+          school: null,
+          totalPassed: 0,
+          totalProblems: 0,
+          attempted: [],
+          allProblemIds: [],
+          online: false,
+          totalOnlineMs: 0,
+          lastSeenAt: null,
+          rating: 0,
+          tierColor: '',
+          tierGlow: '',
+          maxDifficulty: 0,
+          solvedCount: 0,
+          theme: 'default',
+          virtualLock: { attemptId: req.virtualLock.attemptId, contestId: req.virtualLock.contestId },
+        });
+      }
 
       // 主页只属于真实存在的账号。先查 users：查不到就 404，
       // 不能拿 userstats / 出题数 / 默认 rating 拼出一张「正常」的个人主页。

@@ -699,6 +699,8 @@
     if (s === 'AC') return { raw: 'AC', verdict: 'AC', score: 100, correct: true, systemError: false, violation: false };
     if (s === 'WA') return { raw: 'WA', verdict: 'WA', score: 0, correct: false, systemError: false, violation: false };
     if (s === 'SE') return { raw: 'SE', verdict: 'SE', score: 0, correct: false, systemError: true, violation: false };
+    // PD = 虚拟比赛进行中的 Pending 提交（不是失败，也不是未知状态）
+    if (s === 'PD') return { raw: 'PD', verdict: 'Pending', score: 0, correct: false, systemError: false, violation: false, pending: true };
     var m = /^PS(\d{1,2})$/.exec(s);
     if (m) {
       var ps = Math.max(1, Math.min(99, parseInt(m[1], 10)));
@@ -1330,7 +1332,7 @@
     const l = document.createElement('link');
     l.id = 'radialMenuCss';
     l.rel = 'stylesheet';
-    l.href = '/assets/css/radial-menu.css' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '');
+    l.href = '/assets/css/radial-menu.css' + (window.__assetV ? window.__assetV('/assets/css/radial-menu.css') : '');
     document.head.appendChild(l);
   }
   // 圆环参数从 CSS 变量读，保证 JS 和样式用的是同一组数字
@@ -1549,7 +1551,7 @@
     const l = document.createElement('link');
     l.id = 'banScreenCss';
     l.rel = 'stylesheet';
-    l.href = '/assets/css/ban-screen.css' + (window.__BUILD_V ? '?v=' + window.__BUILD_V : '');
+    l.href = '/assets/css/ban-screen.css' + (window.__assetV ? window.__assetV('/assets/css/ban-screen.css') : '');
     document.head.appendChild(l);
   }
   function formatUntil(until) {

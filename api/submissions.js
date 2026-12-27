@@ -160,6 +160,7 @@ async function handler(req, res) {
             tokenUsage: 1,     // Token 消耗
             usedModel: 1,      // 使用的模型
             status: 1,         // 结果（AC / PS60 / WA / V60 / SE）
+            virtualAttemptId: 1, virtualContestId: 1,
           }
         }
       ),
@@ -170,6 +171,18 @@ async function handler(req, res) {
     ]);
 
     if (!sub) return res.status(404).json({ success: false, message: 'Submission not found' });
+    // active 虚拟比赛期间：只允许查看「本人本次 attempt」的提交详情（PD），
+    // 其他任何历史提交 / 他人提交 / 其他 attempt 的提交一律拒绝。
+    if (req.virtualLock) {
+      if (sub.username !== decoded.username || sub.virtualAttemptId !== req.virtualLock.attemptId) {
+        return res.status(403).json({
+          success: false, code: 'VIRTUAL_LOCKED',
+          message: 'Only submissions of the active virtual attempt can be viewed',
+          activeAttemptId: req.virtualLock.attemptId,
+          activeContestId: req.virtualLock.contestId,
+        });
+      }
+    }
     const isOwner = sub.username === decoded.username;
     const ownerDoc = await db.collection('users').findOne(
       { username: sub.username },
@@ -237,10 +250,12 @@ async function handler(req, res) {
       success: true,
       submission: result,
       problemName,
-      attempts,
+      attempts: req.virtualLock ? await db.collection('submissions').countDocuments({
+        virtualAttemptId: req.virtualLock.attemptId, problemId: String(sub.problemId),
+      }) : attempts,
       canSeeContent,
       isOwner,
-      canReport,
+      canReport: req.virtualLock ? false : canReport,
       isAdmin: viewerIsAdmin,
     });
   }
@@ -858,7 +873,14 @@ async function handler(req, res) {
       }
     }
 
-    if (!isAdmin) {
+    // active 虚拟比赛：忽略客户端筛选参数，强制只返回当前 attempt 自己的 PD 提交
+    if (req.virtualLock) {
+      for (const k of Object.keys(filter)) delete filter[k];
+      filter.virtual = true;
+      filter.virtualAttemptId = req.virtualLock.attemptId;
+      filter.username = decoded.username;
+    }
+    if (!isAdmin && !req.virtualLock) {
       const allowedSet = await getPublicProblemIds(db);
       if (!allowedSet.size) {
         const header = includeHeader === '1' ? await buildHeader(db, targetProblem, targetUser) : null;
@@ -916,11 +938,11 @@ async function handler(req, res) {
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum + 1)
         .toArray(),
-      db.collection('userstats').findOne(
+      req.virtualLock ? Promise.resolve(null) : db.collection('userstats').findOne(
         { username: decoded.username },
         { projection: { states: 1, _id: 0 } }
       ),
-      includeHeader === '1' ? buildHeader(db, targetProblem, targetUser) : Promise.resolve(null)
+      (!req.virtualLock && includeHeader === '1') ? buildHeader(db, targetProblem, targetUser) : Promise.resolve(null)
     ]);
 
     const hasMore = rawSubs.length > limitNum;

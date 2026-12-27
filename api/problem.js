@@ -1011,7 +1011,8 @@ async function handler(req, res) {
       }
 
             if (!adminUser) {
-        let canView = problem.public;
+        // 虚拟比赛 active 中：verifyToken 已确认该题在 snapshot 内，允许查看题面
+        let canView = problem.public || !!req.virtualLock;
         if (!canView) {
           const now = new Date();
           //  检查是否属于某个进行中的 special contest 的队伍
@@ -1069,6 +1070,13 @@ async function handler(req, res) {
 
       // ans / logic / exact 都不發給學生端（精確答案只留在後端評分／AI 使用）。
       const { ans, logic, exact, exactAns, _id, ...safeProblem } = problem;
+      // active 虚拟比赛期间：题解 / 提示也不下发（当前比赛题只给题面）
+      if (req.virtualLock) {
+        delete safeProblem.hints;
+        delete safeProblem.solution;
+        delete safeProblem.editorial;
+        delete safeProblem.solutions;
+      }
 
       // 小群体图片：不在圈内的人拿到的 HTML 里连 URL 都没有。
       // 管理员同样受此约束 —— 编辑页走的是 adminEditProblem，那条路径不过闸。
@@ -1085,7 +1093,7 @@ async function handler(req, res) {
       // 這裡「暫時性」地把圖片題視為 FS=true，避免學生用文字交
       try {
         const nowMs = new Date();
-        const activeContests = await findUserActiveContests(db, req.user.username, nowMs);
+        const activeContests = req.virtualLock ? [] : await findUserActiveContests(db, req.user.username, nowMs);
         for (const c of activeContests) {
           const cp = (c.problems || []).find((p) => {
             const pid = (typeof p === 'object' && p.problemId) ? String(p.problemId) : String(p);
@@ -1103,8 +1111,8 @@ async function handler(req, res) {
       }
 
       // 只回傳當前題的狀態與收藏狀態
-      const state = statsDoc?.states?.[id] || 'not_started';
-      const favorited = Array.isArray(userdataDoc?.favorites) && userdataDoc.favorites.includes(id);
+      const state = req.virtualLock ? 'not_started' : (statsDoc?.states?.[id] || 'not_started');
+      const favorited = req.virtualLock ? false : (Array.isArray(userdataDoc?.favorites) && userdataDoc.favorites.includes(id));
 
       return res.status(200).json({
         success: true,
