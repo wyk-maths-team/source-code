@@ -26,13 +26,13 @@ import {
   getLiveAttempt,
   finalizeAttempt,
   waitForAttemptSettled,
-  validateVirtualProblems,
   buildAttemptId,
   buildSnapshotProblems,
   serializeAttempt,
   sanitizeSnapshotProblem,
   getLeaderboardData,
   effectiveSubmitTime,
+  normalizeVirtualProblems,
 } from '../lib/virtual-contest.js';
 import { virtualLockedPayload } from '../lib/virtual-lock.js';
 
@@ -210,18 +210,19 @@ async function handler(req, res) {
       problems = (activeHere.contestSnapshot?.problems || []).map((p, i) => sanitizeSnapshotProblem(p, i + 1));
     } else {
       // 未开始时只给题号 + 题名，不展示题面（开始后才冻结 snapshot 并内嵌题面）
-      const ids = (contest.problems || []).map((p) => String(p.problemId));
+      const normProblems = normalizeVirtualProblems(contest.problems || []).problems;
+      const ids = normProblems.map((p) => p.problemId);
       const docs = ids.length
         ? await db.collection('problems').find({ id: { $in: ids } }, { projection: { id: 1, name: 1, difficulty: 1, tags: 1, _id: 0 } }).toArray()
         : [];
       const map = new Map(docs.map((d) => [String(d.id), d]));
-      problems = (contest.problems || []).map((p, i) => ({
+      problems = normProblems.map((p, i) => ({
         index: i + 1,
-        problemId: String(p.problemId),
+        problemId: p.problemId,
         evalType: p.evalType || 'numeric',
-        name: map.get(String(p.problemId))?.name || '',
-        difficulty: Number(map.get(String(p.problemId))?.difficulty) || 0,
-        tags: map.get(String(p.problemId))?.tags || [],
+        name: map.get(p.problemId)?.name || '',
+        difficulty: Number(map.get(p.problemId)?.difficulty) || 0,
+        tags: map.get(p.problemId)?.tags || [],
         statement: '',
       }));
     }
@@ -232,14 +233,12 @@ async function handler(req, res) {
     const myAttempts = own.map((a) => serializeAttempt(a, { includeProblems: false, now }));
 
     const leaderboard = await getLeaderboardData(db, contestId, username);
-    const validation = isAdmin ? await validateVirtualProblems(db, contest.problems) : null;
 
     return res.status(200).json({
       success: true,
       contest: {
         ...publicContest(contest),
         problems,
-        ...(validation ? { validation: { ok: validation.ok, results: validation.results, errors: validation.errors } } : {}),
       },
       attempt: activeHere ? serializeAttempt(activeHere, { includeProblems: true, now }) : null,
       myAttempts,
@@ -260,14 +259,6 @@ async function handler(req, res) {
     const duration = Number(contest.duration);
     if (!Number.isFinite(duration) || duration <= 0) {
       return res.status(400).json({ success: false, message: 'Invalid contest duration' });
-    }
-    const validation = await validateVirtualProblems(db, contest.problems);
-    if (!validation.ok) {
-      return res.status(400).json({
-        success: false, code: 'INVALID_VIRTUAL_CONTEST',
-        message: 'This virtual contest has invalid problems and cannot be started',
-        validation: { ok: false, results: validation.results, errors: validation.errors },
-      });
     }
     if (isAdmin && !contest.published) {
       return res.status(404).json({ success: false, message: 'Virtual contest not found or not published' });
@@ -312,16 +303,11 @@ async function handler(req, res) {
       }
     }
 
-    const ids = validation.problems.map((p) => p.problemId);
+    const normalizedProblems = normalizeVirtualProblems(contest.problems || []).problems;
+    const ids = normalizedProblems.map((p) => p.problemId);
     const docs = await db.collection('problems').find({ id: { $in: ids } }).toArray();
     const docsById = new Map(docs.map((d) => [String(d.id), d]));
-    // 校验与拉取之间题库若被改动，宁可拒绝也不冻结坏数据
-    for (const p of validation.problems) {
-      if (!docsById.get(p.problemId)) {
-        return res.status(400).json({ success: false, code: 'INVALID_VIRTUAL_CONTEST', message: 'A problem disappeared from the bank; cannot start' });
-      }
-    }
-    const snapshotProblems = buildSnapshotProblems(validation.problems, docsById);
+    const snapshotProblems = buildSnapshotProblems(normalizedProblems, docsById);
 
     const startedAt = new Date();
     const deadlineAt = new Date(startedAt.getTime() + duration * 60_000);

@@ -252,12 +252,6 @@
       html += '<div style="margin-top:8px;white-space:pre-wrap;">' + esc(contest.description) + '</div>';
     }
     html += '<div class="vc-muted" style="margin-top:8px;">Rules: you can start at any time, finish early at any time, and retry as many times as you like. While active, all submissions are Pending (PD) and nothing else on the site can be opened. Your certified score counts the <strong>last</strong> submission of each problem (AC = 100, anything else = 0); penalty only counts certified AC problems (time of that last submission − your start time). Attempts are kept forever, including empty ones.</div>';
-    if (contest.validation && contest.validation.ok === false) {
-      html += '<div class="vc-card vc-warn" style="margin-top:10px;"><strong>Admin check failed:</strong> ' +
-        (contest.validation.results || []).filter(function (r) { return !r.ok; }).map(function (r) {
-          return '<div>#' + esc(r.index) + ' ' + esc(r.problemId) + ' — ' + esc(r.reason) + ' (ans=' + esc(r.ans) + ')</div>';
-        }).join('') + '</div>';
-    }
     html += '</div>';
     return html;
   }

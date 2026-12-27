@@ -1,0 +1,17 @@
+/* assets/css/contest-admin.css — searchable problem picker shared by contest admin pages */
+.cpp { display: flex; flex-direction: column; gap: 10px; }
+.cpp-search-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cpp-search-input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--card-bg); color: var(--text-primary); font: inherit; }
+.cpp-search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.cpp-btn { padding: 7px 13px; border-radius: 7px; border: 1px solid var(--border-color); background: var(--c-surface-raised); color: var(--text-primary); cursor: pointer; font: inherit; font-weight: 600; }
+.cpp-btn:hover:not(:disabled) { border-color: var(--accent); }
+.cpp-btn.primary { background: var(--accent); color: var(--color-text-inverse); border-color: transparent; }
+.cpp-btn.danger { background: var(--danger); color: var(--color-text-inverse); border-color: transparent; }
+.cpp-btn[disabled] { opacity: .55; cursor: not-allowed; }
+.cpp-results, .cpp-selected { display: flex; flex-direction: column; gap: 6px; }
+.cpp-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); }
+.cpp-item .grow { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.cpp-select { padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--card-bg); color: var(--text-primary); font: inherit; }
+.cpp-selected-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-weight: 600; }
+.cpp-muted { color: var(--text-secondary); font-size: .82rem; }
+@media (max-width: 600px) { .cpp-search-row { align-items: stretch; } .cpp-search-btn { flex: 1 1 auto; } .cpp-item { align-items: stretch; } }

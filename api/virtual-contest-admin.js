@@ -23,7 +23,6 @@ import {
   isFinalizedStatus,
   ensureVirtualIndexes,
   validateVirtualProblems,
-  validateProblemDoc,
   normalizeVirtualProblems,
   nextVirtualContestId,
   getVirtualContest,
@@ -53,10 +52,10 @@ function trimStr(v, max) {
   return String(v == null ? '' : v).trim().slice(0, max);
 }
 
-async function buildValidated(db, { name, description, duration, problems, published }) {
+function buildContestValue({ name, description, duration, problems, published }) {
   const problemsInput = Array.isArray(problems) ? problems : [];
-  const validation = await validateVirtualProblems(db, problemsInput);
-  const errors = [...validation.errors];
+  const normalized = normalizeVirtualProblems(problemsInput);
+  const errors = [];
   if (!name) errors.push('name is required');
   if (name && name.length > 120) errors.push('name is too long (max 120)');
   if (description && description.length > 4000) errors.push('description is too long (max 4000)');
@@ -66,14 +65,13 @@ async function buildValidated(db, { name, description, duration, problems, publi
     errors.push('duration exceeds the maximum of ' + VIRTUAL_MAX_DURATION_MIN + ' minutes');
   }
   return {
-    ok: errors.length === 0 && validation.ok,
+    ok: errors.length === 0,
     errors,
-    validation,
     value: {
       name,
       description,
       duration: dur,
-      problems: validation.problems,
+      problems: normalized.problems,
       published: published === true,
     },
   };
@@ -115,11 +113,9 @@ async function handler(req, res) {
   if (action === 'get') {
     const c = await getVirtualContest(db, idParam);
     if (!c) return res.status(404).json({ success: false, message: 'Virtual contest not found' });
-    const validation = await validateVirtualProblems(db, c.problems || []);
     return res.status(200).json({
       success: true,
       contest: publicAdminContest(c),
-      validation: { ok: validation.ok, results: validation.results, errors: validation.errors },
     });
   }
 
@@ -160,18 +156,13 @@ async function handler(req, res) {
       ? { $or: [{ id: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }, { name: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }] }
       : {};
     const docs = await db.collection('problems').find(filter, {
-      projection: { id: 1, name: 1, difficulty: 1, tags: 1, ans: 1, evalType: 1, logic: 1, FS: 1, _id: 0 },
+      projection: { id: 1, name: 1, difficulty: 1, _id: 0 },
     }).sort({ id: 1 }).limit(25).toArray();
-    const problems = docs.map((d) => {
-      const v = validateProblemDoc(d, d.evalType || 'numeric');
-      return {
-        problemId: String(d.id),
-        name: d.name || '',
-        difficulty: Number(d.difficulty) || 0,
-        evalOk: v.ok,
-        reason: v.reason || '',
-      };
-    });
+    const problems = docs.map((d) => ({
+      problemId: String(d.id),
+      name: d.name || '',
+      difficulty: Number(d.difficulty) || 0,
+    }));
     return res.status(200).json({ success: true, problems });
   }
 
@@ -181,14 +172,13 @@ async function handler(req, res) {
     const name = trimStr(body.name, 120);
     const description = trimStr(body.description, 4000);
     const published = body.published === true;
-    const checked = await buildValidated(db, {
+    const checked = buildContestValue({
       name, description, duration: body.duration, problems: body.problems, published,
     });
     if (!checked.ok) {
       return res.status(400).json({
         success: false, code: 'INVALID_VIRTUAL_CONTEST',
-        message: 'Invalid virtual contest: ' + (checked.errors[0] || checked.validation.results.find((r) => !r.ok)?.reason || 'validation failed'),
-        validation: { ok: false, results: checked.validation.results, errors: checked.errors.concat(checked.validation.errors) },
+        message: 'Invalid virtual contest: ' + (checked.errors[0] || 'invalid fields'),
       });
     }
     const id = await nextVirtualContestId(db);
@@ -213,12 +203,11 @@ async function handler(req, res) {
     const duration = body.duration !== undefined ? body.duration : existing.duration;
     const problems = body.problems !== undefined ? body.problems : existing.problems;
     const published = body.published !== undefined ? body.published === true : existing.published === true;
-    const checked = await buildValidated(db, { name, description, duration, problems, published });
+    const checked = buildContestValue({ name, description, duration, problems, published });
     if (!checked.ok) {
       return res.status(400).json({
         success: false, code: 'INVALID_VIRTUAL_CONTEST',
-        message: 'Invalid virtual contest: ' + (checked.errors[0] || checked.validation.results.find((r) => !r.ok)?.reason || 'validation failed'),
-        validation: { ok: false, results: checked.validation.results, errors: checked.errors.concat(checked.validation.errors) },
+        message: 'Invalid virtual contest: ' + (checked.errors[0] || 'invalid fields'),
       });
     }
     await col.updateOne({ id: existing.id }, { $set: { ...checked.value, updatedAt: now } });
@@ -231,19 +220,6 @@ async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ success: false, message: 'Method not allowed' });
     const existing = await getVirtualContest(db, idParam);
     if (!existing) return res.status(404).json({ success: false, message: 'Virtual contest not found' });
-    if (action === 'publish') {
-      const checked = await buildValidated(db, {
-        name: existing.name, description: existing.description || '', duration: existing.duration,
-        problems: existing.problems, published: true,
-      });
-      if (checked.ok === false && (checked.errors.length || !checked.validation.ok)) {
-        return res.status(400).json({
-          success: false, code: 'INVALID_VIRTUAL_CONTEST',
-          message: 'Cannot publish: ' + (checked.errors[0] || checked.validation.results.find((r) => !r.ok)?.reason || 'validation failed'),
-          validation: { ok: false, results: checked.validation.results, errors: checked.errors.concat(checked.validation.errors) },
-        });
-      }
-    }
     await col.updateOne({ id: existing.id }, { $set: { published: action === 'publish', updatedAt: now } });
     return res.status(200).json({ success: true, id: existing.id, published: action === 'publish' });
   }

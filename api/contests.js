@@ -4,7 +4,7 @@ import { auditLog } from '../lib/audit.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
 import { wrapHandler } from '../lib/errors.js';
-import { finalizeNoFeedbackContest, validateNoFeedbackProblems } from '../lib/contest-feedback.js';
+import { finalizeNoFeedbackContest } from '../lib/contest-feedback.js';
 
 function isAdminUser(user) {
   return !!user && (user.role === 'admin' || user.role === 'root');
@@ -443,6 +443,26 @@ async function handler(req, res) {
   if (typeof action === 'string' && action.startsWith('admin')) {
     if (!isAdmin) return res.status(403).json({ success: false, message: 'Admin only' });
 
+    if (action === 'adminSearchProblems') {
+      if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+      const q = String(req.query.q || '').trim().slice(0, 80);
+      const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const filter = q
+        ? { $or: [{ id: { $regex: safe, $options: 'i' } }, { name: { $regex: safe, $options: 'i' } }] }
+        : {};
+      const docs = await db.collection('problems').find(filter, {
+        projection: { id: 1, name: 1, difficulty: 1, _id: 0 },
+      }).sort({ id: 1 }).limit(25).toArray();
+      return res.status(200).json({
+        success: true,
+        problems: docs.map((d) => ({
+          problemId: String(d.id),
+          name: d.name || '',
+          difficulty: Number(d.difficulty) || 0,
+        })),
+      });
+    }
+
     if (action === 'adminDetail') {
       if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
       const { id } = req.query;
@@ -459,10 +479,6 @@ async function handler(req, res) {
         return res.status(400).json({ success: false, message: 'Missing required fields (name, startTime, duration)' });
       }
       const wantsNoFeedback = noFeedback === true;
-      if (wantsNoFeedback) {
-        const err = await validateNoFeedbackProblems(db, problems);
-        if (err) return res.status(400).json({ success: false, message: err });
-      }
 
       const lastContest = await db.collection('contests')
         .find({}, { projection: { id: 1 } })
@@ -513,11 +529,6 @@ async function handler(req, res) {
           return res.status(400).json({ success: false, message: 'Cannot change feedback mode after the contest starts' });
         }
         upd.noFeedback = nextNoFeedback;
-      }
-      if (nextNoFeedback) {
-        const problemsForCheck = req.body.problems !== undefined ? req.body.problems : exist.problems;
-        const err = await validateNoFeedbackProblems(db, problemsForCheck);
-        if (err) return res.status(400).json({ success: false, message: err });
       }
 
       if (Object.keys(upd).length === 0) {

@@ -71,7 +71,6 @@
           if (act === 'edit') {
             var d = await api('/api/virtual-contest-admin?action=get&id=' + id);
             openEditor(d.contest);
-            if (d.validation) showValidation(d.validation);
           } else if (act === 'attempts') {
             await loadAttempts(id);
           } else if (act === 'toggle') {
@@ -86,7 +85,6 @@
           }
         } catch (e) {
           alert(e.message || 'Action failed');
-          if (e.data && e.data.validation) showValidation({ ok: false, results: e.data.validation.results || [], errors: e.data.validation.errors || [] });
         }
       });
     });
@@ -112,22 +110,19 @@
       '<div class="vcw-row"><label>Name</label><input type="text" id="vcwName" maxlength="120" value="' + esc(c.name) + '"></div>' +
       '<div class="vcw-row"><label>Duration (min)</label><input type="number" id="vcwDuration" min="1" step="1" value="' + esc(c.duration) + '"></div>' +
       '<div class="vcw-row"><label>Description</label></div><textarea id="vcwDesc" maxlength="4000">' + esc(c.description || '') + '</textarea>' +
-      '<div class="vcw-row"><label>Problems</label><span class="vcw-muted">Only pure-text numeric auto-judged problems whose <code>ans</code> is numeric are allowed (image / steps / custom logic are rejected). Start freezes a snapshot; later edits do not affect active attempts.</span></div>' +
+      '<div class="vcw-row"><label>Problems</label><span class="vcw-muted">Search problems by id or name and add them below. Start freezes a snapshot; later edits do not affect active attempts.</span></div>' +
       '<div class="vcw-row"><input type="text" id="vcwSearch" placeholder="Search problems by id or name…"><button type="button" id="vcwSearchBtn">Search</button></div>' +
       '<div id="vcwSearchResults" class="vcw-list"></div>' +
       '<div class="vcw-row" style="margin-top:10px;"><label>Selected</label><span class="vcw-muted" id="vcwSelectedCount"></span></div>' +
       '<div id="vcwSelected" class="vcw-list"></div>' +
       '<div class="vcw-row" style="margin-top:10px;">' +
-      '<button type="button" id="vcwValidate">Validate Answers</button>' +
       '<button type="button" id="vcwSave" class="primary">' + (c.id ? 'Save Changes' : 'Create Virtual Contest') + '</button>' +
       (c.id ? '<button type="button" id="vcwPublish">' + (c.published ? 'Unpublish' : 'Publish') + '</button><button type="button" id="vcwDelete" class="danger">Delete</button>' : '') +
       '</div>' +
-      '<div class="vcw-msg" id="vcwMsg"></div>' +
-      '<div id="vcwValidation"></div>';
+      '<div class="vcw-msg" id="vcwMsg"></div>';
 
     document.getElementById('vcwSearchBtn').addEventListener('click', searchProblems);
     document.getElementById('vcwSearch').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); searchProblems(); } });
-    document.getElementById('vcwValidate').addEventListener('click', validateNow);
     document.getElementById('vcwSave').addEventListener('click', saveEditor);
     var pub = document.getElementById('vcwPublish');
     if (pub) pub.addEventListener('click', async function () {
@@ -139,7 +134,6 @@
         msg('Saved: ' + (d.published ? 'published' : 'unpublished'), 'ok');
       } catch (e) {
         msg(e.message || 'Publish failed', 'err');
-        if (e.data && e.data.validation) showValidation({ ok: false, results: e.data.validation.results || [], errors: e.data.validation.errors || [] });
       }
     });
     var del = document.getElementById('vcwDelete');
@@ -223,9 +217,7 @@
       if (!list.length) { box.innerHTML = '<div class="vcw-muted">No matching problems.</div>'; return; }
       box.innerHTML = list.map(function (p) {
         return '<div class="vcw-item"><span class="grow"><strong>' + esc(p.problemId) + '</strong> ' + esc(p.name) +
-          '</span><span class="vcw-pill ' + (p.evalOk ? 'ok' : 'bad') + '">' + (p.evalOk ? 'numeric ans ✓' : 'not usable') + '</span>' +
-          (p.reason ? '<span class="vcw-muted">' + esc(p.reason) + '</span>' : '') +
-          '<button type="button" data-add="' + esc(p.problemId) + '" data-name="' + esc(p.name) + '">Add</button></div>';
+          '</span><button type="button" data-add="' + esc(p.problemId) + '" data-name="' + esc(p.name) + '">Add</button></div>';
       }).join('');
       box.querySelectorAll('button[data-add]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -237,40 +229,6 @@
         });
       });
     } catch (e) { box.innerHTML = '<div class="vcw-msg err">' + esc(e.message) + '</div>'; }
-  }
-
-  function showValidation(v) {
-    state.lastValidation = v;
-    var el = document.getElementById('vcwValidation');
-    if (!el) return;
-    var results = (v && v.results) || [];
-    var errors = (v && v.errors) || [];
-    var html = '<div class="vcw-card" style="margin-top:10px;"><div class="vcw-row"><strong>Validation: ' +
-      (v && v.ok ? '<span class="vcw-pill ok">ALL OK</span>' : '<span class="vcw-pill bad">FAILED</span>') + '</strong></div>';
-    if (errors.length) html += '<div class="vcw-msg err">' + errors.map(esc).join('<br>') + '</div>';
-    if (results.length) {
-      html += '<div class="vcw-scroll"><table class="vcw-table"><thead><tr><th>#</th><th>Problem</th><th>evalType</th><th>ans</th><th>Result</th></tr></thead><tbody>' +
-        results.map(function (r) {
-          return '<tr><td>' + esc(r.index) + '</td><td>' + esc(r.problemId) + (r.name ? ' · ' + esc(r.name) : '') + '</td>' +
-            '<td>' + esc(r.evalType) + '</td><td><code>' + esc(r.ans == null ? '' : r.ans) + '</code></td>' +
-            '<td>' + (r.ok ? '<span class="vcw-pill ok">OK</span>' : '<span class="vcw-pill bad">' + esc(r.reason || 'invalid') + '</span>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
-    }
-    html += '</div>';
-    el.innerHTML = html;
-  }
-
-  async function validateNow() {
-    var problems = readSelected();
-    msg('Checking answers…');
-    try {
-      var d = await api('/api/virtual-contest-admin?action=validate', { method: 'POST', body: { problems: problems } });
-      showValidation(d.result || d.validation);
-      msg(d.ok ? 'All problems passed validation.' : 'Some problems failed validation.', d.ok ? 'ok' : 'err');
-    } catch (e) {
-      if (e.data && e.data.validation) showValidation(e.data.validation);
-      msg(e.message || 'Validation failed', 'err');
-    }
   }
 
   async function saveEditor() {
@@ -292,7 +250,6 @@
       msg('Saved virtual contest #' + state.editing.id + (state.editing.published ? ' (published)' : ' (draft)'), 'ok');
     } catch (e) {
       msg(e.message || 'Save failed', 'err');
-      if (e.data && e.data.validation) showValidation(e.data.validation);
     }
   }
 
@@ -340,7 +297,6 @@
       try {
         var d = await api('/api/virtual-contest-admin?action=get&id=' + id);
         openEditor(d.contest);
-        showValidation(d.validation);
       } catch (e) { alert(e.message || 'Failed to load contest'); }
     }
   })();

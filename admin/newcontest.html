@@ -23,6 +23,7 @@
   <link rel="dns-prefetch" href="https://cdn.amcharts.com">
 
 <link rel="stylesheet" href="/assets/css/styles.css" />
+  <link rel="stylesheet" href="/assets/css/contest-admin.css" />
   <style>
     /* Semantic colours are defined once in styles.css (imported above). */
 
@@ -189,18 +190,9 @@
           </div>
 
           <div class="form-group">
-            <label for="problemListInput">Problems</label>
-            <textarea
-              class="problem-list-input"
-              id="problemListInput"
-              rows="10"
-              placeholder="每行一道題，格式：&#10;A001&#10;A002&#10;A003;&#10;A004&#10;&#10;行末加分號 ; 表示 Photo（圖片評分），否則為 Numeric（數值評分）"
-              spellcheck="false"></textarea>
-            <div class="problem-list-hint">
-              每行一道題：<code>A001</code> → Numeric，<code>A001;</code> → Photo。
-              空行和 <code># 開頭</code> 的行會被忽略。
-            </div>
-            <div class="problem-list-preview" id="problemListPreview" style="display:none"></div>
+            <label>Problems</label>
+            <div class="cpp-muted" style="margin-bottom:8px;">Search problems by id or name and add them below.</div>
+            <div id="contestProblemsPicker"></div>
           </div>
 
           <div class="form-group">
@@ -227,7 +219,7 @@
               <input type="checkbox" id="isNoFeedback"> <strong>No-feedback mode</strong>
             </label>
             <small style="color: var(--text-secondary); display:block; margin-top: 4px;">
-              Submissions are stored as pending and judged only when the contest ends; results, scores and problem states stay hidden during the contest. Only auto-judged numeric problems are allowed. Cannot be changed after the contest starts.
+              Submissions are stored as pending and judged only when the contest ends; results, scores and problem states stay hidden during the contest. Cannot be changed after the contest starts.
             </small>
           </div>
 
@@ -246,6 +238,7 @@
   <script src="/assets/js/bundle-loader.js" data-part="body"></script>
 <!-- moj-core-body:end -->      
 
+  <script src="/assets/js/contest-problem-picker.js"></script>
   <script src="/assets/js/pages/admin-newcontest.js"></script>
 </body>
 </html>

@@ -23,57 +23,6 @@
     }
 
     function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
-        /*  題目列表解析（與 new.html 相同邏輯） */
-    function parseProblemList(text) {
-      const out = [];
-      const lines = String(text || '').split(/\r?\n/);
-      for (const rawLine of lines) {
-        let line = rawLine.trim();
-        if (!line) continue;
-        if (line.startsWith('#')) continue;
-
-        let evalType = 'numeric';
-        if (/;\s*$/.test(line)) {
-          evalType = 'image_model';
-          line = line.replace(/;\s*$/, '').trim();
-        }
-        if (!line) continue;
-
-        out.push({ problemId: line, evalType });
-      }
-      return out;
-    }
-
-    /*  把 contest.problems 轉回 textarea 內容 */
-    function problemsToText(problems) {
-      if (!Array.isArray(problems)) return '';
-      return problems.map(p => {
-        const id = (typeof p === 'object' && p.problemId) ? p.problemId : String(p || '');
-        const isImg = (typeof p === 'object' && p.evalType === 'image_model');
-        return isImg ? `${id};` : id;
-      }).join('\n');
-    }
-
-    function updateProblemListPreview() {
-      const input = document.getElementById('problemListInput');
-      const preview = document.getElementById('problemListPreview');
-      if (!input || !preview) return;
-      const problems = parseProblemList(input.value);
-      if (!problems.length) {
-        preview.style.display = 'none';
-        return;
-      }
-      preview.style.display = 'block';
-      preview.innerHTML = problems.map((p, i) => `
-        <div class="pv-row">
-          <span style="color:#8b9bc0;font-size:.72rem;min-width:22px;">#${i + 1}</span>
-          <span class="pv-id">${escapeHtml(p.problemId)}</span>
-          <span class="pv-type ${p.evalType === 'image_model' ? 'image' : 'numeric'}">
-            ${p.evalType === 'image_model' ? 'Photo' : 'Numeric'}
-          </span>
-        </div>
-      `).join('');
-    }
 
     function renderForm(contest) {
       const container = document.getElementById('formContainer');
@@ -85,7 +34,6 @@
       const startTimeLocal = contest.startTime
   ? (() => {
       const d = new Date(contest.startTime);
-      // 如果日期无效，返回空
       if (isNaN(d.getTime())) return '';
       // 转为北京时间（Asia/Hong_Kong）
       const localStr = d.toLocaleString('sv', { timeZone: 'Asia/Hong_Kong' });
@@ -113,19 +61,10 @@
             <input type="number" id="duration" min="1" max="2016000" value="${contest.duration}" required>
           </div>
 
-                    <div class="form-group">
-            <label for="problemListInput">Problems</label>
-            <textarea
-              class="problem-list-input"
-              id="problemListInput"
-              rows="10"
-              placeholder="每行一道題，格式：&#10;A001&#10;A002&#10;A003;&#10;A004&#10;&#10;行末加分號 ; 表示 Photo（圖片評分），否則為 Numeric（數值評分）"
-              spellcheck="false"></textarea>
-            <div class="problem-list-hint">
-              每行一道題：<code>A001</code> → Numeric，<code>A001;</code> → Photo。
-              空行和 <code># 開頭</code> 的行會被忽略。
-            </div>
-            <div class="problem-list-preview" id="problemListPreview" style="display:none"></div>
+          <div class="form-group">
+            <label>Problems</label>
+            <div class="cpp-muted" style="margin-bottom:8px;">Search problems by id or name and add them below.</div>
+            <div id="contestProblemsPicker"></div>
           </div>
 
           <div class="form-group">
@@ -138,7 +77,7 @@
               <input type="checkbox" id="isPublic" ${contest.public !== false ? 'checked' : ''}> Public
             </label>
           </div>
-                    <div class="form-group">
+          <div class="form-group">
             <label>
               <input type="checkbox" id="isSpecial" ${contest.special === true ? 'checked' : ''}>
               <strong>Special Contest (Team Mode)</strong>
@@ -155,7 +94,7 @@
               <strong>No-feedback mode</strong>
             </label>
             <small style="color: var(--text-secondary); display:block; margin-top: 4px;">
-              During the contest, submissions are stored as pending and judged only when it ends. Results are revealed after the end. Only auto-judged numeric problems are allowed, and the mode cannot be changed after the contest starts.
+              During the contest, submissions are stored as pending and judged only when it ends. Results are revealed after the end. Cannot be changed after the contest starts.
             </small>
           </div>
 
@@ -170,11 +109,10 @@
 
       container.innerHTML = html;
 
-      //  把 contest.problems 填進 textarea
-      const problemListInput = document.getElementById('problemListInput');
-      problemListInput.value = problemsToText(contest.problems || []);
-      problemListInput.addEventListener('input', updateProblemListPreview);
-      updateProblemListPreview();
+      const problemPicker = window.MojContestProblems.mount(document.getElementById('contestProblemsPicker'), {
+        problems: contest.problems || [],
+        allowEvalType: true
+      });
 
       // 提交修改
       document.getElementById('editContestForm').addEventListener('submit', async (e) => {
@@ -184,23 +122,20 @@
         const duration = parseInt(document.getElementById('duration').value, 10);
         const participantsStr = document.getElementById('participants').value.trim();
         const isPublic = document.getElementById('isPublic').checked;
-
-        //  從 textarea 解析題目列表
-        const problems = parseProblemList(
-          document.getElementById('problemListInput').value
-        );
-        
-
+        const problems = problemPicker.getProblems().map((p) => ({
+          problemId: p.problemId,
+          evalType: p.evalType
+        }));
         const participants = participantsStr.split(',').map(u => u.trim()).filter(u => u);
 
         try {
-                  if (!problems.length) {
-          const msgEl = document.getElementById('message');
-          msgEl.textContent = 'Please add at least one problem.';
-          msgEl.style.color = 'var(--danger)';
-          return;
-        }
-                    const isSpecial = document.getElementById('isSpecial').checked;
+          if (!problems.length) {
+            const msgEl = document.getElementById('message');
+            msgEl.textContent = 'Please add at least one problem.';
+            msgEl.style.color = 'var(--danger)';
+            return;
+          }
+          const isSpecial = document.getElementById('isSpecial').checked;
           const result = await apiCall(`/api/contests?action=adminUpdate&id=${contestId}`, 'PUT', {
             name,
             startTime: new Date(startTime).toISOString(),
@@ -245,4 +180,3 @@
       const contest = await loadContest();
       renderForm(contest);
     })();
-  
