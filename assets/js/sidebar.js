@@ -91,6 +91,7 @@
   const EXTRA_NAV = [
     { href: '/genpapers', page: 'genpapers', icon: 'fa-file-pdf', label: 'Mock papers' },
     { href: '/feedback', page: 'reports', icon: 'fa-flag', label: 'Reports' },
+    { href: '/doc', page: 'doc', icon: 'fa-book', label: 'Documentation', guestOk: true },
   ];
 
   function extraNavItem(page) {
@@ -129,6 +130,7 @@
       items: [
         { href: '/credits', page: 'credits', icon: 'fa-heart', label: 'Credits', guestOk: true },
         { href: '/guide', page: 'guide', icon: 'fa-book-open', label: 'Guides', guestOk: true },
+        extraNavItem('doc'),
         extraNavItem('reports'),
       ],
     },

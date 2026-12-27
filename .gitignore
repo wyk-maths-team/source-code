@@ -120,6 +120,8 @@ experiments/
 
 # 独立的 Vercel 项目（PyBot），自己有自己的 git
 wykpybot/
+# 独立的文档站 moj-dev-doc，自己有自己的 git
+moj-dev-doc/
 /_*.py
 .dev-cache/
 .git-rewrite/

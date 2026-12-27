@@ -590,6 +590,10 @@
       "destination": "/credits.html"
     },
     {
+      "source": "/doc",
+      "destination": "/doc.html"
+    },
+    {
       "source": "/guide",
       "destination": "/guide.html"
     },
