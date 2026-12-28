@@ -1,9 +1,6 @@
 // assets/js/pages/admin.js
-// /admin 仪表盘只保留当前有效的交互：权限检查、问候语、Danger Zone 解锁。
-// CDN Purge 已停用；数据库备份/恢复的交互全部位于独立页面 /backup。
-
+// /admin 儀表板：權限檢查、問候語、root-only 區塊顯示、工具搜尋過濾。
 (function () {
-  // ── 权限检查 ──
   if (!isLoggedIn()) {
     window.location.href = '/index.html';
     return;
@@ -13,42 +10,85 @@
     window.location.href = '/index.html';
     return;
   }
+  const isRoot = user.role === 'root';
 
+  // ── 問候語 ──
   const subtitle = document.getElementById('dashSubtitle');
   if (subtitle) {
     const name = user.displayName || user.username || 'admin';
-    const roleLabel = user.role === 'root' ? 'Root' : 'Admin';
-    subtitle.textContent = `歡迎回來，${name} · ${roleLabel}`;
+    const roleLabel = isRoot ? 'Root' : 'Admin';
+    subtitle.textContent = 'Welcome back, ' + name + ' · ' + roleLabel;
   }
 
-  // Danger Zone 完全 root only
-  const dangerSection = document.querySelector('.danger-section');
-  if (user.role === 'root') {
-    const dangerRootBlock = document.getElementById('rootOnlyDangerBlock');
-    if (dangerRootBlock) dangerRootBlock.hidden = false;
-  } else if (dangerSection) {
-    dangerSection.style.display = 'none';
-  }
-})();
-
-(function () {
-  // ── 危險區域：解鎖 ──
-  const zone = document.getElementById('dangerZone');
-  const mist = document.getElementById('dangerMist');
-  if (!zone || !mist) return;
-
-  mist.addEventListener('click', () => {
-    const ok = confirm(
-      '⚠️  危險區域警告\n\n' +
-      '你即将打开数据库备份管理页面\n' +
-      '以下是使用规则：\n' +
-      '1. 如果不是紧急情况（如遭人删库），不可肆意回档或随意备份\n\n' +
-      '2. 如果是紧急情况，应该立即前往/backup下载最新的10个备份（10天）。你应该立即暂停vercel的网站，防止进一步进攻。\n\n' +
-      '3. 每一次的数据库回档必须在学校进行纸本记录。' +
-      '4. 数据库级别回档不会被任何形式记录下来，设计中会把这次操作者的所有行为发到webhook上面。'
-    );
-    if (!ok) return;
-    zone.classList.remove('locked');
-    zone.classList.add('unlocked');
+  // ── root-only 區塊：HTML 預設 hidden，只有 root 才顯示 ──
+  document.querySelectorAll('[data-root-only]').forEach((el) => {
+    el.hidden = !isRoot;
   });
+
+  // ── 工具搜尋 ──
+  const searchInput = document.getElementById('adminToolSearch');
+  const countEl = document.getElementById('adminToolCount');
+  const emptyEl = document.getElementById('adminNoResults');
+  const sections = Array.from(document.querySelectorAll('.admin-section[data-admin-section]'));
+  const allCards = Array.from(document.querySelectorAll('.admin-card'));
+
+  const indexed = allCards.map((card) => {
+    const section = card.closest('.admin-section');
+    return {
+      card,
+      section,
+      rootOnly: !!(section && section.hasAttribute('data-root-only')),
+      haystack: [card.dataset.tool || '', card.textContent || '', card.getAttribute('href') || '']
+        .join(' ')
+        .toLowerCase(),
+    };
+  });
+
+  const available = indexed.filter((item) => isRoot || !item.rootOnly);
+
+  function applyFilter() {
+    const raw = searchInput ? searchInput.value.trim().toLowerCase() : '';
+    const terms = raw ? raw.split(/\s+/).filter(Boolean) : [];
+    const activeSections = new Set();
+    let visible = 0;
+
+    indexed.forEach((item) => {
+      const allowed = isRoot || !item.rootOnly;
+      const matches = allowed && terms.every((t) => item.haystack.includes(t));
+      item.card.hidden = !matches;
+      if (matches) {
+        visible += 1;
+        if (item.section) activeSections.add(item.section);
+      }
+    });
+
+    sections.forEach((section) => {
+      section.hidden = !activeSections.has(section);
+    });
+
+    if (countEl) countEl.textContent = visible + ' / ' + available.length + ' tools';
+    if (emptyEl) emptyEl.hidden = visible !== 0;
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilter);
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && searchInput.value) {
+        searchInput.value = '';
+        applyFilter();
+      }
+    });
+    // Press / anywhere outside a field to jump into the search box.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    });
+  }
+
+  applyFilter();
 })();

@@ -2,430 +2,42 @@
 <html lang="zh-HK" data-native-cursor="1">
 <head>
 <script id="auth-gate">(function(){try{var ok=!!localStorage.getItem("auth_token")||/(?:^|;\s*)moj_auth=1(?:;|$)/.test(document.cookie||"");if(!ok){document.documentElement.style.display="none";location.replace("/index.html");}}catch(e){document.documentElement.style.display="none";location.replace("/index.html");}})();</script>
-<meta name="robots" content="noindex, nofollow" />
-
-<script src="/assets/js/arch-render.js"></script>
-<!-- <script>
-(function(){
-  try {
-    if (window.top !== window.self) return;
-    // if (sessionStorage.getItem('desktopPreferred')) return;   // 用戶手動選桌面版
-    var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (!isMobile) return;
-    if (location.pathname.indexOf('/mobile') === 0) return;
-    // if (location.pathname.indexOf('/os') === 0) return;
-    if (location.pathname.indexOf('/admin') === 0) return;
-    location.replace('/mobile/' + location.search + location.hash);
-  } catch(e){}
-})();
-</script> -->
-
-  
+<meta name="robots" content="noindex, nofollow, noarchive" />
 <meta charset="UTF-8" />
 <script>(function(){try{
   var t = localStorage.getItem('theme') || 'light';
   if (t === 'dark' || t === 'scifi') document.documentElement.setAttribute('data-theme', t);
 }catch(e){}})();</script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="robots" content="noindex, nofollow, noarchive"> 
-  <title>Admin Dashboard - WYK Maths Team</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <!-- 外部 CDN 已停用：图标由本地子集提供，不再预连接或请求第三方资源。 -->
-  <link rel="stylesheet" href="/assets/css/admin-font-awesome.css" />
-  <link rel="stylesheet" href="/assets/css/styles.css" />
-  <style>
-    /* ═══════════════ 版面 ═══════════════ */
-    .admin-dashboard {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 1.6rem;
-    }
-
-    .dash-header {
-      background: linear-gradient(135deg, var(--accent) 0%, var(--color-primary-hover) 100%);
-      color: var(--color-primary-contrast);
-      padding: 1.6rem 1.8rem;
-      border-radius: 12px;
-      box-shadow: 0 6px 24px color-mix(in srgb, var(--color-primary) 25%, transparent);
-      position: relative;
-      overflow: hidden;
-    }
-    .dash-header::before {
-      content: '';
-      position: absolute;
-      top: -60%; right: -10%;
-      width: 300px; height: 300px;
-      background: radial-gradient(circle, color-mix(in srgb, var(--color-text-inverse) 18%, transparent) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .dash-header h1 {
-      margin: 0 0 4px 0;
-      font-size: 1.75rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: relative;
-    }
-    .dash-header h1 i { font-size: 1.5rem; opacity: .9; }
-    .dash-subtitle {
-      margin: 0;
-      font-size: .95rem;
-      opacity: .9;
-      position: relative;
-    }
-
-    /* ═══════════════ 分區 ═══════════════ */
-    .dash-section { display: flex; flex-direction: column; gap: .8rem; }
-    .dash-section h2 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: .5rem;
-      border-bottom: 2px solid var(--border-color);
-    }
-    .dash-section h2 i {
-      color: var(--accent);
-      font-size: 1rem;
-      width: 1.4em;
-      text-align: center;
-    }
-
-    .dash-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
-    }
-
-    /* ═══════════════ 卡片 ═══════════════ */
-    .tile {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 18px 20px;
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
-      background: var(--card-bg);
-      color: var(--text-primary);
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-      min-height: 130px;
-      position: relative;
-      overflow: hidden;
-      font-family: inherit;
-      text-align: left;
-    }
-    .tile::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--color-primary) 8%, transparent) 0%, transparent 60%);
-      opacity: 0;
-      transition: opacity .2s ease;
-      pointer-events: none;
-    }
-    .tile:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-      box-shadow: 0 10px 28px color-mix(in srgb, var(--color-primary) 16%, transparent);
-    }
-    .tile:hover::after { opacity: 1; }
-    .tile:active { transform: translateY(0); }
-
-    .tile-icon {
-      font-size: 30px;
-      color: var(--color-warning-solid);          /* admin 主色：琥珀/橙黄 */
-      line-height: 1;
-      margin-bottom: 4px;
-      transition: transform .15s ease;
-    }
-    .tile:hover .tile-icon { transform: scale(1.12); }
-
-    /* 用色调区分板块（都在橙黄～暖色系里，避免花） */
-    .tile.tone-amber  .tile-icon { color: var(--color-warning-solid); }
-    .tile.tone-orange .tile-icon { color: var(--color-warning-solid); }
-    .tile.tone-yellow .tile-icon { color: var(--color-favorite); }
-    .tile.tone-red    .tile-icon { color: var(--color-danger); }
-    .tile.tone-rose   .tile-icon { color: color-mix(in srgb, var(--color-danger) 60%, var(--color-violet)); }
-    .tile.tone-teal   .tile-icon { color: var(--color-identity-teal-from); }
-    .tile.tone-blue   .tile-icon { color: var(--color-primary); }
-    .tile.tone-green  .tile-icon { color: var(--color-success); }
-    .tile.tone-grey   .tile-icon { color: var(--color-neutral-solid); }
-    .tile-title {
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-    .tile-desc {
-      font-size: .82rem;
-      color: var(--text-secondary);
-      line-height: 1.5;
-      flex: 1;
-    }
-
-    /* 緊湊模式（快速建立） */
-    .dash-grid.compact { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-    .dash-grid.compact .tile {
-      min-height: 96px;
-      padding: 14px 16px;
-      flex-direction: row;
-      align-items: center;
-      gap: 12px;
-    }
-    .dash-grid.compact .tile-icon { font-size: 22px; margin: 0; flex-shrink: 0; }
-    .dash-grid.compact .tile-title { font-size: .95rem; margin: 0; }
-    .dash-grid.compact .tile-desc { display: none; }
-
-    /* ═══════════════ 危險區域 ═══════════════ */
-    .danger-section h2 { color: var(--color-danger); border-bottom-color: color-mix(in srgb, var(--color-danger) 30%, transparent); }
-    .danger-section h2 i { color: var(--color-danger); }
-    [data-theme="dark"] .danger-section h2,
-    [data-theme="dark"] .danger-section h2 i { color: var(--color-danger); }
-
-    .danger-zone {
-      position: relative;
-      border: 1px solid color-mix(in srgb, var(--color-danger) 35%, transparent);
-      border-radius: 12px;
-      overflow: hidden;
-      background: color-mix(in srgb, var(--color-danger) 3%, transparent);
-    }
-
-    /* 灰色迷霧 */
-    .danger-mist {
-      position: absolute;
-      inset: 0;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      cursor: pointer;
-      color: var(--color-primary-contrast);
-      text-shadow: 0 1px 4px color-mix(in srgb, var(--color-ink) 40%, transparent);
-      background:
-        radial-gradient(circle at 25% 30%, color-mix(in srgb, var(--color-neutral-solid) 92%, transparent) 0%, transparent 55%),
-        radial-gradient(circle at 78% 68%, color-mix(in srgb, var(--color-neutral-solid) 90%, transparent) 0%, transparent 55%),
-        radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--color-neutral-solid) 82%, transparent) 0%, color-mix(in srgb, var(--color-neutral-solid) 96%, transparent) 100%);
-      backdrop-filter: blur(6px) saturate(.35);
-      -webkit-backdrop-filter: blur(6px) saturate(.35);
-      transition: opacity .5s ease, visibility .5s;
-    }
-    .danger-mist:hover {
-      background:
-        radial-gradient(circle at 25% 30%, color-mix(in srgb, var(--color-neutral-solid) 92%, transparent) 0%, transparent 55%),
-        radial-gradient(circle at 78% 68%, color-mix(in srgb, var(--color-neutral-solid) 90%, transparent) 0%, transparent 55%),
-        radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--color-neutral-solid) 82%, transparent) 0%, color-mix(in srgb, var(--color-neutral-solid) 96%, transparent) 100%);
-    }
-    .danger-mist i.fa-lock {
-      font-size: 2.4rem;
-      opacity: .9;
-      animation: lockPulse 2.4s ease-in-out infinite;
-    }
-    @keyframes lockPulse {
-      0%, 100% { transform: scale(1); opacity: .85; }
-      50% { transform: scale(1.08); opacity: 1; }
-    }
-    .mist-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 2px; }
-    .mist-hint {
-      font-size: .85rem;
-      opacity: .9;
-      padding: 4px 14px;
-      border: 1px solid color-mix(in srgb, var(--color-text-inverse) 40%, transparent);
-      border-radius: 20px;
-      background: color-mix(in srgb, var(--color-ink) 15%, transparent);
-      transition: all .15s;
-    }
-    .danger-mist:hover .mist-hint {
-      background: color-mix(in srgb, var(--color-ink) 30%, transparent);
-      border-color: color-mix(in srgb, var(--color-text-inverse) 70%, transparent);
-    }
-
-    .danger-zone.unlocked .danger-mist {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .danger-zone.locked .danger-body {
-      filter: blur(7px) grayscale(1) brightness(.92);
-      pointer-events: none;
-      user-select: none;
-      transition: filter .5s ease;
-    }
-
-    .danger-body {
-      padding: 20px;
-      transition: filter .5s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .danger-desc {
-      margin: 0;
-      font-size: .85rem;
-      color: var(--text-secondary);
-      line-height: 1.6;
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .danger-desc i { color: var(--danger); margin-top: 2px; flex-shrink: 0; }
-
-    .danger-unlocked-badge {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      font-size: .82rem;
-      color: var(--danger);
-      font-weight: 600;
-      padding: 6px 12px;
-      background: color-mix(in srgb, var(--color-danger) 8%, transparent);
-      border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
-      border-radius: 6px;
-      align-self: flex-start;
-    }
-    .danger-zone.unlocked .danger-unlocked-badge { display: inline-flex; }
-    .danger-unlocked-badge i { font-size: 1rem; }
-
-    /* 危險區域連結沿用原本按鈕外觀 */
-    .btn-purge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 20px;
-      border-radius: 8px;
-      border: 1px solid var(--danger);
-      background: var(--danger);
-      color: var(--color-primary-contrast);
-      font-family: inherit;
-      font-size: .9rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform .12s ease, box-shadow .15s ease, opacity .15s ease;
-      box-shadow: 0 2px 8px color-mix(in srgb, var(--color-danger) 25%, transparent);
-    }
-    .btn-purge:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 18px color-mix(in srgb, var(--color-danger) 35%, transparent);
-    }
-    .btn-purge:active:not(:disabled) { transform: translateY(0); }
-    .btn-purge:disabled {
-      opacity: .45;
-      cursor: not-allowed;
-      box-shadow: none;
-      transform: none;
-      filter: grayscale(.5);
-    }
-    @media (max-width: 600px) {
-      .dash-header { padding: 1.2rem; }
-      .dash-header h1 { font-size: 1.4rem; }
-      .dash-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-      .tile { padding: 14px; min-height: 110px; }
-      .tile-icon { font-size: 24px; }
-      .tile-title { font-size: .92rem; }
-      .tile-desc { font-size: .76rem; }
-    }
-    .danger-block {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--color-danger) 22%, transparent);
-  border-radius: 10px;
-  background: var(--card-bg);
-}
-.danger-block + .danger-block { margin-top: 14px; }
-.danger-block-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--danger);
-}
-.danger-block-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-@media (max-width: 600px) {
-  .danger-block-actions { flex-direction: column; }
-  .danger-block-actions .btn-purge { width: 100%; justify-content: center; }
-}
-/* ═══════════════ Danger Banner（常驻红幅） ═══════════════ */
-.danger-banner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 14px 20px;
-  background: linear-gradient(90deg, var(--color-danger-hover) 0%, var(--color-danger) 50%, var(--color-danger-hover) 100%);
-  background-size: 200% 100%;
-  color: var(--color-primary-contrast);
-  font-weight: 900;
-  font-size: .95rem;
-  letter-spacing: 2px;
-  text-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 60%, transparent);
-  border-radius: 8px;
-  margin-bottom: 16px;
-  animation: dangerPulse 2.4s ease-in-out infinite;
-  box-shadow: 0 0 20px color-mix(in srgb, var(--color-danger) 50%, transparent);
-}
-@keyframes dangerPulse {
-  0%, 100% { background-position: 0% 50%;   box-shadow: 0 0 14px color-mix(in srgb, var(--color-danger) 40%, transparent); }
-  50%      { background-position: 100% 50%; box-shadow: 0 0 30px color-mix(in srgb, var(--color-danger) 90%, transparent); }
-}
-.danger-banner i { font-size: 1.2rem; }
-
-/* Danger block 里的说明文字强制红 */
-.danger-section .danger-block .danger-desc,
-.danger-section .danger-block .danger-desc i {
-  color: var(--color-danger) !important;
-  font-weight: 600;
-}
-.danger-section .danger-block .danger-desc b {
-  color: var(--color-danger) !important;
-  font-weight: 900;
-}
-.danger-block-title { color: var(--color-danger) !important; }
-
-
-    /* 后台不请求已下线的远程鼠标主题，使用系统光标。 */
-    html[data-native-cursor], html[data-native-cursor] body, html[data-native-cursor] * { cursor: auto; }
-    html[data-native-cursor] a, html[data-native-cursor] button, html[data-native-cursor] [role="button"], html[data-native-cursor] .clickable, html[data-native-cursor] .btn { cursor: pointer; }
-    html[data-native-cursor] input[type="text"], html[data-native-cursor] input[type="password"], html[data-native-cursor] textarea { cursor: text; }
-    html[data-native-cursor] :disabled, html[data-native-cursor] [aria-disabled="true"] { cursor: not-allowed; }
-  </style>
-  <!-- PWA：manifest 與圖示必须靜態寫入 <head> -->
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1a1a2e">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="WYK Maths">
-  <meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard - WYK Maths Team</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/admin-font-awesome.css" />
+<link rel="stylesheet" href="/assets/css/styles.css" />
+<link rel="stylesheet" href="/assets/css/admin-dashboard.css" />
+<script src="/assets/js/arch-render.js"></script>
+<!-- PWA：manifest 與圖示必須靜態寫入 <head> -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WYK Maths">
+<meta name="mobile-web-app-capable" content="yes">
 
 <script src="/assets/js/core/ui.js"></script>
 <script src="/assets/js/core/net.js"></script>
 <script src="/assets/js/core/ban-guard.js"></script>
 <script src="/assets/js/core/latex-doc.js"></script>
 <script src="/assets/js/core/status-badge.js"></script>
-  <link rel="stylesheet" href="/assets/css/script-panel.css">
-  <script src="/assets/js/core/script-panel.js"></script>
+<link rel="stylesheet" href="/assets/css/script-panel.css">
+<script src="/assets/js/core/script-panel.js"></script>
 <script src="/assets/js/core/api.js"></script>
-  <link rel="stylesheet" href="/assets/css/radial-menu.css">
-  <script src="/assets/js/core/radial-menu.js"></script>
-  <link rel="stylesheet" href="/assets/css/ban-screen.css">
-  <script src="/assets/js/core/ban-screen.js"></script>
-  <link rel="stylesheet" href="/assets/css/ban-index.css">
-  <script src="/assets/js/core/ban-index.js"></script>
+<link rel="stylesheet" href="/assets/css/radial-menu.css">
+<script src="/assets/js/core/radial-menu.js"></script>
+<link rel="stylesheet" href="/assets/css/ban-screen.css">
+<script src="/assets/js/core/ban-screen.js"></script>
+<link rel="stylesheet" href="/assets/css/ban-index.css">
+<script src="/assets/js/core/ban-index.js"></script>
 <script src="/assets/js/core/page.js"></script>
 </head>
 <body class="index-body">
@@ -435,204 +47,394 @@
     <main class="main-content" id="mainContent">
       <div class="admin-dashboard">
 
-        <header class="dash-header">
-          <h1><i class="fas fa-shield-halved"></i> Admin Dashboard</h1>
-          <p class="dash-subtitle" id="dashSubtitle">Loading…</p>
+        <header class="admin-hero">
+          <div class="admin-hero-copy">
+            <span class="admin-kicker"><i class="fa-solid fa-shield-halved"></i> Control Center</span>
+            <h1><i class="fa-solid fa-shield-halved"></i> Admin Dashboard</h1>
+            <p class="admin-subtitle" id="dashSubtitle">Loading…</p>
+          </div>
+          <div class="admin-hero-side">
+            <label class="admin-search" for="adminToolSearch">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input id="adminToolSearch" type="search" placeholder="Search admin tools…" autocomplete="off" aria-label="Search admin tools" />
+            </label>
+            <span class="admin-tool-count" id="adminToolCount"></span>
+          </div>
         </header>
 
-        <!-- ═══════════ 內容管理 ═══════════ -->
-        <section class="dash-section">
-          <h2><i class="fas fa-layer-group"></i> Content</h2>
-          <div class="dash-grid">
-            <a href="/admin/problems" class="tile tone-amber">
-              <i class="tile-icon fas fa-pen-to-square"></i>
-              <div class="tile-title">Problems</div>
+        <p class="admin-empty" id="adminNoResults" hidden>No admin tools match your search.</p>
+
+        <!-- Content -->
+        <section class="admin-section" data-admin-section>
+          <div class="admin-section-head">
+            <h2><i class="fa-solid fa-layer-group"></i> Content</h2>
+            <p>Problems, contests, courses, papers and updates.</p>
+          </div>
+          <div class="admin-grid">
+            <a class="admin-card tone-amber" href="/admin/problems" data-tool="problems problem bank edit tag publish">
+              <span class="admin-card-icon"><i class="fa-solid fa-pen-to-square"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Problems</span>
+                <span class="admin-card-desc">Edit, tag and publish problems.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/contests" class="tile tone-rose">
-              <i class="tile-icon fas fa-trophy"></i>
-              <div class="tile-title">Contests</div>
+            <a class="admin-card tone-rose" href="/admin/contests" data-tool="contests contest">
+              <span class="admin-card-icon"><i class="fa-solid fa-trophy"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Contests</span>
+                <span class="admin-card-desc">Schedule and manage official contests.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/virtual-contests" class="tile tone-blue">
-              <i class="tile-icon fas fa-bolt"></i>
-              <div class="tile-title">Virtual Contests</div>
+            <a class="admin-card tone-blue" href="/admin/virtual-contests" data-tool="virtual contests vc timed">
+              <span class="admin-card-icon"><i class="fa-solid fa-bolt"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Virtual Contests</span>
+                <span class="admin-card-desc">Timed practice contests with PD judging.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/updates" class="tile tone-yellow">
-              <i class="tile-icon fas fa-bullhorn"></i>
-              <div class="tile-title">Updates</div>
+            <a class="admin-card tone-amber" href="/admin/course" data-tool="courses course">
+              <span class="admin-card-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Courses</span>
+                <span class="admin-card-desc">Course material and lessons.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/users" class="tile tone-orange">
-              <i class="tile-icon fas fa-users-gear"></i>
-              <div class="tile-title">Users</div>
+            <a class="admin-card tone-blue" href="/admin/paper" data-tool="paper layout papers library">
+              <span class="admin-card-icon"><i class="fa-solid fa-file-pen"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Paper Layout</span>
+                <span class="admin-card-desc">Paper library and layout editor.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/course" class="tile tone-amber">
-              <i class="tile-icon fas fa-graduation-cap"></i>
-              <div class="tile-title">Courses</div>
+            <a class="admin-card tone-violet" href="/admin/gen-paper" data-tool="paper generator gen-paper pdf drill">
+              <span class="admin-card-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Paper Generator</span>
+                <span class="admin-card-desc">Build papers from the library and print PDFs.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/health" class="tile tone-teal">
-              <i class="tile-icon fas fa-heart-pulse"></i>
-              <div class="tile-title">API ports status</div>
+            <a class="admin-card tone-teal" href="/admin/homework" data-tool="homework assignments">
+              <span class="admin-card-icon"><i class="fa-solid fa-clipboard-list"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Homework</span>
+                <span class="admin-card-desc">Assign problem lists to groups.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/tokens" class="tile tone-yellow">
-              <i class="tile-icon fas fa-coins"></i>
-              <div class="tile-title">Token Management</div>
+            <a class="admin-card tone-grey" href="/admin/classification" data-tool="classification tags knowledge">
+              <span class="admin-card-icon"><i class="fa-solid fa-tags"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Classification</span>
+                <span class="admin-card-desc">Knowledge taxonomy and tagging.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/recalculate" class="tile tone-teal">
-              <i class="tile-icon fas fa-arrows-rotate"></i>
-              <div class="tile-title">Recalculate</div>
+            <a class="admin-card tone-yellow" href="/admin/solutions" data-tool="solutions answers editorial">
+              <span class="admin-card-icon"><i class="fa-solid fa-lightbulb"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Solutions</span>
+                <span class="admin-card-desc">Review posted solutions.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/skills-graph" class="tile tone-blue">
-              <i class="tile-icon fas fa-diagram-project"></i>
-              <div class="tile-title">Skill Graph</div>
+            <a class="admin-card tone-violet" href="/admin/pkproblems" data-tool="pk problems arena">
+              <span class="admin-card-icon"><i class="fa-solid fa-ranking-star"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">PK Problems</span>
+                <span class="admin-card-desc">Problems used by PK battles.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/lab" class="tile tone-rose">
-              <i class="tile-icon fas fa-flask"></i>
-              <div class="tile-title">Lab</div>
+            <a class="admin-card tone-orange" href="/admin/updates" data-tool="updates changelog news">
+              <span class="admin-card-icon"><i class="fa-solid fa-bullhorn"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Updates</span>
+                <span class="admin-card-desc">Site changelog and announcements.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-grey" href="/admin/bots" data-tool="bots pybot playground">
+              <span class="admin-card-icon"><i class="fa-solid fa-robot"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Bots</span>
+                <span class="admin-card-desc">PyBot playground and bot settings.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-teal" href="/admin/game" data-tool="game map adventure editor">
+              <span class="admin-card-icon"><i class="fa-solid fa-map"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Game Editor</span>
+                <span class="admin-card-desc">Adventure map nodes and rewards.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
           </div>
         </section>
 
-        <!-- ═══════════ 提交與舉報 ═══════════ -->
-        <section class="dash-section">
-          <h2><i class="fas fa-inbox"></i> Submissions and Reports</h2>
-          <div class="dash-grid">
-            <a href="/admin/submissions" class="tile tone-blue">
-              <i class="tile-icon fas fa-paper-plane"></i>
-              <div class="tile-title">All Submissions</div>
+        <!-- People and community -->
+        <section class="admin-section" data-admin-section>
+          <div class="admin-section-head">
+            <h2><i class="fa-solid fa-user"></i> People and Community</h2>
+            <p>Accounts, schools and system messaging.</p>
+          </div>
+          <div class="admin-grid">
+            <a class="admin-card tone-orange" href="/admin/users" data-tool="users accounts students">
+              <span class="admin-card-icon"><i class="fa-solid fa-user"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Users</span>
+                <span class="admin-card-desc">Search accounts and edit profiles.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/marker" class="tile tone-teal">
-              <i class="tile-icon fas fa-clipboard-check"></i>
-              <div class="tile-title">Marking List</div>
+            <a class="admin-card tone-blue" href="/organizations" data-tool="organizations schools classes">
+              <span class="admin-card-icon"><i class="fa-solid fa-building-columns"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Organizations</span>
+                <span class="admin-card-desc">Schools, classes and memberships.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/reports" class="tile tone-red">
-              <i class="tile-icon fas fa-flag"></i>
-              <div class="tile-title">Web Reports</div>
+            <a class="admin-card tone-yellow" href="/admin/sysmessages" data-tool="system messages notices">
+              <span class="admin-card-icon"><i class="fa-solid fa-bullhorn"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">System Messages</span>
+                <span class="admin-card-desc">Publish site-wide notifications.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/problem-reports" class="tile tone-red">
-              <i class="tile-icon fas fa-triangle-exclamation"></i>
-              <div class="tile-title">Problem Reports</div>
+            <a class="admin-card tone-red" href="/admin/send-message" data-tool="send message inbox user">
+              <span class="admin-card-icon"><i class="fa-solid fa-envelope"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Send Message</span>
+                <span class="admin-card-desc">Message users directly.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/submission-reports" class="tile tone-red">
-              <i class="tile-icon fas fa-flag-checkered"></i>
-              <div class="tile-title">Submission Reports</div>
-            </a>
-            <a href="/admin/paper" class="tile tone-blue">
-              <i class="tile-icon fas fa-file-pen"></i>
-              <div class="tile-title">Paper Layout</div>
-            </a>
-            <a href="/admin/send-message" class="tile tone-red">
-              <i class="fas fa-envelope"></i>
-              <div class="tile-title">System messages</div>
+            <a class="admin-card tone-yellow" href="/admin/tokens" data-tool="tokens coins balance rewards">
+              <span class="admin-card-icon"><i class="fa-solid fa-coins"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Token Management</span>
+                <span class="admin-card-desc">Balances, grants and redemptions.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
           </div>
         </section>
 
-        <!-- ═══════════ 快速建立 ═══════════ -->
-        <section class="dash-section">
-          <h2><i class="fas fa-circle-plus"></i> Instant Create</h2>
-          <div class="dash-grid compact">
-            <a href="/admin/create/problem" class="tile tone-green">
-              <i class="tile-icon fas fa-square-plus"></i>
-              <div class="tile-title">New Problem</div>
+        <!-- Submissions and reports -->
+        <section class="admin-section" data-admin-section>
+          <div class="admin-section-head">
+            <h2><i class="fa-solid fa-inbox"></i> Submissions and Reports</h2>
+            <p>Judge queues, marking and user reports.</p>
+          </div>
+          <div class="admin-grid">
+            <a class="admin-card tone-blue" href="/admin/submissions" data-tool="submissions all submissions rejudge delete">
+              <span class="admin-card-icon"><i class="fa-solid fa-paper-plane"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">All Submissions</span>
+                <span class="admin-card-desc">Search, rejudge and remove submissions.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/create/contest" class="tile tone-green">
-              <i class="tile-icon fas fa-square-plus"></i>
-              <div class="tile-title">New Contest</div>
+            <a class="admin-card tone-teal" href="/admin/marker" data-tool="marking list marker manual grade">
+              <span class="admin-card-icon"><i class="fa-solid fa-clipboard-check"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Marking List</span>
+                <span class="admin-card-desc">Manually mark pending submissions.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/create/update" class="tile tone-green">
-              <i class="tile-icon fas fa-square-plus"></i>
-              <div class="tile-title">New Update</div>
+            <a class="admin-card tone-amber" href="/admin/grading" data-tool="grading queue ai grade steps">
+              <span class="admin-card-icon"><i class="fa-solid fa-list-check"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Grading Queue</span>
+                <span class="admin-card-desc">AI grading jobs and pending items.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/admin/create/course" class="tile tone-green"><i class="tile-icon fas fa-square-plus"></i><div class="tile-title">New Course</div></a>
-            <a href="/admin/create/user" class="tile tone-green">
-              <i class="tile-icon fas fa-square-plus"></i>
-              <div class="tile-title">New User</div>
+            <a class="admin-card tone-red" href="/reports" data-tool="web reports feedback">
+              <span class="admin-card-icon"><i class="fa-solid fa-flag"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Web Reports</span>
+                <span class="admin-card-desc">User feedback and bug reports.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-red" href="/problem-reports" data-tool="problem reports issues">
+              <span class="admin-card-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Problem Reports</span>
+                <span class="admin-card-desc">Reported problems and fixes.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-red" href="/submission-reports" data-tool="submission reports cheating">
+              <span class="admin-card-icon"><i class="fa-solid fa-flag-checkered"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Submission Reports</span>
+                <span class="admin-card-desc">Reported submissions and users.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
           </div>
         </section>
 
-        <!-- ═══════════ 工具 ═══════════ -->
-        <section class="dash-section">
-          <h2><i class="fas fa-toolbox"></i> Tools</h2>
-          <div class="dash-grid">
-            <a href="/admin/log" class="tile">
-              <i class="tile-icon fas fa-scroll"></i>
-              <div class="tile-title">Server Log</div>
+        <!-- Quick create -->
+        <section class="admin-section" data-admin-section>
+          <div class="admin-section-head">
+            <h2><i class="fa-solid fa-circle-plus"></i> Quick Create</h2>
+            <p>Jump straight into a new record.</p>
+          </div>
+          <div class="admin-grid compact">
+            <a class="admin-card tone-green" href="/admin/create/problem" data-tool="new problem create">
+              <span class="admin-card-icon"><i class="fa-solid fa-square-plus"></i></span>
+              <span class="admin-card-body"><span class="admin-card-title">New Problem</span></span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/charts" class="tile">
-              <i class="tile-icon fas fa-chart-line"></i>
-              <div class="tile-title">Charts</div>
+            <a class="admin-card tone-green" href="/admin/create/contest" data-tool="new contest create">
+              <span class="admin-card-icon"><i class="fa-solid fa-square-plus"></i></span>
+              <span class="admin-card-body"><span class="admin-card-title">New Contest</span></span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/status" class="tile">
-              <i class="tile-icon fas fa-heart-pulse"></i>
-              <div class="tile-title">Storage</div>
+            <a class="admin-card tone-green" href="/admin/create/update" data-tool="new update create changelog">
+              <span class="admin-card-icon"><i class="fa-solid fa-square-plus"></i></span>
+              <span class="admin-card-body"><span class="admin-card-title">New Update</span></span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
-            <a href="/settings" class="tile">
-              <i class="tile-icon fas fa-gear"></i>
-              <div class="tile-title">Settings</div>
+            <a class="admin-card tone-green" href="/admin/create/course" data-tool="new course create">
+              <span class="admin-card-icon"><i class="fa-solid fa-square-plus"></i></span>
+              <span class="admin-card-body"><span class="admin-card-title">New Course</span></span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-green" href="/admin/create/user" data-tool="new user create account">
+              <span class="admin-card-icon"><i class="fa-solid fa-square-plus"></i></span>
+              <span class="admin-card-body"><span class="admin-card-title">New User</span></span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
             </a>
           </div>
         </section>
 
-        
-        <!-- ═══════════ 危險區域 ═══════════ -->
-        <section class="dash-section danger-section">
-          <h2><i class="fas fa-triangle-exclamation"></i> Danger Zone</h2>
+        <!-- Operations -->
+        <section class="admin-section" data-admin-section>
+          <div class="admin-section-head">
+            <h2><i class="fa-solid fa-toolbox"></i> Operations</h2>
+            <p>Health, diagnostics and site configuration.</p>
+          </div>
+          <div class="admin-grid">
+            <a class="admin-card tone-teal" href="/admin/health" data-tool="health api status ports heartbeat">
+              <span class="admin-card-icon"><i class="fa-solid fa-heart-pulse"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">API Health</span>
+                <span class="admin-card-desc">Ports, services and uptime checks.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-grey" href="/admin/log" data-tool="server log audit trail">
+              <span class="admin-card-icon"><i class="fa-solid fa-scroll"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Server Log</span>
+                <span class="admin-card-desc">Audit trail of admin actions.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-teal" href="/status" data-tool="storage status database">
+              <span class="admin-card-icon"><i class="fa-solid fa-database"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Storage</span>
+                <span class="admin-card-desc">Service status and storage usage.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-blue" href="/charts" data-tool="charts analytics statistics">
+              <span class="admin-card-icon"><i class="fa-solid fa-chart-line"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Charts</span>
+                <span class="admin-card-desc">Usage and solve statistics.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-blue" href="/skills-graph" data-tool="skill graph knowledge taxonomy">
+              <span class="admin-card-icon"><i class="fa-solid fa-diagram-project"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Skill Graph</span>
+                <span class="admin-card-desc">Knowledge graph of skills.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-rose" href="/admin/lab" data-tool="lab prompt playground ai difficulty">
+              <span class="admin-card-icon"><i class="fa-solid fa-flask"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Lab</span>
+                <span class="admin-card-desc">Prompt experiments and AI samples.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-grey" href="/settings" data-tool="settings preferences configuration">
+              <span class="admin-card-icon"><i class="fa-solid fa-gear"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Settings</span>
+                <span class="admin-card-desc">Account and site preferences.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+          </div>
+        </section>
 
-          <div class="danger-zone locked" id="dangerZone">
-            <div class="danger-mist" id="dangerMist">
-              <i class="fas fa-lock"></i>
-              <div class="mist-title">Danger Zone</div>
-              <div class="mist-hint">Click to unlock</div>
-            </div>
-
-            <div class="danger-body">
-              <div class="danger-banner">
-                <i class="fas fa-skull-crossbones"></i>
-                <span>DESTRUCTIVE OPERATIONS — READ EVERYTHING BEFORE CLICKING</span>
-                <i class="fas fa-skull-crossbones"></i>
-              </div>
-              <div class="danger-unlocked-badge">
-                <i class="fas fa-unlock"></i>
-                <span>Unlocked — irreversible actions below</span>
-              </div>
-
-              <!-- 数据库备份／恢复：独立页面 -->
-              <div class="danger-block">
-                <div class="danger-block-title">
-                  <i class="fas fa-database"></i> Database Backup &amp; Restore
-                </div>
-                <p class="danger-desc">
-                  <i class="fas fa-circle-info"></i>
-                  <span>每天自动打一个 GitHub Release（每个 collection 一个 gzip 附件）。
-                  备份列表、全量恢复、单 collection 恢复都在独立页面里操作。</span>
-                </p>
-                <div class="danger-block-actions">
-                  <a href="/backup" class="btn-purge" style="text-decoration:none;">
-                    <i class="fas fa-clock-rotate-left"></i> <span>Open Backup &amp; Restore</span>
-                  </a>
-                </div>
-              </div>
-
-              <!-- 高权限终端 -->
-              <div class="danger-block" id="rootOnlyDangerBlock" hidden>
-                <div class="danger-block-title">
-                  <i class="fas fa-terminal"></i> High-privilege Terminals
-                </div>
-                <p class="danger-desc">
-                  <i class="fas fa-circle-info"></i>
-                  <span>These allow arbitrary database and JavaScript execution.
-                  Only root should ever touch them.</span>
-                </p>
-                <div class="danger-block-actions">
-                  <a href="/admin/sql" class="btn-purge" style="text-decoration:none;">
-                    <i class="fas fa-database"></i> <span>SQL Terminal</span>
-                  </a>
-                  <a href="/admin/cmd" class="btn-purge" style="text-decoration:none;">
-                    <i class="fas fa-code"></i> <span>CMD Terminal</span>
-                  </a>
-                </div>
-              </div>
-            </div>
+        <!-- Root only -->
+        <section class="admin-section admin-section-root" data-admin-section data-root-only hidden>
+          <div class="admin-section-head">
+            <h2><i class="fa-solid fa-triangle-exclamation"></i> Root Only</h2>
+            <p>Destructive and high-privilege operations.</p>
+          </div>
+          <p class="admin-root-note">These tools can rewrite grading data or execute arbitrary commands. Root accounts only.</p>
+          <div class="admin-grid">
+            <a class="admin-card tone-red" href="/backup" data-tool="backup restore snapshot github release">
+              <span class="admin-card-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Backup &amp; Restore</span>
+                <span class="admin-card-desc">Snapshots, full and per-collection restore.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-red" href="/admin/recalculate" data-tool="recalculate rebuild solve states">
+              <span class="admin-card-icon"><i class="fa-solid fa-rotate"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">Recalculate</span>
+                <span class="admin-card-desc">Rebuild every solve state from submissions.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-red" href="/admin/user-states" data-tool="user states passed failed edit">
+              <span class="admin-card-icon"><i class="fa-solid fa-user"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">User States</span>
+                <span class="admin-card-desc">Inspect and edit answer states directly.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-red" href="/admin/sql" data-tool="sql terminal database query">
+              <span class="admin-card-icon"><i class="fa-solid fa-database"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">SQL Terminal</span>
+                <span class="admin-card-desc">Run raw database queries.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
+            <a class="admin-card tone-red" href="/admin/cmd" data-tool="cmd terminal shell commands">
+              <span class="admin-card-icon"><i class="fa-solid fa-code"></i></span>
+              <span class="admin-card-body">
+                <span class="admin-card-title">CMD Terminal</span>
+                <span class="admin-card-desc">Execute JavaScript or server commands.</span>
+              </span>
+              <span class="admin-card-arrow"><i class="fa-solid fa-angles-right"></i></span>
+            </a>
           </div>
         </section>
 
@@ -642,7 +444,7 @@
 
   <!-- moj-core-body:start -->
   <script src="/assets/js/bundle-loader.js" data-part="body"></script>
-<!-- moj-core-body:end -->      
+  <!-- moj-core-body:end -->
 
   <script src="/assets/js/pages/admin.js"></script>
 </body>

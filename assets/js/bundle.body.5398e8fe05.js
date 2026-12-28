@@ -2332,71 +2332,11 @@ window.apiCall = apiCall;
     ? `/submissions/user/${encodeURIComponent(currentUser.username)}`
     : '/submissions';
   // ---- 管理員：單一入口 ----
+  // 所有管理功能都收在 /admin 這一個入口，不再把 admin 頁面鋪進全站側欄。
   const adminMenu = `
     <li>
       <a href="/admin" class="sidebar-link require-login sidebar-link-admin" data-page="admin">
-        <i class="fa-solid fa-shield-halved fa-fw"></i> Admin Dashboard
-      </a>
-    </li>
-    <li><a href="/organizations" class="sidebar-link require-login sidebar-link-admin" data-page="organizations"><i class="fa-solid fa-building-columns fa-fw"></i> Organizations</a></li>
-    <li>
-      <a href="/reports" class="sidebar-link require-login sidebar-link-admin" data-page="admin-webreports">
-        <i class="fa-solid fa-flag fa-fw"></i> Web Reports
-      </a>
-    </li>
-    <li>
-      <a href="/admin/solutions" class="sidebar-link require-login sidebar-link-admin" data-page="admin-solutions">
-        <i class="fa-solid fa-lightbulb fa-fw"></i> Solutions
-      </a>
-    </li>
-    <li>
-      <a href="/admin/sysmessages" class="sidebar-link require-login sidebar-link-admin" data-page="admin-sysmessages">
-        <i class="fa-solid fa-bullhorn fa-fw"></i> System Messages
-      </a>
-    </li>
-    <li>
-      <a href="/problem-reports" class="sidebar-link require-login sidebar-link-admin" data-page="admin-reports">
-        <i class="fa-solid fa-triangle-exclamation fa-fw"></i> Problem Reports
-      </a>
-    </li>
-    <li>
-      <a href="/submission-reports" class="sidebar-link require-login sidebar-link-admin" data-page="admin-submission-reports">
-        <i class="fa-solid fa-file-circle-exclamation fa-fw"></i> Submission Reports
-      </a>
-    </li>
-    <li>
-      <a href="/admin/grading" class="sidebar-link require-login sidebar-link-admin" data-page="admin-grading">
-        <i class="fa-solid fa-list-check fa-fw"></i> Grading Queue
-      </a>
-    </li>
-    <li>
-      <a href="/admin/classification" class="sidebar-link require-login sidebar-link-admin" data-page="admin-classification">
-        <i class="fa-solid fa-tags fa-fw"></i> Classification
-      </a>
-    </li>
-    <li>
-      <a href="/admin/recalculate" class="sidebar-link require-login sidebar-link-admin" data-page="admin-recalculate">
-        <i class="fa-solid fa-arrows-rotate fa-fw"></i> Recalculate
-      </a>
-    </li>
-    <li>
-      <a href="/admin/homework" class="sidebar-link require-login sidebar-link-admin" data-page="admin-homework">
-        <i class="fa-solid fa-clipboard-list fa-fw"></i> Homework
-      </a>
-    </li>
-    <li>
-      <a href="/admin/bots" class="sidebar-link require-login sidebar-link-admin" data-page="admin-bots">
-        <i class="fa-solid fa-robot fa-fw"></i> Bots
-      </a>
-    </li>
-    <li>
-      <a href="/admin/gen-paper" class="sidebar-link require-login sidebar-link-admin" data-page="admin-gen-paper">
-        <i class="fa-solid fa-wand-magic-sparkles fa-fw"></i> Paper generator
-      </a>
-    </li>
-    <li>
-      <a href="/admin/virtual-contests" class="sidebar-link require-login sidebar-link-admin" data-page="admin-virtual-contests">
-        <i class="fa-solid fa-bolt fa-fw"></i> Virtual Contests
+        <i class="fa-solid fa-shield-halved fa-fw"></i> Admin
       </a>
     </li>
   `;
@@ -2406,6 +2346,7 @@ window.apiCall = apiCall;
   const EXTRA_NAV = [
     { href: '/genpapers', page: 'genpapers', icon: 'fa-file-pdf', label: 'Mock papers' },
     { href: '/feedback', page: 'reports', icon: 'fa-flag', label: 'Reports' },
+    { href: '/doc', page: 'doc', icon: 'fa-book', label: 'Documentation', guestOk: true },
   ];
   function extraNavItem(page) {
     const it = EXTRA_NAV.find((x) => x.page === page);
@@ -2442,6 +2383,7 @@ window.apiCall = apiCall;
       items: [
         { href: '/credits', page: 'credits', icon: 'fa-heart', label: 'Credits', guestOk: true },
         { href: '/guide', page: 'guide', icon: 'fa-book-open', label: 'Guides', guestOk: true },
+        extraNavItem('doc'),
         extraNavItem('reports'),
       ],
     },
@@ -2648,15 +2590,9 @@ window.apiCall = apiCall;
   links.forEach(link => {
     const page = link.getAttribute('data-page');
     const setActive = () => link.classList.add('active');
-    // /admin 下有几个独立页面，要排在 Dashboard 的兜底之前，
-    // 否则它们全都会点亮 Dashboard 那一行。
-    if (page === 'admin-classification' && path.startsWith('/admin/classification')) { setActive(); return; }
-    if (page === 'admin-recalculate' && path.startsWith('/admin/recalculate')) { setActive(); return; }
-    if (page === 'admin-bots' && path.startsWith('/admin/bots')) { setActive(); return; }
-    if (page === 'admin-homework' && path.startsWith('/admin/homework')) { setActive(); return; }
-    if (page === 'admin-gen-paper' && path.startsWith('/admin/gen-paper')) { setActive(); return; }
-    // Admin Dashboard：只要路徑以 /admin 開頭就高亮
-    if (page === 'admin' && path.startsWith('/admin')) { setActive(); return; }
+    // 管理端：全站侧栏只有一个 Admin 入口，凡是从 /admin 卡片可达的管理页都点亮它。
+    const adminPaths = ['/admin', '/organizations', '/reports', '/problem-reports', '/submission-reports', '/backup'];
+    if (page === 'admin' && adminPaths.some((p) => path === p || path.startsWith(p + '/'))) { setActive(); return; }
     if (page === 'problems' && path.startsWith('/problems')) setActive();
     else if (page === 'resources' && path.startsWith('/resources')) setActive();
     else if (page === 'submissions' && (path.startsWith('/submissions/user') || (path === '/submissions' && submissionsViewParam === 'your'))) setActive();
