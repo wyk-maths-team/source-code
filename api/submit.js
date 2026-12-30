@@ -43,7 +43,7 @@ const PROBLEMS_MAX_PER_MIN = 120;
 const RATE_WINDOW_MS = 60_000;
 const CLIENT_TS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const ANSWER_MAX_LEN = 500;
-const PID_MAX_LEN = 12;
+const PID_MAX_LEN = 15;
 const BATCH_MAX = 100;
 
 // ═══════════════ Rate limit (in-memory) ═══════════════
