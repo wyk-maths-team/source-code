@@ -86,6 +86,27 @@
       avatar + '<span class="solution-name">' + name + '</span>' + mine + '</a>';
   }
 
+  // 题解附图存私有仓库：内容里的 <img src="/api/solution-image?..."> 先摘掉 src，
+  // 再带自己的 token fetch 成 blob → objectURL 显示（同 hint 图的做法）。
+  async function hydrateSolutionImages(root) {
+    if (!root) return;
+    const imgs = [...root.querySelectorAll('.solution-content img[src^="/api/solution-image?"]')];
+    await Promise.all(imgs.map(async (im) => {
+      const src = im.getAttribute('src');
+      im.removeAttribute('src');
+      try {
+        const token = (window.getToken && window.getToken()) || localStorage.getItem('auth_token') || '';
+        const res = await fetch(src, { headers: token ? { Authorization: 'Bearer ' + token } : {} });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const objUrl = URL.createObjectURL(await res.blob());
+        im.addEventListener('load', () => setTimeout(() => URL.revokeObjectURL(objUrl), 30_000), { once: true });
+        im.src = objUrl;
+      } catch (e) {
+        console.warn('[solution-image]', e);
+      }
+    }));
+  }
+
   function render() {
     const pane = document.getElementById('solutionPane');
     if (!pane) return;
@@ -131,6 +152,7 @@
       '<div class="solution-list" id="solutionList">' + cards + '</div>';
 
     renderMath(document.getElementById('solutionList'));
+    hydrateSolutionImages(document.getElementById('solutionList'));
 
     // 编辑器一渲染出来就绑好输入监听：不依赖用户点「Write」，
     // 避免编辑器因为样式原因提前可见、用户直接输字却没人接收。

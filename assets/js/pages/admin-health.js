@@ -63,7 +63,6 @@
     'PK':         'fa-solid fa-bolt',
     'Heartbeat':  'fa-solid fa-heart-pulse',
     'Admin':      'fa-solid fa-shield-halved',
-    'iGEM':       'fa-solid fa-flask',
     'TR':         'fa-solid fa-flask-vial',
     'Auth':       'fa-solid fa-key',
     'Oplog':      'fa-solid fa-list-timeline',
@@ -128,8 +127,6 @@
     // { group: 'Oplog', name: 'Recent Writes', method: 'GET', url: '/api/oplog?action=list&limit=5',  auth: 'admin', safe: true, desc: 'Last 24h, newest first' },
     // { group: 'Oplog', name: 'Oplog Stats',   method: 'GET', url: '/api/oplog?action=stats',          auth: 'admin', safe: true, desc: 'DB size + oplog window' },
 
-    // ── iGEM ──
-    // { group: 'iGEM', name: 'Report List', method: 'GET', url: '/api/igemreport', auth: 'user', safe: true },
 
     // ── TR ──
     { group: 'TR', name: 'whoami',       method: 'GET', url: '/api/tr-problems?action=whoami',              auth: 'user', safe: true },
