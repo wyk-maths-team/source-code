@@ -76,6 +76,24 @@
     },
   };
 
+  // ── Retained state across reloads ────────────────────────────────────
+  //   sidebarGroupsOpen: JSON map of groups the user explicitly toggled
+  //     (true = open, false = closed). Groups never toggled keep the old
+  //     behaviour: the group containing the active page auto-opens.
+  //   sidebarScrollTop: last scroll offset of the sidebar list.
+  const GROUPS_KEY = 'sidebarGroupsOpen';
+  const SCROLL_KEY = 'sidebarScrollTop';
+  let savedGroups = {};
+  try {
+    const raw = localStorage.getItem(GROUPS_KEY);
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object' && !Array.isArray(o)) savedGroups = o; }
+  } catch (e) { savedGroups = {}; }
+  function persistGroup(key, open) {
+    if (!key) return;
+    savedGroups[key] = !!open;
+    try { localStorage.setItem(GROUPS_KEY, JSON.stringify(savedGroups)); } catch (e) {}
+  }
+
   function renderGroupItem(it) {
     if (!it) return '';
     const cls = 'sidebar-card sidebar-link' + (it.guestOk ? '' : ' require-login');
@@ -89,14 +107,15 @@
     const panelId = 'sidebarGroup-' + key;
     const cards = g.items.map(renderGroupItem).filter(Boolean);
     if (!cards.length) return '';
+    const open = savedGroups[key] === true;
     return [
-      '<li class="sidebar-group" data-sidebar-group="' + key + '">',
-      '  <button type="button" class="sidebar-link sidebar-group-toggle" data-group-toggle="' + key + '" aria-expanded="false" aria-controls="' + panelId + '">',
+      '<li class="sidebar-group' + (open ? ' open' : '') + '" data-sidebar-group="' + key + '">',
+      '  <button type="button" class="sidebar-link sidebar-group-toggle" data-group-toggle="' + key + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="' + panelId + '">',
       '    <i class="fa-solid ' + g.icon + ' fa-fw"></i>',
       '    <span class="sidebar-group-label">' + g.label + '</span>',
       '    <i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i>',
       '  </button>',
-      '  <div class="sidebar-group-panel" id="' + panelId + '" inert aria-hidden="true">',
+      '  <div class="sidebar-group-panel" id="' + panelId + '"' + (open ? '' : ' inert aria-hidden="true"') + '>',
       '    <div class="sidebar-group-panel-inner">',
       '      <div class="sidebar-cards">' + cards.join('') + '</div>',
       '    </div>',
@@ -133,6 +152,27 @@
 
   sidebar.innerHTML = sidebarHTML;
 
+  // restore scroll offset of the sidebar list (it is its own scroll container)
+  function readSavedScroll() {
+    const v = Number(localStorage.getItem(SCROLL_KEY));
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+  function restoreSidebarScroll() {
+    const y = readSavedScroll();
+    if (!y) return;
+    sidebar.scrollTop = y;
+    requestAnimationFrame(() => { try { if (Math.abs(sidebar.scrollTop - y) > 1) sidebar.scrollTop = y; } catch (e) {} });
+  }
+  requestAnimationFrame(restoreSidebarScroll);
+  let _scrollSaveTimer = 0;
+  sidebar.addEventListener('scroll', () => {
+    if (_scrollSaveTimer) return;
+    _scrollSaveTimer = setTimeout(() => {
+      _scrollSaveTimer = 0;
+      try { localStorage.setItem(SCROLL_KEY, String(Math.round(sidebar.scrollTop))); } catch (e) {}
+    }, 100);
+  }, { passive: true });
+
   // ---- 分组折叠：每个分组独立开合，可同时打开多个；再次点击同一父项即收起 ----
   // 平滑开合由 CSS 的 grid-template-rows: 0fr -> 1fr + opacity 驱动；
   // 关闭时用 inert / aria-hidden 阻止键盘与点击交互，不再用 display:none 硬切。
@@ -154,7 +194,9 @@
     }
   }
   function toggleGroup(group) {
-    setGroupOpen(group, !group.classList.contains('open'));
+    const open = !group.classList.contains('open');
+    setGroupOpen(group, open);
+    persistGroup(group.dataset.sidebarGroup, open);
   }
   sidebarGroups.forEach((group) => {
     const toggle = group.querySelector('.sidebar-group-toggle');
@@ -226,6 +268,7 @@
       sidebar.classList.add('open');
       sidebar.style.transform = 'translateY(0)';
       document.body.classList.remove('sidebar-closed');
+      restoreSidebarScroll();
       saveSidebarState(true);
     }
   }
@@ -255,6 +298,7 @@
         sidebar.style.display = '';
         sidebar.classList.add('open');
         document.body.classList.remove('sidebar-closed');
+        restoreSidebarScroll();
         if (toggleBtn) toggleBtn.style.display = 'none';
       } else {
         sidebar.style.position = 'fixed';
@@ -331,7 +375,8 @@
   if (activeLink) {
     const activeGroup = activeLink.closest('.sidebar-group');
     if (activeGroup) {
-      setGroupOpen(activeGroup, true);
+      // Respect an explicit user choice (closed stays closed); otherwise auto-open as before.
+      if (savedGroups[activeGroup.dataset.sidebarGroup] !== false) setGroupOpen(activeGroup, true);
       const activeToggle = activeGroup.querySelector('.sidebar-group-toggle');
       if (activeToggle) activeToggle.classList.add('has-active-child');
     }
