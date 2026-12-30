@@ -20,142 +20,225 @@
 <link rel="stylesheet" href="/assets/css/styles.css" />
 
 <style>
-  /* Semantic colours and the neutral --c-* aliases are defined in styles.css. */
-
-/* ═══════════════ 两栏布局 ═══════════════ */
-  .settings-layout {
-    display: flex;
-    max-width: 900px;
-    margin: 0 auto;
-    gap: 2rem;
-    padding: 1.5rem;
+  /* ═══════════════ Settings — redesigned layout & components ═══════════════
+     Uses the semantic tokens from styles.css (supports light / dark / scifi). */
+  .settings-layout{
+    display:grid;grid-template-columns:236px minmax(0,1fr);gap:24px;
+    max-width:1120px;margin:0 auto;padding:12px 12px 64px;align-items:start;
   }
+  .settings-head{grid-column:1/-1;padding:4px 2px 2px}
+  .settings-head h1{font-size:1.55rem;font-weight:750;letter-spacing:-.02em;color:var(--text-primary);margin:0;line-height:1.2}
+  .settings-head p{margin:5px 0 0;font-size:.87rem;color:var(--text-secondary)}
 
-  /* 左侧二级导航 */
-  .settings-nav {
-    width: 200px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+  /* left nav */
+  .settings-nav{
+    position:sticky;top:16px;display:flex;flex-direction:column;gap:3px;
+    padding:8px;background:var(--card-bg);border:1px solid var(--border-color);
+    border-radius:14px;box-shadow:var(--shadow-sm);
   }
-  .nav-item {
-    padding: 10px 16px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 500;
-    color: var(--c-text-muted);
-    transition: all 0.2s;
-    border: 1px solid transparent;
+  .nav-item{
+    display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;
+    border:0;border-radius:9px;background:transparent;color:var(--text-secondary);
+    font:inherit;font-size:.93rem;font-weight:600;line-height:1.2;text-align:left;
+    cursor:pointer;transition:background .15s,color .15s;
   }
-  .nav-item:hover {
-    background: var(--c-surface-muted);
-  }
-  .nav-item.active {
-    background: var(--c-surface);
-    color: var(--accent);
-    border-color: var(--c-border);
-    box-shadow: var(--shadow-sm);
-  }
+  .nav-item i{width:1.15em;text-align:center;font-size:.92rem;opacity:.86}
+  .nav-item:hover{background:var(--c-surface-muted);color:var(--text-primary)}
+  .nav-item.active{background:var(--color-primary-soft);color:var(--accent)}
+  .nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
-  /* 右侧内容区 */
-  .settings-content {
-    flex: 1;
-    background: var(--card-bg);
-    border-radius: 8px;
-    padding: 2rem;
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-sm);
-    min-width: 0;
+  /* right content */
+  .settings-content{min-width:0}
+  .tab-pane{display:none}
+  .tab-pane.active{display:flex;flex-direction:column;gap:16px;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  .setting-group{
+    background:var(--card-bg);border:1px solid var(--border-color);border-radius:14px;
+    padding:2px 22px 6px;box-shadow:var(--shadow-sm);
   }
-
-  .tab-pane { display: none; animation: fadeIn 0.3s ease; }
-  .tab-pane.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* ═══════════════ 通用组件 ═══════════════ */
-  .setting-group { margin-bottom: 2rem; }
-  .setting-group h3 { margin-bottom: 1rem; font-size: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
-  .setting-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 0.8rem 0; border-bottom: 1px solid var(--border-color);
+  .setting-group>h3{
+    display:flex;align-items:center;gap:10px;margin:0;padding:15px 0 13px;
+    font-size:1rem;font-weight:700;letter-spacing:-.01em;color:var(--text-primary);
+    border-bottom:1px solid var(--border-color);
   }
-  .setting-row:last-child { border-bottom: none; }
-  .setting-label { font-weight: 500; flex: 1 1 auto; min-width: 0; }
-  .setting-hint { color: var(--text-secondary); font-size: .8rem; margin-top: 4px; display: block; }
-  
-  /* .btn base and sizes come from the shared button primitive in styles.css. */
-  .btn-primary { background: var(--color-primary); color: var(--color-primary-contrast); border-color: var(--color-primary); }
-  .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
-  .btn-danger { background: var(--color-danger); color: var(--color-danger-contrast); border-color: var(--color-danger); }
-  .btn-danger:hover:not(:disabled) { background: var(--color-danger-hover); border-color: var(--color-danger-hover); }
-  
-  .form-control { width: 100%; padding: 0.4rem; border: 1px solid var(--border-color); border-radius: 4px; background: var(--input-bg); color: var(--text-primary); }
-  .form-group { margin-bottom: 1rem; }
-  select { padding: 0.3rem 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; background: var(--card-bg); color: var(--text-primary); }
-
-  /* Toggle Switch */
-  .toggle-switch { position: relative; display: inline-block; width: 50px; height: 24px; flex-shrink: 0; }
-  .toggle-switch input { opacity: 0; width: 0; height: 0; }
-  .slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--c-border); transition: .3s; border-radius: 24px; }
-  .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; }
-  input:checked + .slider { background-color: var(--accent); }
-  input:checked + .slider:before { transform: translateX(26px); }
-
-  /* 规则列表 */
-  .naming-rules { padding-left: 1.5rem; margin: 0.5rem 0 1rem 0; font-size: 0.9rem; line-height: 1.7; }
-  .naming-rules li { margin-bottom: 0.5rem; }
-  .naming-rules .rule-zh { display: block; color: var(--text-secondary); font-size: 0.82rem; margin-top: 2px; }
-
-  /* PFP */
-  .pfp-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
-  #pfpPreview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color); display: none; }
-
-  .message { margin-top: 0.5rem; font-size: 0.9rem; display: none; }
-  .message.ok  { color: var(--color-success); }
-  .message.err { color: var(--color-danger); }
-
-  /* 响应式 */
-  @media (max-width: 768px) {
-    .settings-layout { flex-direction: column; gap: 1rem; padding: 1rem; }
-    .settings-nav { width: 100%; flex-direction: row; overflow-x: auto; }
-    .nav-item { white-space: nowrap; }
+  .setting-group>h3 .sec-ico{
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:28px;height:28px;border-radius:8px;background:var(--color-primary-soft);
+    color:var(--accent);font-size:.8rem;
   }
+  .setting-group>.sec-desc{margin:10px 0 0;font-size:.82rem;color:var(--text-secondary);line-height:1.5}
 
-  /* 导航配色选择器 */
-  .nav-theme-picker { display: flex; gap: 6px; }
-  .nav-theme-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--button-gap);
-    height: var(--button-height-sm); min-height: var(--button-height-sm); padding: var(--button-padding-sm);
-    border-radius: var(--button-radius); border: var(--button-border-width) solid var(--color-border);
-    background: var(--color-surface); color: var(--color-text-muted); cursor: pointer;
-    font-size: var(--button-font-sm); font-weight: var(--button-font-weight); line-height: var(--button-line-height); font-family: inherit;
-    transition: var(--button-transition);
+  .setting-row{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    gap:12px 18px;padding:13px 0;border-bottom:1px solid var(--border-color);
   }
-  .nav-theme-btn:hover { border-color: var(--color-primary); color: var(--color-text); }
-  .nav-theme-btn.active { border-color: var(--color-primary); color: var(--color-text); background: var(--color-primary-soft); }
-  .nav-theme-btn[data-nav-theme="green"].active { border-color: var(--color-success); background: var(--color-success-soft); }
+  .setting-row:last-of-type{border-bottom:0}
+  .setting-label{font-weight:600;font-size:.93rem;color:var(--text-primary);min-width:0;line-height:1.35}
+  .setting-hint{display:block;color:var(--text-secondary);font-size:.8rem;font-weight:400;line-height:1.45;margin-top:3px}
+  .setting-row select{
+    min-width:140px;padding:8px 12px;border:1px solid var(--border-color);border-radius:9px;
+    background:var(--input-bg,var(--card-bg));color:var(--text-primary);
+    font:inherit;font-size:.88rem;cursor:pointer;
+  }
+  .setting-row select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
-  /* PDF 渲染清晰度滑块：左边绿（轻快），拉到最右红（最清晰但吃内存） */
-  .setting-row-block { flex-direction: column; align-items: stretch; gap: 12px; }
-  .quality-wrap { display: flex; flex-direction: column; gap: 6px; }
-  #pdfQualityRange {
-    -webkit-appearance: none; appearance: none;
-    width: 100%; height: 10px; border-radius: 6px; outline: none;
-    background: linear-gradient(90deg, var(--color-success-solid) 0%, var(--color-warning-solid) 55%, var(--color-danger) 100%);
-    cursor: pointer;
+  /* toggle */
+  .toggle-switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+  .toggle-switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+  .slider{position:absolute;inset:0;background:var(--c-border);transition:background .2s;border-radius:999px;pointer-events:none}
+  .slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s ease;box-shadow:0 1px 3px rgba(0,0,0,.28)}
+  .toggle-switch input:checked+.slider{background:var(--accent)}
+  .toggle-switch input:checked+.slider:before{transform:translateX(20px)}
+  .toggle-switch input:focus-visible+.slider{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* nav colour picker (Green / Blue) */
+  .nav-theme-picker{display:flex;gap:6px}
+  .nav-theme-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:var(--button-gap);
+    height:var(--button-height-sm);min-height:var(--button-height-sm);padding:var(--button-padding-sm);
+    border-radius:var(--button-radius);border:var(--button-border-width) solid var(--color-border);
+    background:var(--color-surface);color:var(--color-text-muted);cursor:pointer;
+    font-size:var(--button-font-sm);font-weight:var(--button-font-weight);line-height:var(--button-line-height);font-family:inherit;
+    transition:var(--button-transition);
   }
-  #pdfQualityRange::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none;
-    width: 22px; height: 22px; border-radius: 50%;
-    background: var(--color-text-inverse); border: 3px solid var(--color-ink); cursor: pointer;
-    box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 25%, transparent);
+  .nav-theme-btn:hover{border-color:var(--color-primary);color:var(--color-text)}
+  .nav-theme-btn.active{border-color:var(--color-primary);color:var(--color-text);background:var(--color-primary-soft)}
+  .nav-theme-btn[data-nav-theme="green"].active{border-color:var(--color-success);background:var(--color-success-soft)}
+  .nav-theme-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* PDF quality slider */
+  .setting-row-block{grid-template-columns:1fr;align-items:stretch;gap:12px}
+  .quality-wrap{display:flex;flex-direction:column;gap:8px}
+  #pdfQualityRange{
+    -webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:999px;outline:none;
+    background:linear-gradient(90deg,var(--color-success-solid) 0%,var(--color-warning-solid) 55%,var(--color-danger) 100%);
+    cursor:pointer;
   }
-  #pdfQualityRange::-moz-range-thumb {
-    width: 22px; height: 22px; border-radius: 50%;
-    background: var(--color-text-inverse); border: 3px solid var(--color-ink); cursor: pointer;
+  #pdfQualityRange::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;
+    background:var(--color-text-inverse);border:3px solid var(--color-ink);cursor:pointer;
+    box-shadow:0 2px 6px color-mix(in srgb,var(--color-ink) 25%,transparent);
   }
-  .quality-scale { display: flex; justify-content: space-between; font-size: .78rem; opacity: .7; }
+  #pdfQualityRange::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--color-text-inverse);border:3px solid var(--color-ink);cursor:pointer}
+  #pdfQualityRange:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  .quality-scale{display:flex;justify-content:space-between;font-size:.76rem;color:var(--text-secondary)}
+
+  /* buttons */
+  .btn-primary{background:var(--color-primary);color:var(--color-primary-contrast);border-color:var(--color-primary)}
+  .btn-primary:hover:not(:disabled){background:var(--color-primary-hover);border-color:var(--color-primary-hover)}
+  .btn-danger{background:var(--color-danger);color:var(--color-danger-contrast);border-color:var(--color-danger)}
+  .btn-danger:hover:not(:disabled){background:var(--color-danger-hover);border-color:var(--color-danger-hover)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* inputs */
+  .form-control{
+    width:100%;padding:9px 12px;border:1px solid var(--border-color);border-radius:9px;
+    background:var(--input-bg,var(--card-bg));color:var(--text-primary);
+    font:inherit;font-size:.9rem;transition:border-color .15s,box-shadow .15s;
+  }
+  .form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+  .form-group{margin-bottom:14px}
+  .form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:6px}
+  .inline-edit{display:flex;gap:8px;align-items:center;min-width:min(380px,100%)}
+  .inline-edit .form-control{flex:1 1 auto;min-width:0}
+  .pw-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  /* messages */
+  .message{display:none;margin-top:10px;font-size:.85rem;font-weight:600}
+  .message.ok{color:var(--color-success)}
+  .message.err{color:var(--color-danger)}
+
+  /* naming / avatar rules — folded */
+  .rules-fold{margin:4px 0 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--c-surface-muted)}
+  .rules-fold summary{
+    cursor:pointer;padding:10px 14px;font-size:.83rem;font-weight:600;color:var(--text-secondary);
+    list-style:none;display:flex;align-items:center;gap:8px;user-select:none;
+  }
+  .rules-fold summary::-webkit-details-marker{display:none}
+  .rules-fold summary::before{
+    content:"\f054";font-family:"Font Awesome 6 Free","Font Awesome 6 Free Solid",sans-serif;font-weight:900;
+    font-size:.6rem;color:var(--text-secondary);transition:transform .15s;
+  }
+  .rules-fold[open] summary::before{transform:rotate(90deg)}
+  .rules-fold summary:hover{color:var(--text-primary)}
+  .rules-fold .naming-rules{padding:0 18px 10px 34px;margin:0;font-size:.86rem;line-height:1.65;color:var(--text-primary)}
+  .rules-fold .naming-rules li{margin-bottom:8px}
+  .naming-rules .rule-zh{display:block;color:var(--text-secondary);font-size:.8rem;margin-top:2px}
+
+  /* profile picture */
+  .pfp-row{display:flex;align-items:center;gap:18px;padding:14px 0 4px}
+  .pfp-avatar{
+    width:84px;height:84px;border-radius:50%;flex:none;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--c-surface-muted);border:1px solid var(--border-color);color:var(--text-secondary);font-size:1.7rem;
+  }
+  #pfpPreview{display:none;width:84px;height:84px;border-radius:50%;object-fit:cover}
+  .pfp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+
+  /* sticky save bar (General) */
+  .save-bar{
+    position:sticky;bottom:14px;z-index:5;display:flex;align-items:center;gap:14px;
+    padding:11px 12px 11px 20px;border:1px solid var(--border-color);border-radius:14px;
+    background:color-mix(in srgb,var(--card-bg) 88%,transparent);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--shadow-md);
+  }
+  .save-bar .save-hint{flex:1 1 auto;min-width:0;font-size:.82rem;color:var(--text-secondary);line-height:1.4}
+  .save-bar .dirty-dot{display:none;flex:none;width:8px;height:8px;border-radius:50%;background:var(--color-warning-solid,#d97706);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-warning-solid,#d97706) 22%,transparent)}
+  .save-bar.dirty .dirty-dot{display:inline-block}
+  .save-bar.dirty .save-hint{color:var(--text-primary)}
+  .save-bar .message{margin:0;flex:none}
+  .save-bar .save-actions{display:flex;align-items:center;gap:10px;flex:none}
+  #saveSettingsBtn{min-width:150px;padding:10px 22px;border-radius:10px;font-weight:700}
+
+  /* system tab */
+  .usage-row{grid-template-columns:minmax(0,1fr) minmax(220px,340px);align-items:start}
+  .usage-bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--text-secondary) 18%,transparent);overflow:hidden}
+  #lsUsageBar{height:100%;width:0%;border-radius:99px;background:var(--accent);transition:width .25s}
+  .usage-text{margin-top:6px;font-size:.76rem;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+  #lsUsageTop{margin-top:8px;font-size:.74rem;color:var(--text-secondary);line-height:1.7}
+  .ls-cat-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border-color);font-size:.88rem}
+  .ls-cat-row:last-child{border-bottom:0}
+  .ls-cat-name{flex:1 1 auto;display:flex;align-items:center;gap:8px;min-width:0}
+  .ls-cat-ico{width:18px;color:var(--text-secondary);text-align:center;flex:none}
+  .ls-cat-meta{font-size:.78rem;color:var(--text-secondary);font-variant-numeric:tabular-nums;min-width:110px;text-align:right;white-space:nowrap}
+  .ls-cat-del{padding:5px 12px;font-size:.78rem;flex:none}
+  #lsCategories .btn:disabled{opacity:.35;cursor:not-allowed}
+  .retention-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .retention-row .setting-hint{margin:0}
+  #padTtlDays{width:92px;padding:8px 10px;border-radius:9px;border:1px solid var(--border-color);background:var(--input-bg,var(--card-bg));color:var(--text-primary);font:inherit;font-size:.88rem}
+  #padTtlMsg{font-size:.78rem;color:var(--text-secondary)}
+
+  /* maintenance / danger zone */
+  .setting-group.danger{border-color:color-mix(in srgb,var(--color-danger) 26%,var(--border-color))}
+  .setting-group.danger>h3 .sec-ico{background:color-mix(in srgb,var(--color-danger) 13%,transparent);color:var(--color-danger)}
+  .setting-group.danger .setting-row .btn-danger{background:transparent;color:var(--color-danger);border-color:color-mix(in srgb,var(--color-danger) 42%,transparent);font-weight:600}
+  .setting-group.danger .setting-row .btn-danger:hover:not(:disabled){background:var(--color-danger);color:var(--color-danger-contrast)}
+
+  /* responsive */
+  @media (max-width:900px){
+    .settings-layout{grid-template-columns:1fr;gap:12px;padding:8px 2px 72px}
+    .settings-head{padding:2px}
+    .settings-nav{position:sticky;top:6px;z-index:6;flex-direction:row;overflow-x:auto;padding:6px;gap:4px;border-radius:12px}
+    .nav-item{width:auto;white-space:nowrap;padding:9px 12px}
+    .setting-group{padding:2px 16px 4px;border-radius:12px}
+    .pw-grid{grid-template-columns:1fr;gap:0}
+    .usage-row{grid-template-columns:1fr}
+    .save-bar{bottom:8px;padding:10px 10px 10px 14px;gap:10px}
+    .save-bar .save-hint{display:none}
+    #saveSettingsBtn{min-width:0}
+    .inline-edit{min-width:0;width:100%}
+  }
+  @media (max-width:560px){
+    .setting-row{grid-template-columns:1fr;gap:8px}
+    .setting-row:has(.toggle-switch){grid-template-columns:1fr auto;align-items:center}
+    .save-bar .save-actions{flex:1}
+    #saveSettingsBtn{width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .tab-pane.active{animation:none}
+    .slider,.slider:before,.rules-fold summary::before{transition:none}
+  }
 </style>
 
 <!-- PWA -->
@@ -174,123 +257,43 @@
   <header class="topbar" id="topbarContainer"></header>
   <aside class="sidebar" id="sidebarContainer"></aside>
 
-  <main class="main-content" id="mainContent">
+    <main class="main-content" id="mainContent">
     <div class="settings-layout">
-      
-      <!--  新增：左侧二级导航 -->
-      <nav class="settings-nav">
-        <div class="nav-item active" data-tab="general">General</div>
-        <div class="nav-item" data-tab="account">Account</div>
-        <div class="nav-item" data-tab="system">System</div>
+      <header class="settings-head">
+        <h1>Settings</h1>
+        <p>Appearance, account and local data — preferences are saved to your account.</p>
+      </header>
+
+      <nav class="settings-nav" role="tablist" aria-label="Settings sections">
+        <button type="button" class="nav-item active" data-tab="general" role="tab" aria-selected="true" aria-controls="tab-general"><i class="fas fa-sliders" aria-hidden="true"></i>General</button>
+        <button type="button" class="nav-item" data-tab="account" role="tab" aria-selected="false" aria-controls="tab-account"><i class="fas fa-user" aria-hidden="true"></i>Account</button>
+        <button type="button" class="nav-item" data-tab="system" role="tab" aria-selected="false" aria-controls="tab-system"><i class="fas fa-database" aria-hidden="true"></i>System</button>
       </nav>
 
-      <!-- 右侧内容区 -->
       <div class="settings-content">
-        
-        <!-- ═══════════ 1. General ═══════════ -->
-        <div class="tab-pane active" id="tab-general">
-          <div class="setting-group">
-            <h3>Appearance</h3>
 
+        <!-- ═══════════ 1. General ═══════════ -->
+        <div class="tab-pane active" id="tab-general" role="tabpanel">
+
+          <div class="setting-group">
+            <h3><span class="sec-ico"><i class="fas fa-palette" aria-hidden="true"></i></span>Appearance</h3>
             <div class="setting-row">
-              <span class="setting-label">Theme</span>
-              <select id="themeSelect">
+              <span class="setting-label">Theme<span class="setting-hint">Colour scheme for the whole site.</span></span>
+              <select id="themeSelect" aria-label="Theme">
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
                 <option value="scifi">Sci-Fi</option>
               </select>
             </div>
-
             <div class="setting-row">
-              <span class="setting-label">Font Size</span>
-              <select id="fontSizeSelect">
+              <span class="setting-label">Font Size<span class="setting-hint">Base text size across the site.</span></span>
+              <select id="fontSizeSelect" aria-label="Font size">
                 <option value="14">14px</option>
                 <option value="16">16px</option>
                 <option value="18">18px</option>
                 <option value="20">20px</option>
               </select>
             </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Compact Mode</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="compactToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Animations</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="animationToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">3D Buttons</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="ui3dToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Genshin Icons<span class="setting-hint">Use Primogem / Mora images for tokens</span></span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="genshinIconsToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Random Problem Animation</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="randomAnimToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Hide Difficulty</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="hideDifficultyToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Show Tags on Problem List</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="showTagsToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Accept PK requests</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="pkInviteToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row">
-              <span class="setting-label">Render statements as images<span class="setting-hint">Stops copy / select / right-click save.</span></span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="stmtImageToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-row setting-row-block">
-              <span class="setting-label">PDF render quality<span class="setting-hint">Higher is sharper but uses more memory. Slide right to improve legibility, left to keep things light.</span></span>
-              <div class="quality-wrap">
-                <input type="range" id="pdfQualityRange" min="1.6" max="3.0" step="0.1" value="2.2">
-                <div class="quality-scale"><span>Light</span><span id="pdfQualityValue">2.2×</span><span>Sharp</span></div>
-              </div>
-            </div>
-
             <div class="setting-row">
               <span class="setting-label">Color theme<span class="setting-hint">Topbar and sidebar only.</span></span>
               <div class="nav-theme-picker" id="navThemePicker">
@@ -298,68 +301,129 @@
                 <button type="button" data-nav-theme="blue" class="nav-theme-btn active">Blue</button>
               </div>
             </div>
-
-            <button class="btn btn-primary" id="saveSettingsBtn" style="margin-top:1.5rem; width:100%;">
-              Save Settings
-            </button>
-            <span id="saveMessage" class="message"></span>
+            <div class="setting-row">
+              <span class="setting-label">Compact Mode<span class="setting-hint">Tighter paddings and smaller rows.</span></span>
+              <label class="toggle-switch"><input type="checkbox" id="compactToggle" aria-label="Compact Mode"><span class="slider"></span></label>
+            </div>
           </div>
+
+          <div class="setting-group">
+            <h3><span class="sec-ico"><i class="fas fa-list" aria-hidden="true"></i></span>Problem list</h3>
+            <div class="setting-row">
+              <span class="setting-label">Random Problem Animation<span class="setting-hint">Slot-machine animation when picking a random problem.</span></span>
+              <label class="toggle-switch"><input type="checkbox" id="randomAnimToggle" aria-label="Random Problem Animation"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Show Tags on Problem List</span>
+              <label class="toggle-switch"><input type="checkbox" id="showTagsToggle" aria-label="Show Tags on Problem List"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Hide Difficulty</span>
+              <label class="toggle-switch"><input type="checkbox" id="hideDifficultyToggle" aria-label="Hide Difficulty"><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3><span class="sec-ico"><i class="fas fa-file-lines" aria-hidden="true"></i></span>Problem page &amp; PDF</h3>
+            <div class="setting-row">
+              <span class="setting-label">Render statements as images<span class="setting-hint">Stops copy / select / right-click save.</span></span>
+              <label class="toggle-switch"><input type="checkbox" id="stmtImageToggle" aria-label="Render statements as images"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row setting-row-block">
+              <span class="setting-label">PDF render quality<span class="setting-hint">Higher is sharper but uses more memory. Slide right to improve legibility, left to keep things light.</span></span>
+              <div class="quality-wrap">
+                <input type="range" id="pdfQualityRange" min="1.6" max="3.0" step="0.1" value="2.2" aria-label="PDF render quality">
+                <div class="quality-scale"><span>Light</span><span id="pdfQualityValue">2.2×</span><span>Sharp</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3><span class="sec-ico"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i></span>Effects</h3>
+            <div class="setting-row">
+              <span class="setting-label">Animations<span class="setting-hint">Page transitions and subtle motion effects.</span></span>
+              <label class="toggle-switch"><input type="checkbox" id="animationToggle" aria-label="Animations"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">3D Buttons</span>
+              <label class="toggle-switch"><input type="checkbox" id="ui3dToggle" aria-label="3D Buttons"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Genshin Icons<span class="setting-hint">Use Primogem / Mora images for tokens</span></span>
+              <label class="toggle-switch"><input type="checkbox" id="genshinIconsToggle" aria-label="Genshin Icons"><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h3><span class="sec-ico"><i class="fas fa-swords" aria-hidden="true"></i></span>Social</h3>
+            <div class="setting-row">
+              <span class="setting-label">Accept PK requests<span class="setting-hint">When off, the PK invite pop-up stays silent.</span></span>
+              <label class="toggle-switch"><input type="checkbox" id="pkInviteToggle" aria-label="Accept PK requests"><span class="slider"></span></label>
+            </div>
+          </div>
+
         </div>
 
         <!-- ═══════════ 2. Account ═══════════ -->
-        <div class="tab-pane" id="tab-account">
-          <!-- 2.1 Display Name -->
+        <div class="tab-pane" id="tab-account" role="tabpanel">
           <div class="setting-group">
-            <h3>Display Name</h3>
-            <p>命名規則</p>
-            <ol class="naming-rules">
-              <li><strong>名以正，言以雅。</strong><span class="rule-zh">名號當端正雅馴，不得含穢語、歧視、攻訐之辭，亦不得涉淫邪、暴力、宗教、政爭之事。</span></li>
-              <li><strong>名不越度。</strong><span class="rule-zh">名長不過五十言，空言不錄，純符不取。</span></li>
-              <li><strong>名不矯飾。</strong><span class="rule-zh">不得以符號、異字、亂碼冒充他人，亦不得假師長之名。</span></li>
-              <li><strong>名不藏機。</strong><span class="rule-zh">不得夾帶攻擊性代碼或追蹤代碼等，違者即除。</span></li>
-              <li><strong>名繫校譽。</strong><span class="rule-zh">本域隸於學校，凡所署名，皆繫校風。慎之，重之。</span></li>
-            </ol>
+            <h3><span class="sec-ico"><i class="fas fa-id-badge" aria-hidden="true"></i></span>Display Name</h3>
             <div class="setting-row">
-              <span class="setting-label">Display Name</span>
-              <input type="text" id="displayNameInput" class="form-control" style="width:60%;">
+              <span class="setting-label">Your display name<span class="setting-hint">Shown on the leaderboard, submissions and messages.</span></span>
+              <div class="inline-edit">
+                <input type="text" id="displayNameInput" class="form-control" aria-label="Display Name" placeholder="Your display name" autocomplete="nickname">
+                <button class="btn btn-primary" id="changeNameBtn">Update</button>
+              </div>
             </div>
-            <button class="btn btn-primary" id="changeNameBtn" style="margin-top:1rem;">Update Display Name</button>
             <span id="nameMessage" class="message"></span>
+            <details class="rules-fold">
+              <summary>Naming rules · 命名規則</summary>
+              <ol class="naming-rules">
+                <li><strong>名以正，言以雅。</strong><span class="rule-zh">名號當端正雅馴，不得含穢語、歧視、攻訐之辭，亦不得涉淫邪、暴力、宗教、政爭之事。</span></li>
+                <li><strong>名不越度。</strong><span class="rule-zh">名長不過五十言，空言不錄，純符不取。</span></li>
+                <li><strong>名不矯飾。</strong><span class="rule-zh">不得以符號、異字、亂碼冒充他人，亦不得假師長之名。</span></li>
+                <li><strong>名不藏機。</strong><span class="rule-zh">不得夾帶攻擊性代碼或追蹤代碼等，違者即除。</span></li>
+                <li><strong>名繫校譽。</strong><span class="rule-zh">本域隸於學校，凡所署名，皆繫校風。慎之，重之。</span></li>
+              </ol>
+            </details>
           </div>
 
-          <!-- 2.2 Profile Picture -->
           <div class="setting-group">
-            <h3>Profile Picture</h3>
-            <p>頭像規約</p>
-            <ol class="naming-rules">
-              <li><strong>頭像以雅為尚。</strong><span class="rule-zh">頭像當清雅得體，不得含淫穢、血腥、暴力之圖，亦不得涉違法之事。</span></li>
-              <li><strong>頭像不可逾度。</strong><span class="rule-zh">圖長寬不過千，體不過一兆，格式當為圖檔。</span></li>
-              <li><strong>頭像不可侵權。</strong><span class="rule-zh">不得盜用他人肖像，亦不得僭用師長之名號與形象。</span></li>
-              <li><strong>若有屢違者，管理員得以正之。</strong><span class="rule-zh">若有違規，不俟告而改；屢犯者，奪其易像之權。</span></li>
-            </ol>
+            <h3><span class="sec-ico"><i class="fas fa-image" aria-hidden="true"></i></span>Profile Picture</h3>
             <div class="pfp-row">
-              <img id="pfpPreview" src="" alt="Preview">
+              <div class="pfp-avatar">
+                <span id="pfpFallback"><i class="fas fa-user" aria-hidden="true"></i></span>
+                <img id="pfpPreview" src="" alt="Profile picture preview">
+              </div>
               <div>
-                <input type="file" id="pfpInput" accept="image/*" style="display:none;">
-                <button id="pfpSelectBtn" class="btn btn-primary">Choose Image</button>
-                <button id="pfpSaveBtn" class="btn btn-primary" style="margin-left:0.5rem;" disabled>Save Image</button>
-                <p class="setting-hint">Max size: 2MB.</p>
+                <div class="pfp-actions">
+                  <input type="file" id="pfpInput" accept="image/*" style="display:none;">
+                  <button id="pfpSelectBtn" class="btn btn-primary">Choose Image</button>
+                  <button id="pfpSaveBtn" class="btn btn-primary" disabled>Save Image</button>
+                </div>
+                <p class="setting-hint">PNG / JPG / WebP · max 2 MB.</p>
               </div>
             </div>
             <span id="pfpMessage" class="message"></span>
+            <details class="rules-fold">
+              <summary>Profile picture rules · 頭像規約</summary>
+              <ol class="naming-rules">
+                <li><strong>頭像以雅為尚。</strong><span class="rule-zh">頭像當清雅得體，不得含淫穢、血腥、暴力之圖，亦不得涉違法之事。</span></li>
+                <li><strong>頭像不可逾度。</strong><span class="rule-zh">圖長寬不過千，體不過一兆，格式當為圖檔。</span></li>
+                <li><strong>頭像不可侵權。</strong><span class="rule-zh">不得盜用他人肖像，亦不得僭用師長之名號與形象。</span></li>
+                <li><strong>若有屢違者，管理員得以正之。</strong><span class="rule-zh">若有違規，不俟告而改；屢犯者，奪其易像之權。</span></li>
+              </ol>
+            </details>
           </div>
 
-          <!-- 2.3 Change Password -->
           <div class="setting-group">
-            <h3>Change Password</h3>
-            <!-- 包一层 <form>：Chromium 对不属于任何表单的 password 字段会报
-                 "Password field is not contained in a form"，并因此关掉密码管理器的
-                 保存/自动填充提示。submit 拦掉是因为提交走的是 changePasswordBtn
-                 的 click 处理，不刷新页面。 -->
-            <form id="changePasswordForm" autocomplete="on" novalidate>
-              <div class="form-group"><label>Current Password</label><input type="password" id="oldPassword" class="form-control" autocomplete="current-password"></div>
-              <div class="form-group"><label>New Password</label><input type="password" id="newPassword" class="form-control" autocomplete="new-password"></div>
-              <div class="form-group"><label>Confirm New Password</label><input type="password" id="confirmPassword" class="form-control" autocomplete="new-password"></div>
+            <h3><span class="sec-ico"><i class="fas fa-key" aria-hidden="true"></i></span>Change Password</h3>
+            <form id="changePasswordForm" autocomplete="on" novalidate style="padding-top:14px">
+              <div class="form-group"><label for="oldPassword">Current Password</label><input type="password" id="oldPassword" class="form-control" autocomplete="current-password"></div>
+              <div class="pw-grid">
+                <div class="form-group"><label for="newPassword">New Password</label><input type="password" id="newPassword" class="form-control" autocomplete="new-password"></div>
+                <div class="form-group"><label for="confirmPassword">Confirm New Password</label><input type="password" id="confirmPassword" class="form-control" autocomplete="new-password"></div>
+              </div>
               <button type="button" class="btn btn-primary" id="changePasswordBtn">Change Password</button>
             </form>
             <span id="passwordMessage" class="message"></span>
@@ -367,78 +431,59 @@
         </div>
 
         <!-- ═══════════ 3. System ═══════════ -->
-        <div class="tab-pane" id="tab-system">
+        <div class="tab-pane" id="tab-system" role="tabpanel">
           <div class="setting-group">
-            <h3>Storage & Cache</h3>
-
-            <div class="setting-row" style="align-items:flex-start;">
-              <span class="setting-label">
-                Local Storage Usage
-                <span class="setting-hint" id="lsUsageHint">Measuring…</span>
-              </span>
-              <div style="flex:1;max-width:340px;min-width:180px;">
-                <div style="height:10px;border-radius:6px;background:rgba(127,127,127,.18);overflow:hidden;">
-                  <div id="lsUsageBar" style="height:100%;width:0%;border-radius:6px;background:#4a90d9;transition:width .25s;"></div>
-                </div>
-                <div id="lsUsageText" style="margin-top:6px;font-size:.76rem;color:var(--text-secondary);font-variant-numeric:tabular-nums;"></div>
-                <div id="lsUsageTop" style="margin-top:8px;font-size:.74rem;color:var(--text-secondary);line-height:1.7;"></div>
+            <h3><span class="sec-ico"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>Storage &amp; Cache</h3>
+            <div class="setting-row usage-row">
+              <span class="setting-label">Local Storage Usage<span class="setting-hint" id="lsUsageHint">Measuring…</span></span>
+              <div>
+                <div class="usage-bar"><div id="lsUsageBar"></div></div>
+                <div class="usage-text" id="lsUsageText"></div>
+                <div id="lsUsageTop"></div>
               </div>
             </div>
+          </div>
 
+          <div class="setting-group danger">
+            <h3><span class="sec-ico"><i class="fas fa-broom" aria-hidden="true"></i></span>Maintenance</h3>
+            <p class="sec-desc">These actions only touch this browser. They never sign you out.</p>
             <div class="setting-row">
-              <span class="setting-label">
-                Clear Browser Cache
-                <span class="setting-hint">Unregister Service Workers and force reload the latest scripts &amp; styles from the server.</span>
-              </span>
+              <span class="setting-label">Clear Browser Cache<span class="setting-hint">Unregister Service Workers and force reload the latest scripts &amp; styles from the server.</span></span>
               <button class="btn btn-danger" id="clearCacheBtn"><i class="fas fa-broom"></i> Clear Cache</button>
             </div>
-
             <div class="setting-row">
-              <span class="setting-label">
-                Delete Local Data
-                <span class="setting-hint">Removes local drawpads, cached problem lists and cached preferences. Account preferences are restored from the server. Will NOT log you out.</span>
-              </span>
+              <span class="setting-label">Delete Local Data<span class="setting-hint">Removes local drawpads, cached problem lists and cached preferences. Account preferences are restored from the server. Will NOT log you out.</span></span>
               <button class="btn btn-danger" id="clearLocalStorageBtn"><i class="fas fa-trash-alt"></i> Delete Data</button>
             </div>
-
             <div class="setting-row">
-              <span class="setting-label">
-                Delete Drawing Storage (IndexedDB)
-                <span class="setting-hint" id="idbSizeHint">Drawing drafts are now kept in IndexedDB. This removes the whole <code>wyk_pads</code> database.</span>
-              </span>
+              <span class="setting-label">Delete Drawing Storage (IndexedDB)<span class="setting-hint" id="idbSizeHint">Drawing drafts are now kept in IndexedDB. This removes the whole <code>wyk_pads</code> database.</span></span>
               <button class="btn btn-danger" id="clearIdbBtn"><i class="fas fa-hard-drive"></i> Delete IndexedDB</button>
             </div>
           </div>
 
           <div class="setting-group">
-            <h3>Delete by Category</h3>
-            <div class="setting-row" style="display:block;">
-              <span class="setting-hint" style="display:block;margin-bottom:10px;">
-                Clear one kind of local data without touching the rest. Nothing here signs you out.
-              </span>
-              <style>
-                #lsCategories .btn:disabled { opacity:.35; cursor:not-allowed; }
-              </style>
-              <div id="lsCategories"></div>
-            </div>
-
+            <h3><span class="sec-ico"><i class="fas fa-eraser" aria-hidden="true"></i></span>Delete by Category</h3>
+            <p class="sec-desc">Clear one kind of local data without touching the rest. Nothing here signs you out.</p>
+            <div id="lsCategories"></div>
             <div class="setting-row">
-              <span class="setting-label">
-                Draft Retention
-                <span class="setting-hint">Drawing drafts older than this are deleted automatically. 30 days by default.</span>
-              </span>
-              <div style="display:flex;align-items:center;gap:10px;">
-                <input type="number" id="padTtlDays" min="1" max="3650" step="1" value="30"
-                  style="width:90px;padding:7px 10px;border-radius:8px;border:1px solid var(--border-color);background:var(--input-bg,#fff);color:var(--text-primary);font-family:inherit;">
-                <span style="font-size:.82rem;color:var(--text-secondary);">days</span>
-                <button class="btn" id="padTtlSave" style="padding:7px 14px;">Save</button>
-                <button class="btn" id="padPurgeNow" style="padding:7px 14px;">Purge expired</button>
-                <span id="padTtlMsg" style="font-size:.78rem;color:var(--text-secondary);"></span>
+              <span class="setting-label">Draft Retention<span class="setting-hint">Drawing drafts older than this are deleted automatically. 30 days by default.</span></span>
+              <div class="retention-row">
+                <input type="number" id="padTtlDays" min="1" max="3650" step="1" value="30" aria-label="Draft retention in days">
+                <span class="setting-hint">days</span>
+                <button class="btn" id="padTtlSave">Save</button>
+                <button class="btn" id="padPurgeNow">Purge expired</button>
+                <span id="padTtlMsg"></span>
               </div>
             </div>
           </div>
         </div>
 
+          <div class="save-bar" id="saveBar">
+            <span class="dirty-dot" aria-hidden="true"></span>
+            <span class="save-hint" id="saveHint">Changes are stored in this browser and synced to your account.</span>
+            <span id="saveMessage" class="message"></span>
+            <span class="save-actions"><button class="btn btn-primary" id="saveSettingsBtn">Save Settings</button></span>
+          </div>
       </div>
     </div>
   </main>

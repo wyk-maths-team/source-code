@@ -17,21 +17,35 @@
 
   //  侧边栏切换逻辑
   const NAV = {
+    TABS: ['general', 'account', 'system'],
+    show(tab, fromHash) {
+      if (this.TABS.indexOf(tab) < 0) tab = 'general';
+      document.querySelectorAll('.nav-item[data-tab]').forEach(n => {
+        const on = n.dataset.tab === tab;
+        n.classList.toggle('active', on);
+        n.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-pane').forEach(t => t.classList.toggle('active', t.id === 'tab-' + tab));
+      if (!fromHash) { try { history.replaceState(null, '', '#' + tab); } catch (e) {} }
+    },
     init() {
-      document.querySelectorAll('.nav-item').forEach(item => {
-        item.addEventListener('click', () => {
-          // 移除所有 active
-          document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-          document.querySelectorAll('.tab-pane').forEach(t => t.classList.remove('active'));
-          
-          // 添加当前 active
-          item.classList.add('active');
-          $(`tab-${item.dataset.tab}`).classList.add('active');
+      const items = Array.from(document.querySelectorAll('.nav-item[data-tab]'));
+      items.forEach((item, idx) => {
+        item.addEventListener('click', () => this.show(item.dataset.tab));
+        item.addEventListener('keydown', (e) => {
+          if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) < 0) return;
+          e.preventDefault();
+          const dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
+          const next = items[(idx + dir + items.length) % items.length];
+          next.focus(); this.show(next.dataset.tab);
         });
       });
+      // URL hash remembers the active tab (a save reload stays on the same tab)
+      const initial = (location.hash || '').replace(/^#/, '') || 'general';
+      this.show(initial, true);
+      window.addEventListener('hashchange', () => this.show((location.hash || '').replace(/^#/, '') || 'general', true));
     }
   };
-
 
   // ═══════════════ 导航配色（只影响 topbar / sidebar）═══════════════
   const NAV_THEME_KEY = 'navTheme';
@@ -127,6 +141,8 @@
 
       // 偏好主副本在服务端：等 PATCH 落库再 reload，避免 600ms 定时器抢跑丢最后一次保存。
       try { if (window.MojPrefs && window.MojPrefs.flush) await window.MojPrefs.flush(); } catch (e) {}
+      const sbar = $('saveBar'); if (sbar) sbar.classList.remove('dirty');
+      const shint = $('saveHint'); if (shint) shint.textContent = 'Changes are stored in this browser and synced to your account.';
       showMsg('saveMessage', '✅ Saved!', true);
       
       // 图标换了需要刷新
@@ -149,6 +165,24 @@
         range.addEventListener('change', () => sync(true));
         sync(false);
       }
+
+      // ── Live preview: selects/toggles apply at once (preview only until Save) ──
+      const live = (id, fn) => { const el = $(id); if (el) el.addEventListener('change', fn); };
+      live('themeSelect', () => this.applyTheme());
+      live('fontSizeSelect', () => this.applyFontSize());
+      live('compactToggle', () => this.applyCompact($('compactToggle').checked));
+      live('animationToggle', () => this.applyAnimations($('animationToggle').checked));
+      live('ui3dToggle', () => this.applyUi3d($('ui3dToggle').checked));
+
+      // ── Unsaved-changes marker on the sticky save bar ──
+      const markDirty = () => {
+        const bar = $('saveBar'); if (bar) bar.classList.add('dirty');
+        const hint = $('saveHint'); if (hint) hint.textContent = 'You have unsaved changes.';
+      };
+      ['themeSelect','fontSizeSelect','compactToggle','animationToggle','ui3dToggle','genshinIconsToggle','randomAnimToggle','hideDifficultyToggle','showTagsToggle','pkInviteToggle','stmtImageToggle','pdfQualityRange'].forEach((id) => {
+        const el = $(id); if (el) el.addEventListener('change', markDirty);
+      });
+      document.querySelectorAll('.nav-theme-btn').forEach((b) => b.addEventListener('click', markDirty));
 
       // 彩蛋
       let clicks = 0, timer = null;
@@ -187,8 +221,14 @@
   // ═══════════════ [C] Profile Picture ═══════════════
   const PFP = {
     base64: '', MAX_BYTES: 2 * 1024 * 1024,
+    showPreview(src) {
+      const img = $('pfpPreview'); if (!img) return;
+      img.src = src; img.style.display = 'block';
+      const fb = $('pfpFallback'); if (fb) fb.style.display = 'none';
+    },
     init() {
       const self = this;
+      try { if (currentUser && currentUser.pfp) self.showPreview(currentUser.pfp); } catch (e) {}
       $('pfpSelectBtn').addEventListener('click', () => $('pfpInput').click());
       $('pfpInput').addEventListener('change', (e) => {
         const file = e.target.files[0];
@@ -197,8 +237,7 @@
         const reader = new FileReader();
         reader.onload = (ev) => {
           self.base64 = ev.target.result;
-          $('pfpPreview').src = self.base64;
-          $('pfpPreview').style.display = 'inline-block';
+          self.showPreview(self.base64);
           $('pfpSaveBtn').disabled = false;
         };
         reader.readAsDataURL(file);
@@ -297,12 +336,10 @@
       });
 
       host.innerHTML = rows.map((r) => (
-        '<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-color);">' +
-          '<span style="flex:1;font-size:.88rem;"><i class="fas ' + r.icon + '" style="width:18px;color:var(--text-secondary);"></i> ' + r.label + '</span>' +
-          '<span style="font-size:.78rem;color:var(--text-secondary);font-variant-numeric:tabular-nums;min-width:110px;text-align:right;">' +
-            (r.count ? r.count + ' · ' + fmt(r.bytes) : 'empty') + '</span>' +
-          '<button class="btn btn-danger ls-cat-del" data-cat="' + r.id + '"' + (r.count ? '' : ' disabled') +
-            ' style="padding:5px 12px;font-size:.78rem;">Delete</button>' +
+        '<div class="ls-cat-row">' +
+          '<span class="ls-cat-name"><i class="fas ' + r.icon + ' ls-cat-ico"></i> ' + r.label + '</span>' +
+          '<span class="ls-cat-meta">' + (r.count ? r.count + ' · ' + fmt(r.bytes) : 'empty') + '</span>' +
+          '<button class="btn btn-danger ls-cat-del" data-cat="' + r.id + '"' + (r.count ? '' : ' disabled') + '>Delete</button>' +
         '</div>'
       )).join('');
 
@@ -401,7 +438,7 @@
       }
 
       bar.style.width = Math.max(pct, bytes ? 0.8 : 0) + '%';
-      bar.style.background = pct > 85 ? '#dc2626' : pct > 60 ? '#d97706' : '#4a90d9';
+      bar.style.background = pct > 85 ? 'var(--color-danger)' : pct > 60 ? 'var(--color-warning-solid)' : 'var(--accent)';
       text.textContent = fmt(bytes) + ' used · ' + pct.toFixed(1) + '% of 5 MB';
 
       if (top) {
