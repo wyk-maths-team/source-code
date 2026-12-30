@@ -307,10 +307,6 @@ body.hide-difficulty .col-level,body.hide-difficulty .difficulty-cell{display:no
   padding: .62rem .65rem;
   border-bottom: 1px solid var(--color-border);
 }
-@media (max-width: 720px) {
-  .pagination-bar { justify-content: center; }
-  .pagination-bar .pagination-info { display: none; }
-}
 
 
 /* ═══════════════════════════════════════════════════════════
@@ -401,25 +397,4 @@ body.hide-difficulty .col-level,body.hide-difficulty .difficulty-cell{display:no
 #appContainer .list-error-panel p { color: var(--color-text-muted); margin: 0 0 1rem; word-break: break-word; }
 #appContainer .af-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #appContainer .problem-row:focus-within { outline: 1px solid var(--color-primary); outline-offset: -1px; }
-@media (max-width: 640px) {
-  #appContainer .problems-table { display: block; min-width: 0; background: transparent; box-shadow: none; }
-  #appContainer .problems-table thead { display: none; }
-  #appContainer .problems-table tbody { display: block; }
-  #appContainer .problems-table tr.problem-row {
-    display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: 'fav id level' '. name name' '. tags tags';
-    gap: .25rem .4rem; margin: 0 0 .55rem; padding: .45rem .5rem; background: var(--color-surface);
-    border: 1px solid var(--color-border); border-left: 5px solid transparent; border-radius: 10px; box-shadow: var(--shadow-sm);
-  }
-  #appContainer .problems-table tr.problem-row:hover { transform: none; box-shadow: var(--shadow-sm); }
-  #appContainer .problems-table tr.problem-row td { display: block; width: auto !important; padding: .12rem .25rem; border: 0; background: transparent !important; }
-  #appContainer .problems-table tr.problem-row .col-fav { grid-area: fav; }
-  #appContainer .problems-table tr.problem-row .col-id { grid-area: id; align-self: center; font-size: .8rem; }
-  #appContainer .problems-table tr.problem-row .col-level { grid-area: level; text-align: right; align-self: center; }
-  #appContainer .problems-table tr.problem-row .col-name { grid-area: name; font-size: .9rem; }
-  #appContainer .problems-table tr.problem-row .col-tags { grid-area: tags; display: block !important; }
-  #appContainer .problems-table tr.problem-row .col-tags .tags-container { flex-wrap: wrap; overflow: visible; gap: .25rem; }
-  #appContainer .problems-table tr.problem-row .col-solves { display: none; }
-  #appContainer .problems-table tr.skeleton-row { display: block; }
-  #appContainer .problems-table tr.skeleton-row td { display: block; width: auto !important; }
-  #appContainer .filter-result-count { margin-left: 0; width: 100%; }
-}
+
