@@ -405,15 +405,13 @@
         try { await window.PD.whenStatementReady(); } catch (e) {}
       }
 
-      // 每道题都保留 Hints 区域（位于题面与作答区之间）；没有提示的题给明确的空状态。
+      // 没有 hint 的题不渲染 Hints 区（不留空标题/占位）；section 默认 display:none。
+      if (!hints.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
       sec.style.display = '';
       sec.innerHTML =
         '<div class="hints-head"><i class="fas fa-lightbulb"></i> Hints' +
-          (hints.length ? '<span class="hints-count">' + hints.length + '</span>' : '') + '</div>' +
-        (hints.length
-          ? '<div class="hints-list">' + hints.map((h, i) => renderHint(h, i)).join('') + '</div>'
-          : '<div class="hints-empty"><i class="far fa-lightbulb" aria-hidden="true"></i> No hints for this problem yet.</div>');
-      if (!hints.length) return;
+          '<span class="hints-count">' + hints.length + '</span></div>' +
+        '<div class="hints-list">' + hints.map((h, i) => renderHint(h, i)).join('') + '</div>';
 
       renderMath(sec);
       const figures = hydrateFigures(sec);        // 已经解锁过的 hint，进来就把图取好
