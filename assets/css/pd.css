@@ -723,3 +723,30 @@ img.stmt-shot {
   .wbn-key { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .wbn-key { transition: none; } }
+
+/* ── AMC multiple-choice answer area (pd-extras.js adds .wb-mcq-* for /^AMC/ ids) ── */
+.wb-mcq-wrap { display: flex; flex-direction: column; gap: 10px; }
+.wb-mcq-hint { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--color-text-muted); }
+.wb-mcq-hint i { color: var(--color-primary); }
+.wb-mcq-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.wb-mcq-choice {
+  height: 56px; border: 1.5px solid var(--color-border); border-radius: 12px;
+  background: var(--color-surface); color: var(--color-text);
+  font-family: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s, box-shadow .15s, transform .1s;
+}
+.wb-mcq-choice:hover {
+  border-color: var(--color-primary); color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+}
+.wb-mcq-choice:active { transform: translateY(1px); }
+.wb-mcq-choice.active,
+.wb-mcq-choice[aria-pressed="true"] {
+  border-color: var(--color-primary); background: var(--color-primary); color: var(--color-primary-contrast);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.wb-mcq-choice:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 520px) {
+  .wb-mcq-choices { gap: 6px; }
+  .wb-mcq-choice { height: 48px; font-size: 1.02rem; }
+}

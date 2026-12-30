@@ -718,6 +718,74 @@ function fetchNekoAndShow() {
     .catch(err => { clearTimeout(to); status.textContent = `Load failed`; status.style.color = 'var(--danger)'; img.style.display = 'none'; });
 }
 
+// ── AMC-style multiple choice: replace the text answer field with A–E choices ──
+function setupAmcChoiceAnswer() {
+  const pane = document.querySelector('.wb-pane[data-pane="text"]');
+  const input = document.getElementById('answerInput');
+  if (!pane || !input) return;
+
+  const field = document.getElementById('wbAnswerField');
+  const numpad = document.getElementById('wbNumberpad');
+  const preview = document.getElementById('wbExprPreview');
+  if (field) field.style.display = 'none';
+  if (numpad) numpad.style.display = 'none';
+  if (preview) preview.style.display = 'none';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'wb-mcq-wrap';
+  const hint = document.createElement('div');
+  hint.className = 'wb-mcq-hint';
+  hint.innerHTML = '<i class="fas fa-list-ul"></i> Select one answer';
+  const box = document.createElement('div');
+  box.className = 'wb-mcq-choices';
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Answer choices');
+
+  function sync() {
+    const v = String(input.value || '').trim().toUpperCase();
+    box.querySelectorAll('.wb-mcq-choice').forEach((b) => {
+      const on = b.dataset.choice === v;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function pick(ch) {
+    input.value = ch;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    sync();
+  }
+
+  ['A', 'B', 'C', 'D', 'E'].forEach((ch) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wb-mcq-choice';
+    b.dataset.choice = ch;
+    b.textContent = ch;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => pick(ch));
+    box.appendChild(b);
+  });
+
+  wrap.appendChild(hint);
+  wrap.appendChild(box);
+  pane.insertBefore(wrap, pane.firstChild);
+  input.addEventListener('input', sync);
+  sync();
+
+  // Typing A–E while the Text tab is open also selects a choice (unless editing a field).
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+    if (!pane.classList.contains('active')) return;
+    const ch = String(e.key || '').toUpperCase();
+    if (!/^[A-E]$/.test(ch)) return;
+    e.preventDefault();
+    pick(ch);
+  });
+}
+
 function bindAnswerInteractions() {
   // 事件委派：Solution tab 可能在 API 回來後才由 syncAccessUi() 動態補上 / 移除
   const tabList = document.querySelector('.wb-tabs');
@@ -781,6 +849,12 @@ function bindAnswerInteractions() {
   });
   document.getElementById('timerToggleBtn')?.addEventListener('click', toggleTimer);
   workbench.setMode('none');
+
+  // AMC 12 multiple-choice problems: show five choice buttons instead of the text field.
+  if (/^AMC/.test(String(problemId || ''))) {
+    setupAmcChoiceAnswer();
+    workbench.setMode('text');
+  }
 }
 
 function bindSubmitEvent() {
