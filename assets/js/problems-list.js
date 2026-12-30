@@ -137,6 +137,7 @@
           { name: 'CTST' },
           { name: 'AMC' },
           { name: 'AIME' },
+          { name: 'IMO' },
         ],
       },
     ];
@@ -145,7 +146,7 @@
     const CONTEST_TAGS = new Set([
       'HKMHASC', 'HKMO', 'IMO Prelim', 'MathConceptition',
       'CHSML', 'CMO', 'CTST', 'IMO Shortlist', 'APMO',
-      'AMC', 'AIME',
+      'AMC', 'AIME', 'IMO',
     ]);
     function toggleTagWithExclusivity(tag) {
       if (activeTags.has(tag)) {
