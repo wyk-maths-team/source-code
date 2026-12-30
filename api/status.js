@@ -65,7 +65,8 @@ async function systemStatus(req, res) {
 
     for (const col of allCollections) {
       try {
-        const colStats = await db.collection(col.name).stats();
+        // mongodb driver v7: collection.stats() 已移除，改用 collStats 命令（view 会报错 → 走 catch 显示 N/A）
+        const colStats = await db.command({ collStats: col.name });
         collectionStats.push({
           name: col.name,
           documentCount: colStats.count,

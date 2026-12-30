@@ -2233,3 +2233,16 @@ body.ui-3d [aria-disabled="true"] {
   .sidebar-group-panel,
   .sidebar-cards { transition: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   Compact mode (设置 → Display preferences → Compact mode → body.compact-mode)
+   re-styling 时这组规则丢了，只剩 JS 在切 class。这里按现行 token 补回：
+   收紧主内容/更新面板留白，缩小侧栏项和题目表行。
+   ══════════════════════════════════════════════════════════════ */
+body.compact-mode .main-content { padding: 16px 20px; }
+body.compact-mode .sidebar-link { padding: 3px 9px; font-size: .88rem; }
+body.compact-mode .updates-header { padding: 12px 16px; }
+body.compact-mode .updates-body { padding: 12px 16px; gap: 12px; }
+body.compact-mode .problems-table th,
+body.compact-mode .problems-table td { padding: .1rem .35rem; font-size: .9rem; }
+body.compact-mode .sidebar-group-panel { gap: 2px; }

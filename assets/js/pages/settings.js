@@ -70,7 +70,7 @@
   const APPEARANCE = {
     load() {
       $('themeSelect').value = localStorage.getItem('theme') || 'light';
-      $('fontSizeSelect').value = localStorage.getItem('fontSize') || '16';
+      $('fontSizeSelect').value = localStorage.getItem('fontSize') || '14';
       $('compactToggle').checked = localStorage.getItem('compactMode') === 'true';
       $('animationToggle').checked = localStorage.getItem('animations') !== 'false';
       $('ui3dToggle').checked = localStorage.getItem('ui3d') === 'true';
