@@ -54,7 +54,15 @@
   // 预览：把 <div pid> 换成占位框，保证布局和真页面一致
   function updatePreview() {
     if (!preview) return;
-    preview.innerHTML = contentInput.value || '<p style="color:var(--text-secondary);">Nothing to preview yet.</p>';
+    var rawHtml = contentInput.value || '<p style="color:var(--text-secondary);">Nothing to preview yet.</p>';
+    if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+      preview.innerHTML = window.DOMPurify.sanitize(rawHtml, {
+        FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style'],
+        FORBID_ATTR: [/^on/i, 'srcdoc', 'formaction'],
+      });
+    } else {
+      preview.textContent = rawHtml; // 没加载到净化库时按纯文本预览，绝不 innerHTML
+    }
 
     preview.querySelectorAll('[pid]').forEach((ph) => {
       const stub = document.createElement('div');

@@ -688,12 +688,14 @@
           ? window.ScriptPanel.split(val)
           : { clean: val, scripts: [] };
 
-        stmtPreview.innerHTML = (window.DOMPurify && window.DOMPurify.sanitize)
-          ? window.DOMPurify.sanitize(split.clean, {
-              FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form'],
-              FORBID_ATTR: ['onerror', 'onload', 'onclick'],
-            })
-          : split.clean.replace(/<[^>]*on\w+\s*=\s*["'][^"']*["']/gi, '');
+        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+          stmtPreview.innerHTML = window.DOMPurify.sanitize(split.clean, {
+            FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style'],
+            FORBID_ATTR: [/^on/i, 'srcdoc', 'formaction'],
+          });
+        } else {
+          stmtPreview.textContent = split.clean; // 没有净化库：按纯文本展示，绝不 innerHTML
+        }
 
         // 編輯器使用者本來就是管理員，所以腳本一律列出來等他們按 Execute
         if (split.scripts.length && window.ScriptPanel) {

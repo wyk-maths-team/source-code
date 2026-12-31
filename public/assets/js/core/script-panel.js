@@ -15,7 +15,7 @@
   // 危险关键字：出现就标红，扫一眼就知道这段代码想干什么
   var KEYWORDS = [
     'fetch', 'XMLHttpRequest', 'eval', 'Function', 'import', 'WebSocket',
-    'localStorage', 'sessionStorage', 'document\.cookie', 'auth_token',
+    'localStorage', 'sessionStorage', 'document.cookie', 'auth_token',
     'innerHTML', 'onerror', 'onload', 'javascript:', 'webhook', 'atob', 'btoa',
   ];
   var KEY_RE = new RegExp('\\b(' + KEYWORDS.join('|') + ')\\b', 'g');
@@ -40,17 +40,22 @@
    * @returns {{ clean: string, scripts: Array<{src: string, code: string}> }}
    */
   function split(html) {
-    // iframe 的 srcdoc 里也可能藏着 <script>，正则照样能匹配到它。
-    // 那样这段代码会被抽进面板，管理员一按 Execute 就在**主页面**执行了 ——
-    // 权限比它原本的沙箱大得多。先把 iframe 整块吃掉。
-    var raw = String(html || '').replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '');
+    var raw = String(html || '');
     var scripts = [];
-    var clean = raw.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, function (_, attrs, body) {
-      var srcMatch = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs || '');
-      scripts.push({ src: srcMatch ? srcMatch[1] : '', code: body || '' });
-      return '';
+    if (typeof DOMParser === 'undefined') {
+      // No DOM parser available: never pretend it is sanitized; show as plain text.
+      return { clean: esc(raw), scripts: scripts };
+    }
+    var doc = new DOMParser().parseFromString(raw, 'text/html');
+    var body = doc.body || doc.documentElement;
+    if (!body) return { clean: esc(raw), scripts: scripts };
+    // Collect every <script> first (including ones inside iframes via srcdoc handled separately by removing iframes).
+    body.querySelectorAll('script').forEach(function (s) {
+      scripts.push({ src: s.getAttribute('src') || '', code: s.textContent || '' });
     });
-    return { clean: clean, scripts: scripts };
+    // Remove all scripts and iframes from the rendered copy.
+    body.querySelectorAll('script, iframe').forEach(function (n) { n.remove(); });
+    return { clean: body.innerHTML, scripts: scripts };
   }
 
   function runScript(entry) {

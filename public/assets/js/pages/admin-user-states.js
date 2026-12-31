@@ -9,7 +9,10 @@ Page.ready(async (user) => {
   const root = document.getElementById('usRoot');
 
   function esc(s) {
-    return (window.DSHUI && DSHUI.esc) ? DSHUI.esc(s) : String(s == null ? '' : s);
+    if (window.DSHUI && DSHUI.esc) return DSHUI.esc(s);
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
 
   // 只有 root 能用这个页面（后端也会挡）

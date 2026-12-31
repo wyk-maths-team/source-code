@@ -236,7 +236,20 @@
           stmtPreview.innerHTML = '<span class="stmt-preview-empty">Nothing to preview yet.</span>';
           return;
         }
-        stmtPreview.innerHTML = val;
+        const split = (window.ScriptPanel && window.ScriptPanel.split)
+          ? window.ScriptPanel.split(val)
+          : { clean: val, scripts: [] };
+        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+          stmtPreview.innerHTML = window.DOMPurify.sanitize(split.clean, {
+            FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style'],
+            FORBID_ATTR: [/^on/i, 'srcdoc', 'formaction'],
+          });
+        } else {
+          stmtPreview.textContent = split.clean; // 没有净化库：按纯文本展示，不 innerHTML
+        }
+        if (split.scripts.length && window.ScriptPanel) {
+          window.ScriptPanel.render(stmtPreview, split.scripts);
+        }
 
         const applyMath = () => {
           if (typeof window.renderMathInElement !== 'function') return false;

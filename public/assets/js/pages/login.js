@@ -1,8 +1,16 @@
+// 只允许站内相对路径，挡掉 //host、javascript:、data: 等开放重定向/XSS 载体
+function safeRedirect(raw, fallback) {
+  const r = String(raw || '').trim();
+  if (!r || r[0] !== '/' || r[1] === '/' || r[1] === '\\') return fallback || '/';
+  if (/[\u0000-\u001f\u007f]/.test(r)) return fallback || '/';
+  return r;
+}
+
 // 如果已登录，直接跳转
 if (typeof isLoggedIn === 'function' && isLoggedIn()) {
   // 有 redirect 就回原页面，别一律回首页
   const back = new URLSearchParams(location.search).get('redirect');
-  window.location.href = back || '/';
+  window.location.href = safeRedirect(back, '/');
 }
 
 const loginForm = document.getElementById('loginForm');
@@ -135,7 +143,7 @@ loginForm.addEventListener('submit', async (e) => {
     if (result.success) {
       // 被封禁的账号只能停在首页 —— 直接送去首页，别先跳到原页面
       // 再被 auth-gate 弹回来（那样看起来像登录失败）。
-      let redirect = new URLSearchParams(window.location.search).get('redirect') || '/';
+      let redirect = safeRedirect(new URLSearchParams(window.location.search).get('redirect'), '/');
       if (result.banned) redirect = '/index.html';
 
       //  1. 卡片轻微下沉

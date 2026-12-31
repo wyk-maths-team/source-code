@@ -415,7 +415,7 @@ async function handler(req, res) {
 
     const expected = track === 'M0' ? 19 :track === 'M1'? 12:13;
     const yy = String(year).slice(-2);
-    const re = new RegExp('^' + track + 'DSE' + yy + '\d{2}$');
+    const re = new RegExp('^' + track + 'DSE' + yy + '\\d{2}$');
 
     // 先按格式精确找，找不到时退一步按「前缀 + 年份」模糊找
     let probs = await db.collection('problems')

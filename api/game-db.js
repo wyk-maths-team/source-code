@@ -16,6 +16,7 @@ import { spendTokens } from '../lib/token.js';
 import { judge } from '../lib/submission.js';
 import { getUserRating } from '../lib/userRating.js';
 import { combineDimensions } from '../lib/difficulty-model.js';
+import sanitizeHtml from 'sanitize-html';
 
 const S='game_steles', ST='game_starts', L='game_links', C='game_config', K='game_claims', D='game_draw', PG='game_progress', IT='items';
 // Singleton policy in the existing settings collection. Only listed usernames get
@@ -37,15 +38,17 @@ const starsOf=(solved,total)=>{ const t=total||0,n=solved||0; if(!t||n<=0) retur
 const chapterOfX=x=>Math.floor(x/18)+1;
 const DEFAULTS=[{x:1,y:5},{x:2,y:5},{x:1,y:6},{x:2,y:6}];
 
-// 题面清洗：去掉脚本与事件属性，保留排版标签
+// 题面清洗：白名单 sanitize-html（允许排版/表格/图片/链接；去掉脚本、事件属性与危险协议）
+const SANITIZE_OPTS = {
+  allowedTags: ['p','br','div','span','b','strong','i','em','u','s','sub','sup','code','pre','blockquote','ul','ol','li','a','img','table','thead','tbody','tr','td','th','hr','h1','h2','h3','h4','h5','h6','details','summary'],
+  allowedAttributes: { a: ['href','title'], img: ['src','alt','title','width','height'], td: ['colspan','rowspan'], th: ['colspan','rowspan'], '*': ['class','data-pid'] },
+  allowedSchemes: ['http','https','mailto'],
+  allowedSchemesByTag: { img: ['http','https','data'] },
+  allowProtocolRelative: false,
+  transformTags: { a: function (tagName, attribs) { return { tagName: tagName, attribs: Object.assign({}, attribs, { rel: 'noopener noreferrer' }) }; } }
+};
 function sanitizeStatement(html){
-  return String(html||'')
-    .replace(/<script[\s\S]*?<\/script>/gi,'')
-    .replace(/<style[\s\S]*?<\/style>/gi,'')
-    .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi,'')
-    .replace(/\son[a-z]+\s*=\s*'[^']*'/gi,'')
-    .replace(/javascript:/gi,'')
-    .slice(0, 20000);
+  return sanitizeHtml(String(html||'').slice(0, 20000), SANITIZE_OPTS);
 }
 
 async function handler(req,res){
