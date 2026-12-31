@@ -32,9 +32,9 @@ test('PD is a first-class pending status (never parsed as WA/lost)', () => {
   assert.equal(parseStatus('SE').systemError, true);
 });
 
-test('validateProblemDoc checks ans (not exact), rejects non-numeric / AI / logic', () => {
-  // exact is numeric but ans is not -> must FAIL
-  const badAns = validateProblemDoc({ ans: 'answer is 42', exact: '42', difficulty: 2 }, 'numeric');
+test('validateProblemDoc checks ans (not exact), accepts numeric or English-character answers, rejects others / AI / logic', () => {
+  // exact is numeric but ans is not usable -> must FAIL
+  const badAns = validateProblemDoc({ ans: '答案42', exact: '42', difficulty: 2 }, 'numeric');
   assert.equal(badAns.ok, false);
   assert.equal(badAns.ansNumeric, false);
   assert.match(badAns.reason, /ans field/i);
@@ -43,6 +43,16 @@ test('validateProblemDoc checks ans (not exact), rejects non-numeric / AI / logi
   assert.equal(validateProblemDoc({ ans: '7/10' }, 'numeric').ok, true);
   assert.equal(validateProblemDoc({ ans: '24*sqrt(3)' }, 'numeric').ok, true);
   assert.equal(validateProblemDoc({ ans: '42' }, undefined).ok, true); // default numeric
+
+  // English-character answers are allowed (judged by compareTextAnswer, whitespace-insensitive exact)
+  const letter = validateProblemDoc({ ans: 'A' }, 'numeric');
+  assert.equal(letter.ok, true);
+  assert.equal(letter.ansNumeric, false);
+  assert.equal(letter.ansText, true);
+  assert.equal(validateProblemDoc({ ans: 'Rectangle' }, 'numeric').ok, true);
+  assert.equal(validateProblemDoc({ ans: 'Southwest' }, 'numeric').ok, true);
+  assert.equal(validateProblemDoc({ ans: 'null' }, 'numeric').ok, true); // just letters
+  assert.equal(validateProblemDoc({ ans: '' }, 'numeric').ok, false);
 
   // evalTypes that rely on AI / images / manual grading
   for (const t of ['image_model', 'image', 'steps', 'steps-grade', 'text']) {

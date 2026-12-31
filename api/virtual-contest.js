@@ -413,7 +413,7 @@ async function handler(req, res) {
     const snap = (attempt.contestSnapshot?.problems || []).find((p) => String(p.problemId) === problemId);
     if (!snap) return res.status(400).json({ success: false, message: 'Problem is not part of this attempt' });
     if ((snap.evalType || 'numeric') !== 'numeric') {
-      return res.status(400).json({ success: false, message: 'Only pure-text numeric problems are supported' });
+      return res.status(400).json({ success: false, message: 'Only pure-text auto-judged problems (numerical or characters) are supported' });
     }
 
     const nowSub = new Date();

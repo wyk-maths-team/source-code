@@ -9,7 +9,7 @@
     return;
   }
 
-  var state = { contests: [], editing: null, attempts: null, lastValidation: null };
+  var state = { contests: [], editing: null, attempts: null, lastValidation: null, searchList: [] };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -105,13 +105,14 @@
     });
     state.editing = c;
     state.lastValidation = null;
+    state.searchList = [];
     var el = document.getElementById('vcwEditor');
     el.innerHTML = '' +
       '<div class="vcw-row"><label>Name</label><input type="text" id="vcwName" maxlength="120" value="' + esc(c.name) + '"></div>' +
       '<div class="vcw-row"><label>Duration (min)</label><input type="number" id="vcwDuration" min="1" step="1" value="' + esc(c.duration) + '"></div>' +
       '<div class="vcw-row"><label>Description</label></div><textarea id="vcwDesc" maxlength="4000">' + esc(c.description || '') + '</textarea>' +
       '<div class="vcw-row"><label>Problems</label><span class="vcw-muted">Search problems by id or name and add them below. Start freezes a snapshot; later edits do not affect active attempts.</span></div>' +
-      '<div class="vcw-row"><input type="text" id="vcwSearch" placeholder="Search problems by id or name…"><button type="button" id="vcwSearchBtn">Search</button></div>' +
+      '<div class="vcw-row"><input type="text" id="vcwSearch" placeholder="Search problems by id or name…"><button type="button" id="vcwSearchBtn">Search</button><button type="button" id="vcwSelectAll" disabled>Select all filtered</button><span class="vcw-muted" id="vcwFilterCount"></span></div>' +
       '<div id="vcwSearchResults" class="vcw-list"></div>' +
       '<div class="vcw-row" style="margin-top:10px;"><label>Selected</label><span class="vcw-muted" id="vcwSelectedCount"></span></div>' +
       '<div id="vcwSelected" class="vcw-list"></div>' +
@@ -122,6 +123,7 @@
       '<div class="vcw-msg" id="vcwMsg"></div>';
 
     document.getElementById('vcwSearchBtn').addEventListener('click', searchProblems);
+    document.getElementById('vcwSelectAll').addEventListener('click', selectAllFiltered);
     document.getElementById('vcwSearch').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); searchProblems(); } });
     document.getElementById('vcwSave').addEventListener('click', saveEditor);
     var pub = document.getElementById('vcwPublish');
@@ -178,7 +180,7 @@
     document.getElementById('vcwSelectedCount').textContent = probs.length + ' selected';
     if (!probs.length) { el.innerHTML = '<div class="vcw-muted">No problems selected.</div>'; return; }
     el.innerHTML = probs.map(function (p, i) {
-      return '<div class="vcw-item" data-pid="' + esc(p.problemId) + '" data-eval="' + esc(p.evalType || 'numeric') + '">' +
+      return '<div class="vcw-item selected" data-pid="' + esc(p.problemId) + '" data-eval="' + esc(p.evalType || 'numeric') + '">' +
         '<span>#' + (i + 1) + '</span><span class="grow"><strong>' + esc(p.problemId) + '</strong>' + (p.name ? ' ' + esc(p.name) : '') + '</span>' +
         '<span class="vcw-pill ' + ((p.evalType || 'numeric') === 'numeric' ? 'ok' : 'bad') + '">' + esc(p.evalType || 'numeric') + '</span>' +
         '<button type="button" data-move="-1" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
@@ -206,29 +208,56 @@
         renderSelected();
       });
     });
+    renderSearchResults();
   }
 
+  function isSelected(pid) {
+    return ((state.editing && state.editing.problems) || []).some(function (x) { return String(x.problemId) === String(pid); });
+  }
+  function addProblem(pid, name) {
+    if (isSelected(pid)) return false;
+    state.editing.problems.push({ problemId: pid, evalType: 'numeric', name: name || '' });
+    return true;
+  }
+  function renderSearchResults() {
+    var box = document.getElementById('vcwSearchResults');
+    if (!box) return;
+    var list = state.searchList || [];
+    var btnAll = document.getElementById('vcwSelectAll');
+    var cntEl = document.getElementById('vcwFilterCount');
+    var remaining = list.filter(function (p) { return !isSelected(p.problemId); }).length;
+    if (cntEl) cntEl.textContent = list.length ? (list.length + ' filtered · ' + remaining + ' not selected') : '';
+    if (btnAll) { btnAll.disabled = remaining === 0; btnAll.textContent = 'Select all filtered' + (list.length ? ' (' + remaining + ')' : ''); }
+    if (!box.dataset.searched) return;
+    if (!list.length) { box.innerHTML = '<div class="vcw-muted">No matching problems.</div>'; return; }
+    box.innerHTML = list.map(function (p) {
+      var sel = isSelected(p.problemId);
+      return '<div class="vcw-item' + (sel ? ' selected' : '') + '"><span class="grow"><strong>' + esc(p.problemId) + '</strong> ' + esc(p.name) + '</span>' +
+        (sel ? '<span class="vcw-add-state">✓ Selected</span>' : '<button type="button" data-add="' + esc(p.problemId) + '" data-name="' + esc(p.name || '') + '">Add</button>') + '</div>';
+    }).join('');
+    box.querySelectorAll('button[data-add]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pid = b.getAttribute('data-add');
+        if (addProblem(pid, b.getAttribute('data-name') || '')) { renderSelected(); msg('Added ' + pid, 'ok'); }
+      });
+    });
+  }
   async function searchProblems() {
     var q = document.getElementById('vcwSearch').value.trim();
     var box = document.getElementById('vcwSearchResults');
     try {
       var d = await api('/api/virtual-contest-admin?action=searchProblems&q=' + encodeURIComponent(q));
-      var list = d.problems || [];
-      if (!list.length) { box.innerHTML = '<div class="vcw-muted">No matching problems.</div>'; return; }
-      box.innerHTML = list.map(function (p) {
-        return '<div class="vcw-item"><span class="grow"><strong>' + esc(p.problemId) + '</strong> ' + esc(p.name) +
-          '</span><button type="button" data-add="' + esc(p.problemId) + '" data-name="' + esc(p.name) + '">Add</button></div>';
-      }).join('');
-      box.querySelectorAll('button[data-add]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var pid = b.getAttribute('data-add');
-          if (state.editing.problems.some(function (x) { return String(x.problemId) === pid; })) { msg('Already selected: ' + pid, 'err'); return; }
-          state.editing.problems.push({ problemId: pid, evalType: 'numeric', name: b.getAttribute('data-name') || '' });
-          renderSelected();
-          msg('Added ' + pid, 'ok');
-        });
-      });
+      state.searchList = d.problems || [];
+      box.dataset.searched = '1';
+      renderSearchResults();
     } catch (e) { box.innerHTML = '<div class="vcw-msg err">' + esc(e.message) + '</div>'; }
+  }
+  function selectAllFiltered() {
+    var list = state.searchList || [];
+    var added = 0;
+    list.forEach(function (p) { if (addProblem(p.problemId, p.name || '')) added++; });
+    if (added) { renderSelected(); msg('Added ' + added + ' problem' + (added === 1 ? '' : 's'), 'ok'); }
+    else { renderSearchResults(); msg('All filtered problems are already selected.', 'ok'); }
   }
 
   async function saveEditor() {

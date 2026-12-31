@@ -358,10 +358,10 @@
         '<span class="vc-muted">' + esc(p.problemId) + '</span></div>' +
         '<div class="vc-statement">' + sanitizeStatement(p.statement) + '</div>' +
         '<div class="vc-answer-row">' +
-        '<input type="text" class="vc-answer" data-pid="' + esc(p.problemId) + '" placeholder="Answer (numeric, e.g. 7/10 or 24*sqrt(3))" autocomplete="off" spellcheck="false" maxlength="500">' +
+        '<input type="text" class="vc-answer" data-pid="' + esc(p.problemId) + '" placeholder="Answer (numerical or characters unless otherwise mentioned)" autocomplete="off" spellcheck="false" maxlength="500">' +
         '<button class="vc-btn primary vc-submit" type="button" data-pid="' + esc(p.problemId) + '">Submit</button>' +
         '</div>' +
-        '<div class="vc-muted">Pure-text numeric answer. Submitting returns only <strong>PD</strong> (Pending) — no feedback. The last submission of each problem is the one certified.</div>' +
+        '<div class="vc-muted">Answer format: numerical or characters unless otherwise mentioned. Submitting returns only <strong>PD</strong> (Pending) — no feedback. The last submission of each problem is the one certified.</div>' +
         '<ul class="vc-subs" data-pid="' + esc(p.problemId) + '">' + subsListHtml(p.problemId) + '</ul>' +
         '</div>';
     }
