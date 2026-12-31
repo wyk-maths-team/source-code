@@ -67,6 +67,31 @@
     .vc-card { padding: 12px; }
     .vc-timer { font-size: 1.6rem; }
   }
+  /* ── Leaderboard accordion ── */
+  table.vc-board tr.vc-board-row { cursor: pointer; }
+  table.vc-board tr.vc-board-row:hover td { background: color-mix(in srgb, var(--accent, #3b82f6) 8%, transparent); }
+  table.vc-board tr.vc-board-row:focus-visible { outline: 2px solid var(--accent, #3b82f6); outline-offset: -2px; }
+  .vc-caret { display: inline-block; width: 1em; opacity: .7; transition: transform .15s ease; }
+  table.vc-board tr.vc-board-row.open .vc-caret { transform: rotate(90deg); }
+  table.vc-board tr.vc-board-detail td { white-space: normal; background: color-mix(in srgb, var(--accent, #3b82f6) 5%, transparent); padding: 8px 12px; }
+  .vc-detail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .84rem; }
+  .vc-detail-list li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 3px 0; }
+  .vc-detail-idx { opacity: .65; font-variant-numeric: tabular-nums; }
+  .vc-detail-name { font-weight: 600; }
+  /* ── Round rewards overlay card ── */
+  .vc-reward-overlay { position: fixed; inset: 0; z-index: 100000; background: rgba(3,6,18,.68); display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .vc-reward-card { width: min(560px, 100%); max-height: 86vh; overflow: auto; background: var(--card-bg, #171c2e); color: inherit; border: 1px solid var(--border-color, #2b3350); border-radius: 16px; padding: 20px 22px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .vc-reward-title { font-size: 1.35rem; font-weight: 800; }
+  .vc-reward-stats { display: flex; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
+  .vc-reward-stat { flex: 1 1 120px; background: var(--c-surface-raised, #232b45); border: 1px solid var(--border-color, #2b3350); border-radius: 10px; padding: 10px 12px; }
+  .vc-reward-num { font-size: 1.15rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .vc-reward-section { margin-top: 14px; }
+  .vc-reward-sub { font-weight: 700; margin-bottom: 6px; }
+  .vc-reward-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+  .vc-reward-lines li { display: flex; justify-content: space-between; gap: 12px; }
+  .vc-reward-lines li.vc-reward-total { border-top: 1px solid var(--border-color, #2b3350); padding-top: 6px; margin-top: 2px; font-weight: 800; }
+  .vc-reward-close { margin-top: 16px; width: 100%; justify-content: center; }
+  @media (prefers-reduced-motion: reduce) { .vc-caret { transition: none; } }
 </style>
 </head>
 <body class="index-body">

@@ -191,34 +191,55 @@
   }
 
   // ── 排行榜 ──
+  function fmtElapsedCell(ms) {
+    return (ms === null || ms === undefined) ? '—' : fmtPenalty(ms);
+  }
+  function boardDetailHtml(r, finalized) {
+    if (!finalized) {
+      return '<div class="vc-muted">In progress — statuses are hidden until this attempt is finalized.</div>';
+    }
+    var probs = r.problems || [];
+    if (!probs.length) return '<div class="vc-muted">No problem details.</div>';
+    var out = '<ul class="vc-detail-list">';
+    for (var k = 0; k < probs.length; k++) {
+      var p = probs[k];
+      out += '<li><span class="vc-detail-idx">#' + esc(p.index) + '</span>' +
+        '<span class="vc-detail-name">' + esc(p.name || p.problemId) + '</span>' +
+        '<span class="vc-pill ' + statusClass(p.status) + '">' + esc(statusLabel(p.status)) + '</span>' +
+        '<span class="vc-muted">time ' + esc(fmtElapsedCell(p.elapsedMs)) + '</span></li>';
+    }
+    return out + '</ul>';
+  }
   function boardRows(rows, finalized) {
     var html = '';
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       var avatar = r.pfp ? '<img class="vc-avatar" src="' + esc(r.pfp) + '" alt="">' : '';
-      var name = avatar + esc(r.displayName || r.username) + (r.username && r.displayName && r.displayName !== r.username ? ' <span class="vc-muted">@' + esc(r.username) + '</span>' : '');
+      var name = '<span class="vc-caret" aria-hidden="true">▾</span>' + avatar + esc(r.displayName || r.username) + (r.username && r.displayName && r.displayName !== r.username ? ' <span class="vc-muted">@' + esc(r.username) + '</span>' : '');
       var pb = r.isPersonalBest ? '<span class="vc-badge-pb">PB</span>' : '';
+      var rid = String(r.attemptId || ((finalized ? 'f' : 'p') + i));
+      var rowClass = finalized ? ('vc-board-row' + (r.isPersonalBest ? ' pb' : '')) : 'vc-board-row pending';
+      html += '<tr class="' + rowClass + '" data-vc-toggle="' + esc(rid) + '" tabindex="0" role="button" aria-expanded="false">';
       if (finalized) {
-        html += '<tr class="' + (r.isPersonalBest ? 'pb' : '') + '">' +
-          '<td>' + (i + 1) + '</td>' +
+        html += '<td>' + (i + 1) + '</td>' +
           '<td>' + name + pb + '</td>' +
           '<td title="' + esc(r.startedAt) + '">' + fmtTime(r.startedAt) + '</td>' +
           '<td title="' + esc(r.finishedAt) + '">' + fmtTime(r.finishedAt) + '</td>' +
           '<td>' + (r.status === 'expired' ? 'Expired (timeout)' : 'Finished') + '</td>' +
           '<td>' + (Number(r.score) || 0) + '</td>' +
           '<td>' + fmtPenalty(r.penaltyMs) + '</td>' +
-          '<td>' + (Number(r.solvedCount) || 0) + '/' + (r.totalProblems || 0) + '</td>' +
-          '</tr>';
+          '<td>' + (Number(r.solvedCount) || 0) + '/' + (r.totalProblems || 0) + '</td>';
       } else {
-        html += '<tr class="pending">' +
-          '<td>—</td>' +
+        html += '<td>—</td>' +
           '<td>' + name + '</td>' +
           '<td title="' + esc(r.startedAt) + '">' + fmtTime(r.startedAt) + '</td>' +
           '<td>—</td>' +
           '<td><span class="vc-pill pd">In Progress · PD</span></td>' +
-          '<td>—</td><td>—</td><td>—</td>' +
-          '</tr>';
+          '<td>—</td><td>—</td><td>—</td>';
       }
+      html += '</tr>';
+      html += '<tr class="vc-board-detail" data-detail-for="' + esc(rid) + '" hidden><td colspan="8">' +
+        boardDetailHtml(r, finalized) + '</td></tr>';
     }
     return html;
   }
@@ -241,6 +262,34 @@
   function renderBoardInto(id, lb) {
     var el = document.getElementById(id);
     if (el) el.innerHTML = boardHtml(lb);
+  }
+
+  function toggleBoardRow(tr) {
+    var id = tr.getAttribute('data-vc-toggle');
+    var table = tr.closest('table');
+    if (!table) return;
+    var rows = table.querySelectorAll('tr[data-detail-for]');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute('data-detail-for') !== id) continue;
+      var open = rows[i].hidden;
+      rows[i].hidden = !open;
+      tr.classList.toggle('open', open);
+      tr.setAttribute('aria-expanded', open ? 'true' : 'false');
+      break;
+    }
+  }
+  function installBoardToggles() {
+    root.addEventListener('click', function (ev) {
+      var tr = ev.target && ev.target.closest ? ev.target.closest('tr[data-vc-toggle]') : null;
+      if (tr) toggleBoardRow(tr);
+    });
+    root.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      var tr = ev.target && ev.target.closest ? ev.target.closest('tr[data-vc-toggle]') : null;
+      if (!tr) return;
+      ev.preventDefault();
+      toggleBoardRow(tr);
+    });
   }
 
   // ── 渲染 ──
@@ -436,6 +485,64 @@
     }
   }
 
+  // ── 本轮收获卡片（Finish Attempt 后显示）──
+  function showRewardCard(attempt) {
+    if (!attempt) return;
+    var old = document.getElementById('vcRewardOverlay');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var base = Number(attempt.acRewardTokens) || 0;
+    var extra = Number(attempt.rewardTokens) || 0;
+    var total = base + extra;
+    var solved = Number(attempt.solvedCount) || 0;
+    var totalP = Number(attempt.totalProblems) || 0;
+    var score = Number(attempt.score) || 0;
+    var cert = attempt.certified || [];
+    var probs = attempt.problems || [];
+    var nameById = {};
+    for (var i = 0; i < probs.length; i++) nameById[String(probs[i].problemId)] = probs[i].name || '';
+    var rows = '';
+    for (var k = 0; k < cert.length; k++) {
+      var c = cert[k];
+      var t = (c.elapsedMs !== null && c.elapsedMs !== undefined) ? fmtPenalty(c.elapsedMs) : '—';
+      rows += '<li><span class="vc-detail-idx">#' + (k + 1) + '</span>' +
+        '<span class="vc-detail-name">' + esc(nameById[String(c.problemId)] || c.problemId) + '</span>' +
+        '<span class="vc-pill ' + statusClass(c.status) + '">' + esc(statusLabel(c.status)) + '</span>' +
+        '<span class="vc-muted">' + esc(t) + '</span></li>';
+    }
+    var overlay = document.createElement('div');
+    overlay.id = 'vcRewardOverlay';
+    overlay.className = 'vc-reward-overlay';
+    overlay.innerHTML = '<div class="vc-reward-card" role="dialog" aria-modal="true" aria-labelledby="vcRewardTitle">' +
+      '<div class="vc-reward-head"><div class="vc-reward-title" id="vcRewardTitle">Attempt Complete</div>' +
+        '<div class="vc-muted">' + (attempt.status === 'expired' ? 'Expired (timeout)' : 'Finished by you') + '</div></div>' +
+      '<div class="vc-reward-stats">' +
+        '<div class="vc-reward-stat"><div class="vc-muted">Score</div><div class="vc-reward-num">' + score + ' / ' + (100 * totalP) + '</div></div>' +
+        '<div class="vc-reward-stat"><div class="vc-muted">Solved</div><div class="vc-reward-num">' + solved + ' / ' + totalP + '</div></div>' +
+        '<div class="vc-reward-stat"><div class="vc-muted">Penalty</div><div class="vc-reward-num">' + fmtPenalty(attempt.penaltyMs) + '</div></div>' +
+      '</div>' +
+      '<div class="vc-reward-section"><div class="vc-reward-sub">This round\'s rewards</div>' +
+        '<ul class="vc-reward-lines">' +
+          '<li><span>Problem rewards (first AC)</span><b>+' + base.toLocaleString() + '</b></li>' +
+          '<li><span>First-participation bonus</span><b>+' + extra.toLocaleString() + '</b></li>' +
+          '<li class="vc-reward-total"><span>Total</span><b>+' + total.toLocaleString() + ' tokens</b></li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="vc-reward-section"><div class="vc-reward-sub">Problem results</div>' +
+        '<ul class="vc-detail-list">' + (rows || '<li class="vc-muted">No problems</li>') + '</ul></div>' +
+      '<button type="button" class="vc-btn primary vc-reward-close">Continue</button>' +
+    '</div>';
+    document.body.appendChild(overlay);
+    function close() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(ev) { if (ev.key === 'Escape') close(); }
+    overlay.querySelector('.vc-reward-close').addEventListener('click', close);
+    overlay.addEventListener('click', function (ev) { if (ev.target === overlay) close(); });
+    document.addEventListener('keydown', onKey);
+    var btn = overlay.querySelector('.vc-reward-close');
+    if (btn) btn.focus();
+  }
   async function finishAttempt() {
     if (state.finishing) return;
     if (!confirm('Finish and submit your attempt for final judging? This cannot be undone.')) return;
@@ -453,6 +560,7 @@
       }
       state.finishing = false;
       await loadPage();
+      showRewardCard(r.attempt);
     } catch (e) {
       state.finishing = false;
       alert((e && e.message) || 'Finish failed');
@@ -467,6 +575,7 @@
         if (d.attempt && (d.attempt.status === 'finished' || d.attempt.status === 'expired')) {
           state.finishing = false;
           await loadPage();
+          showRewardCard(d.attempt);
           return;
         }
       } catch (e) { /* retry */ }
@@ -548,6 +657,8 @@
       }
     }).catch(function () {});
   }, 20000);
+
+  installBoardToggles();
 
   // ── 入口 ──
   var m = /^\/vc\/([^/]+)\/?$/.exec(location.pathname);
