@@ -187,7 +187,7 @@
       '</div>',
       '<div id="cePdfDockBody" style="padding:10px;display:flex;flex-direction:column;gap:7px;">',
       '  <div style="display:flex;gap:6px;">',
-      '    <input id="cePdfUrl" value="/assets/pdf/" style="flex:1;min-width:0;padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-color);color:var(--text-primary);font-size:.78rem;">',
+      '    <input id="cePdfUrl" value="https://cdn.jsdelivr.net/gh/wyk-math-team/assets-pdf@main/pdf/" style="flex:1;min-width:0;padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-color);color:var(--text-primary);font-size:.78rem;">',
       '    <button type="button" id="cePdfLoad" class="btn btn-secondary" style="padding:6px 10px;font-size:.78rem;">Load</button>',
       '  </div>',
       '  <div style="display:flex;gap:6px;">',

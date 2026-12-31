@@ -156,3 +156,7 @@ functions/
 plans/
 plans.md
 commit-history.txt
+
+# PDF handouts live in the separate assets-pdf repo (served via jsDelivr), never in git
+public/assets/pdf/
+assets/pdf/
