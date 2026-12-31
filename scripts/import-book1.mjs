@@ -10,10 +10,10 @@ const APPLY = process.argv.includes('--apply');
 function readEnv(file) { if (!fs.existsSync(file)) return {}; const out = {}; for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) { const t = line.trim(); if (!t || t.startsWith('#') || !t.includes('=')) continue; const i = t.indexOf('='); out[t.slice(0, i).trim()] = t.slice(i + 1).trim().replace(/^["']|["']$/g, ''); } return out; }
 const env = { ...readEnv(path.join(ROOT, '.env')), ...readEnv(path.join(ROOT, '.env.local')), ...process.env };
 if (!env.MONGODB_URI) throw new Error('MONGODB_URI missing');
-const html = fs.readFileSync(path.join(ROOT, 'assets/course/book1.html'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, 'public/assets/course/book1.html'), 'utf8');
 const sourceProblems = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book1/problems.json'), 'utf8'));
 const extracted = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book1/extracted-problems.json'), 'utf8'));
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/course/book1-manifest.json'), 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/course/book1-manifest.json'), 'utf8'));
 const htmlPids = [...html.matchAll(/<div\b[^>]*\bid="(B\d+C\d+Q\d+)"/g)].map(m => m[1]);
 const sourceIds = sourceProblems.map(p => p.id);
 if (htmlPids.length !== 221 || new Set(htmlPids).size !== 221) throw new Error('Book HTML placeholder count is not 221 unique ids');

@@ -179,6 +179,8 @@ function rewriteCdnUrls(html) {
 // 规则保持 vercel.json 里的先后顺序（Vercel 按顺序匹配第一条）；只收录目标为本地 .html 文件的页面重写，
 // API rewrite（/game、/api/* 等）由上面的 /api 处理器负责，全站兜底 /(.*) -> /404.html 留给真正的 404 处理。
 const VERCEL_MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+// 静态文件根目录：vercel.json 的 outputDirectory（现在是 "public"）
+const PUBLIC_DIR = path.join(ROOT, VERCEL_MANIFEST.outputDirectory || '.');
 
 function compileVercelSource(source) {
   let pattern = String(source || '').trim();
@@ -242,7 +244,7 @@ async function tryServeHtml(req, res) {
   urlPath = applyLocalPageRewrite(urlPath);
   if (!/\.html?$/i.test(urlPath)) return false;
 
-  const candidates = [path.join(ROOT, urlPath), path.join(ROOT, urlPath + '.html')];
+  const candidates = [path.join(PUBLIC_DIR, urlPath), path.join(PUBLIC_DIR, urlPath + '.html')];
   for (const c of candidates) {
     try {
       const stat = await fsp.stat(c);
@@ -262,7 +264,7 @@ app.use(async (req, res, next) => {
   next();
 });
 
-app.use(express.static(ROOT, {
+app.use(express.static(PUBLIC_DIR, {
   extensions: ['html'],
   setHeaders(res, filePath) {
     if (filePath.endsWith('.html')) {
@@ -277,9 +279,9 @@ app.use(express.static(ROOT, {
 app.use(async (req, res) => {
   const urlPath = decodeURIComponent(req.path);
   const candidates = [
-    path.join(ROOT, urlPath),
-    path.join(ROOT, urlPath + '.html'),
-    path.join(ROOT, urlPath, 'index.html'),
+    path.join(PUBLIC_DIR, urlPath),
+    path.join(PUBLIC_DIR, urlPath + '.html'),
+    path.join(PUBLIC_DIR, urlPath, 'index.html'),
   ];
   for (const c of candidates) {
     try {

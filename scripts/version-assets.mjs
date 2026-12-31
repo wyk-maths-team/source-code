@@ -20,7 +20,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ASSETS_DIR = path.join(ROOT, 'assets');
+// Static files live under public/ (vercel.json "outputDirectory": "public").
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
 const MANIFEST_PATH = path.join(ROOT, 'lib', 'asset-versions.js');
 const LOADER_PATH = path.join(ASSETS_DIR, 'js', 'bundle-loader.js');
 const MODE = process.argv.includes('--in-place') ? 'inplace'
@@ -48,17 +50,18 @@ function walk(dir, pred, out = []) {
 }
 
 function assetKey(abs) {
-  return '/' + path.relative(ROOT, abs).split(path.sep).join('/');
+  // URLs are rooted at public/, so /assets/... stays the manifest key.
+  return '/' + path.relative(PUBLIC_DIR, abs).split(path.sep).join('/');
 }
 
 /** @returns {{ map: Record<string,string>, version: string, files: number }} */
 function computeAssets() {
   const files = walk(ASSETS_DIR, (n) => /\.(js|css)$/i.test(n)).sort();
-  if (!files.length) throw new Error('no JS/CSS files under assets/');
+  if (!files.length) throw new Error('no JS/CSS files under public/assets/');
   const map = {};
   const globalHash = crypto.createHash('sha256');
   for (const abs of files) {
-    const rel = path.relative(ROOT, abs).replace(/\\/g, '/');
+    const rel = path.relative(PUBLIC_DIR, abs).replace(/\\/g, '/');
     const buf = fs.readFileSync(abs);
     map[assetKey(abs)] = sha8(buf);
     // Global build id is kept only as a diagnostic/back-compat value; per-file URLs use map[].

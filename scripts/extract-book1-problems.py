@@ -88,7 +88,7 @@ for k, idx in enumerate(ph):
 kept = [serialize(n, tail=True) for i, n in enumerate(nodes) if i not in remove]
 processed_body = '\n'.join(x.strip() for x in kept if x.strip())
 out_html = '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8"><title>神奇的几何辅助线</title></head><body>\n' + processed_body + '\n</body></html>\n'
-(ROOT / 'assets/course/book1.html').write_text(out_html, encoding='utf8')
+(ROOT / 'public/assets/course/book1.html').write_text(out_html, encoding='utf8')
 (ROOT / 'data/book1/extracted-problems.json').write_text(json.dumps(records, ensure_ascii=False, indent=1), encoding='utf8')
 # compact review manifest kept next to the reader; no full answers copied here.
 manifest = { 'sourceFigures': 341, 'visibleFiguresInReader': processed_body.count('<img'), 'movedIntoProblems': moved_total,

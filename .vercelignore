@@ -1,7 +1,6 @@
 node_modules
 .git
 *.log
-*.txt
 
 path_header_log.txt
 ess.txt
@@ -35,3 +34,14 @@ docs/
 functions/
 plans/
 plans.md
+
+# 本地目录（CLI 部署时也不上传）
+tmp/
+tmp2/
+experiments/
+moj-dev-doc/
+.dsh/
+.plan-mode/
+.dev-cache/
+wykpybot/
+threejs/
