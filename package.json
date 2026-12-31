@@ -23,7 +23,7 @@
     "playwright": "^1.64.0",
     "playwright-core": "^1.65.1",
     "quickjs-emscripten": "^0.32.0",
-    "sanitize-html": "^2.13.0",
+    "sanitize-html": "^2.19.0",
     "sharp": "^0.35.6"
   },
   "scripts": {
