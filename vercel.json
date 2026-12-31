@@ -570,7 +570,7 @@
     },
     {
       "source": "/contest/:id",
-      "destination": "/contest/[id].html"
+      "destination": "/contest-id.html"
     },
     {
       "source": "/contest",
@@ -642,7 +642,7 @@
     },
     {
       "source": "/submissions/:id/detail",
-      "destination": "/submissions/detail.html"
+      "destination": "/submissions-detail.html"
     },
     {
       "source": "/submissions",

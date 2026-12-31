@@ -148,3 +148,11 @@ scripts/*
 !scripts/version-assets.mjs
 .dev-cache/
 .dsh/
+
+# --------------- 2026-12-31 泄漏清理（仅本地留存，禁止入库） ---------------
+# data/ dev/ temp/ 已在上方列出；以下为本次新增
+docs/
+functions/
+plans/
+plans.md
+commit-history.txt

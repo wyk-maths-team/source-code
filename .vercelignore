@@ -28,3 +28,10 @@ crops/
 # chromium binaries must reach the function bundle
 !node_modules/@sparticuz/chromium/**
 !node_modules/katex/dist/**
+
+# 2026-12-31: local-only directories, never upload
+dev/
+docs/
+functions/
+plans/
+plans.md
