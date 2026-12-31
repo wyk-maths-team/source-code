@@ -196,7 +196,19 @@
   }
   function boardDetailHtml(r, finalized) {
     if (!finalized) {
-      return '<div class="vc-muted">In progress — statuses are hidden until this attempt is finalized.</div>';
+      var lprobs = r.problems || [];
+      if (!lprobs.length) return '<div class="vc-muted">No problem details.</div>';
+      var totalSubs = Number(r.submissionCount) || 0;
+      var lout = '<div class="vc-muted" style="margin-bottom:6px;">' + totalSubs + ' submission' + (totalSubs === 1 ? '' : 's') + ' · last submission ' + (r.lastSubmitAt ? esc(fmtTime(r.lastSubmitAt)) : '—') + '</div><ul class="vc-detail-list">';
+      for (var j = 0; j < lprobs.length; j++) {
+        var lp = lprobs[j];
+        var n = Number(lp.submissions) || 0;
+        lout += '<li><span class="vc-detail-idx">#' + esc(lp.index) + '</span>' +
+          '<span class="vc-detail-name">' + esc(lp.name || lp.problemId) + '</span>' +
+          '<span class="vc-pill">' + n + ' submission' + (n === 1 ? '' : 's') + '</span>' +
+          '<span class="vc-muted">time ' + (lp.lastSubmitAt ? esc(fmtTime(lp.lastSubmitAt)) : '—') + '</span></li>';
+      }
+      return lout + '</ul>';
     }
     var probs = r.problems || [];
     if (!probs.length) return '<div class="vc-muted">No problem details.</div>';
