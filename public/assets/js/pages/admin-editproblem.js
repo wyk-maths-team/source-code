@@ -1277,6 +1277,15 @@
       // 不依赖元素已经就位。
       var timer = null;
 
+      function hasUppercaseESymbol(node) {
+        var found = false;
+        if (!node || typeof node.traverse !== 'function') return false;
+        node.traverse(function (n) {
+          if (n && n.type === 'SymbolNode' && n.name === 'E') found = true;
+        });
+        return found;
+      }
+
       function compute() {
         var exactEl = document.getElementById('editExact');
         var ansEl = document.getElementById('editAns');
@@ -1287,10 +1296,12 @@
         exactEl.classList.remove('exact-bad');
         if (noteEl) noteEl.textContent = '';
         if (!raw) return;
-        if (!window.math || typeof window.math.evaluate !== 'function') return;
+        if (!window.math || typeof window.math.parse !== 'function') return;
 
         try {
-          var v = window.math.evaluate(raw);
+          var node = window.math.parse(raw);
+          if (hasUppercaseESymbol(node)) throw new Error('uppercase E is not evaluated');
+          var v = node.evaluate();
           var n = Number(v);
           if (!Number.isFinite(n)) throw new Error('not a finite number');
           ansEl.value = String(n);

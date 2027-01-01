@@ -269,6 +269,11 @@ function formatNumber(num) {
   let s = num.toFixed(6);
   return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
 }
+function hasUppercaseESymbol(node) {
+  let found = false;
+  node.traverse(n => { if (n && n.type === 'SymbolNode' && n.name === 'E') found = true; });
+  return found;
+}
 function tryEvaluateExpression(raw) {
   if (!raw) return null;
   const s = String(raw).trim();
@@ -282,6 +287,7 @@ function tryEvaluateExpression(raw) {
     let unsafe = false;
     node.traverse(n => { if (n.type === 'AssignmentNode' || n.type === 'FunctionAssignmentNode' || n.type === 'BlockNode') unsafe = true; });
     if (unsafe) return null;
+    if (hasUppercaseESymbol(node)) return null;
     const val = node.evaluate();
     let num = typeof val === 'number' ? val : (val && typeof val.toNumber === 'function' ? val.toNumber() : (typeof val === 'bigint' ? Number(val) : NaN));
     if (!Number.isFinite(num)) return null;
