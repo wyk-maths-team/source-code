@@ -101,13 +101,14 @@
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey && e.key === 'b') {
         e.preventDefault();
+        if (window.innerWidth <= 768 && typeof window.toggleSidebar === 'function') {
+          window.toggleSidebar();
+          return;
+        }
         if (sidebar) {
           sidebar.classList.toggle('open');
           const isOpen = sidebar.classList.contains('open');
           document.body.classList.toggle('sidebar-closed', !isOpen);
-          if (window.innerWidth <= 768) {
-            localStorage.setItem('sidebarOpen', isOpen);
-          }
         }
       }
     });
@@ -120,9 +121,13 @@
       if (href && currentPath.endsWith(href)) link.classList.add('active');
       link.addEventListener('click', function() {
         if (window.innerWidth <= 768 && sidebar) {
-          sidebar.classList.remove('open');
-          document.body.classList.add('sidebar-closed');
-          localStorage.setItem('sidebarOpen', 'false');
+          if (typeof window.closeMobileSidebar === 'function') {
+            window.closeMobileSidebar();
+          } else {
+            sidebar.classList.remove('open');
+            document.body.classList.add('sidebar-closed');
+            localStorage.setItem('sidebarOpen', 'false');
+          }
         }
       });
     });

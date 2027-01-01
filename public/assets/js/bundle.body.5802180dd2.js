@@ -1307,13 +1307,14 @@ window.apiCall = apiCall;
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey && e.key === 'b') {
         e.preventDefault();
+        if (window.innerWidth <= 768 && typeof window.toggleSidebar === 'function') {
+          window.toggleSidebar();
+          return;
+        }
         if (sidebar) {
           sidebar.classList.toggle('open');
           const isOpen = sidebar.classList.contains('open');
           document.body.classList.toggle('sidebar-closed', !isOpen);
-          if (window.innerWidth <= 768) {
-            localStorage.setItem('sidebarOpen', isOpen);
-          }
         }
       }
     });
@@ -1325,9 +1326,13 @@ window.apiCall = apiCall;
       if (href && currentPath.endsWith(href)) link.classList.add('active');
       link.addEventListener('click', function() {
         if (window.innerWidth <= 768 && sidebar) {
-          sidebar.classList.remove('open');
-          document.body.classList.add('sidebar-closed');
-          localStorage.setItem('sidebarOpen', 'false');
+          if (typeof window.closeMobileSidebar === 'function') {
+            window.closeMobileSidebar();
+          } else {
+            sidebar.classList.remove('open');
+            document.body.classList.add('sidebar-closed');
+            localStorage.setItem('sidebarOpen', 'false');
+          }
         }
       });
     });
@@ -1683,12 +1688,14 @@ window.apiCall = apiCall;
       sidebar.classList.toggle('open');
       const isOpen = sidebar.classList.contains('open');
       if (isOpen) {
-        sidebar.style.transform = 'translateY(0)';
+        sidebar.style.transform = 'translateX(0)';
         document.body.classList.remove('sidebar-closed');
+        document.body.classList.add('sidebar-drawer-open');
         if (window.innerWidth <= 768) localStorage.setItem('sidebarOpen', 'true');
       } else {
-        sidebar.style.transform = 'translateY(-100%)';
+        sidebar.style.transform = 'translateX(-105%)';
         document.body.classList.add('sidebar-closed');
+        document.body.classList.remove('sidebar-drawer-open');
         if (window.innerWidth <= 768) localStorage.setItem('sidebarOpen', 'false');
       }
     }
@@ -2457,6 +2464,15 @@ window.apiCall = apiCall;
     </nav>
   `;
   sidebar.innerHTML = sidebarHTML;
+  // 移动端左侧抽屉的半透明遮罩；桌面端由 CSS 隐藏。
+  let sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  if (!sidebarBackdrop) {
+    sidebarBackdrop = document.createElement('div');
+    sidebarBackdrop.className = 'sidebar-backdrop';
+    sidebarBackdrop.id = 'sidebarBackdrop';
+    sidebarBackdrop.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(sidebarBackdrop);
+  }
   // restore scroll offset of the sidebar list (it is its own scroll container)
   function readSavedScroll() {
     const v = Number(localStorage.getItem(SCROLL_KEY));
@@ -2507,6 +2523,7 @@ window.apiCall = apiCall;
     if (toggle) toggle.addEventListener('click', () => toggleGroup(group));
   });
   const isWide = window.innerWidth > 768;
+  const isMobile = () => window.innerWidth <= 768;
   let isOpen;
   if (isWide) {
     isOpen = true;
@@ -2514,67 +2531,67 @@ window.apiCall = apiCall;
     const saved = localStorage.getItem('sidebarOpen');
     isOpen = saved === null ? false : saved === 'true';
   }
-  if (!isWide) {
-    sidebar.style.position = 'fixed';
-    sidebar.style.top = 'var(--topbar-height)';
-    sidebar.style.left = '0';
-    sidebar.style.width = '100%';
-    sidebar.style.height = 'calc(100vh - var(--topbar-height))';
-    sidebar.style.transform = 'translateY(-100%)';
-    sidebar.style.transition = 'transform 0.3s ease';
-    sidebar.style.overflowY = 'auto';
-    sidebar.style.zIndex = '9999';
-    sidebar.style.display = isOpen ? 'block' : 'none';
+  function setDrawerBackdrop(open) {
+    document.body.classList.toggle('sidebar-drawer-open', !!open && isMobile());
   }
-  sidebar.style.transition = 'none';
-  if (isOpen) {
+  if (isWide) {
+    sidebar.style.display = '';
     sidebar.classList.add('open');
     document.body.classList.remove('sidebar-closed');
-    if (!isWide) {
-      sidebar.style.transform = 'translateY(0)';
-      sidebar.style.display = 'block';
-    }
+    setDrawerBackdrop(false);
   } else {
+    sidebar.style.display = isOpen ? 'block' : 'none';
+    sidebar.classList.toggle('open', isOpen);
+    document.body.classList.toggle('sidebar-closed', !isOpen);
+    setDrawerBackdrop(isOpen);
+  }
+  function saveSidebarState(open) {
+    if (isMobile()) localStorage.setItem('sidebarOpen', open);
+  }
+  function openMobileSidebar() {
+    if (!isMobile()) return;
+    sidebar.style.display = 'block';
+    void sidebar.offsetHeight;
+    sidebar.classList.add('open');
+    document.body.classList.remove('sidebar-closed');
+    setDrawerBackdrop(true);
+    restoreSidebarScroll();
+    saveSidebarState(true);
+  }
+  function closeMobileSidebar() {
+    if (!isMobile() || !sidebar.classList.contains('open')) return;
     sidebar.classList.remove('open');
     document.body.classList.add('sidebar-closed');
-    if (!isWide) {
-      sidebar.style.transform = 'translateY(-100%)';
-      sidebar.style.display = 'none';
-    }
-  }
-  void sidebar.offsetHeight;
-  sidebar.style.transition = '';
-  function saveSidebarState(open) {
-    if (!isWide) localStorage.setItem('sidebarOpen', open);
+    setDrawerBackdrop(false);
+    saveSidebarState(false);
+    const onTransitionEnd = (e) => {
+      if (e && e.target !== sidebar) return;
+      sidebar.removeEventListener('transitionend', onTransitionEnd);
+      if (!sidebar.classList.contains('open') && isMobile()) sidebar.style.display = 'none';
+    };
+    sidebar.addEventListener('transitionend', onTransitionEnd);
+    setTimeout(() => {
+      if (!sidebar.classList.contains('open') && isMobile()) sidebar.style.display = 'none';
+    }, 380);
   }
   function toggleSidebar() {
-    if (isWide) return;
-    const nowOpen = sidebar.classList.contains('open');
-    if (nowOpen) {
-      sidebar.classList.remove('open');
-      sidebar.style.transform = 'translateY(-100%)';
-      document.body.classList.add('sidebar-closed');
-      const onTransitionEnd = () => {
-        sidebar.removeEventListener('transitionend', onTransitionEnd);
-        if (!sidebar.classList.contains('open')) sidebar.style.display = 'none';
-      };
-      sidebar.addEventListener('transitionend', onTransitionEnd);
-      saveSidebarState(false);
-    } else {
-      sidebar.style.display = 'block';
-      void sidebar.offsetHeight;
-      sidebar.classList.add('open');
-      sidebar.style.transform = 'translateY(0)';
-      document.body.classList.remove('sidebar-closed');
-      restoreSidebarScroll();
-      saveSidebarState(true);
-    }
+    if (!isMobile()) return;
+    if (sidebar.classList.contains('open')) closeMobileSidebar();
+    else openMobileSidebar();
   }
   window.toggleSidebar = toggleSidebar;
+  window.closeMobileSidebar = closeMobileSidebar;
+  // 点遮罩 / 按 Esc 关闭手机抽屉
+  sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isMobile() && sidebar.classList.contains('open')) {
+      closeMobileSidebar();
+    }
+  });
   const toggleBtn = document.getElementById('sidebarToggle');
   if (toggleBtn) {
     toggleBtn.addEventListener('click', toggleSidebar);
-    if (isWide) toggleBtn.style.display = 'none';
+    if (window.innerWidth > 768) toggleBtn.style.display = 'none';
   }
   let currentIsWide = isWide;
   window.addEventListener('resize', () => {
@@ -2582,43 +2599,20 @@ window.apiCall = apiCall;
     if (nowWide !== currentIsWide) {
       currentIsWide = nowWide;
       if (nowWide) {
-        sidebar.style.position = '';
-        sidebar.style.top = '';
-        sidebar.style.left = '';
-        sidebar.style.width = '';
-        sidebar.style.height = '';
-        sidebar.style.transform = '';
-        sidebar.style.transition = '';
-        sidebar.style.overflowY = '';
-        sidebar.style.zIndex = '';
         sidebar.style.display = '';
         sidebar.classList.add('open');
         document.body.classList.remove('sidebar-closed');
+        setDrawerBackdrop(false);
         restoreSidebarScroll();
         if (toggleBtn) toggleBtn.style.display = 'none';
       } else {
-        sidebar.style.position = 'fixed';
-        sidebar.style.top = 'var(--topbar-height)';
-        sidebar.style.left = '0';
-        sidebar.style.width = '100%';
-        sidebar.style.height = 'calc(100vh - var(--topbar-height))';
-        sidebar.style.transform = 'translateY(-100%)';
-        sidebar.style.transition = 'transform 0.3s ease';
-        sidebar.style.overflowY = 'auto';
-        sidebar.style.zIndex = '9999';
         const saved = localStorage.getItem('sidebarOpen');
         const shouldOpen = saved === null ? false : saved === 'true';
-        if (shouldOpen) {
-          sidebar.style.display = 'block';
-          sidebar.classList.add('open');
-          sidebar.style.transform = 'translateY(0)';
-          document.body.classList.remove('sidebar-closed');
-        } else {
-          sidebar.style.display = 'none';
-          sidebar.classList.remove('open');
-          sidebar.style.transform = 'translateY(-100%)';
-          document.body.classList.add('sidebar-closed');
-        }
+        sidebar.style.display = shouldOpen ? 'block' : 'none';
+        sidebar.classList.toggle('open', shouldOpen);
+        document.body.classList.toggle('sidebar-closed', !shouldOpen);
+        setDrawerBackdrop(shouldOpen);
+        if (shouldOpen) restoreSidebarScroll();
         if (toggleBtn) toggleBtn.style.display = '';
       }
     }
@@ -2675,17 +2669,7 @@ window.apiCall = apiCall;
   }
   links.forEach(link => {
     link.addEventListener('click', function() {
-      if (!isWide && sidebar.classList.contains('open')) {
-        sidebar.classList.remove('open');
-        sidebar.style.transform = 'translateY(-100%)';
-        document.body.classList.add('sidebar-closed');
-        const onEnd = () => {
-          sidebar.removeEventListener('transitionend', onEnd);
-          if (!sidebar.classList.contains('open')) sidebar.style.display = 'none';
-        };
-        sidebar.addEventListener('transitionend', onEnd);
-        saveSidebarState(false);
-      }
+      if (isMobile() && sidebar.classList.contains('open')) closeMobileSidebar();
     });
   });
   // ---- 未登入攔截 ----

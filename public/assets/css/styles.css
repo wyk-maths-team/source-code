@@ -975,6 +975,32 @@ ul {
     transform: translateX(0)
 }
 
+.sidebar-backdrop {
+    position: fixed;
+    top: var(--topbar-height);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9998;
+    background: rgba(2, 6, 23, .52);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .25s ease, visibility .25s ease
+}
+
+body.sidebar-drawer-open .sidebar-backdrop {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto
+}
+
+@media (min-width: 769px) {
+    .sidebar-backdrop { display: none }
+}
+
 .sidebar-nav {
     padding: 8px 0
 }
@@ -1584,23 +1610,32 @@ table tbody tr:hover td {
     }
 }
 
-/* 移动端侧边栏从顶部滑出 */
+/* 移动端侧边栏：左侧抽屉，不再整屏从顶部掉下 */
 @media (max-width: 768px) {
+    body.sidebar-drawer-open { overflow: hidden; }
+
     .sidebar {
         position: fixed;
         top: var(--topbar-height);
         left: 0;
         bottom: 0;
-        width: 100%;
-        transform: translateY(-100%);
-        transition: transform 0.3s ease;
-        z-index: 900;
+        width: min(86vw, 330px);
+        height: calc(100vh - var(--topbar-height));
+        transform: translateX(-105%);
+        transition: transform .3s cubic-bezier(.22,.8,.24,1), box-shadow .3s ease;
+        z-index: 9999;
         background: var(--sidebar-bg);
         overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 0 18px 18px 0;
+        box-shadow: 14px 0 40px rgba(0,0,0,.35);
+        padding-bottom: env(safe-area-inset-bottom);
+        will-change: transform;
     }
 
     .sidebar.open {
-        transform: translateY(0);
+        transform: translateX(0);
     }
 
     .index-body {
@@ -2239,6 +2274,7 @@ body.ui-3d [aria-disabled="true"] {
    re-styling 时这组规则丢了，只剩 JS 在切 class。这里按现行 token 补回：
    收紧主内容/更新面板留白，缩小侧栏项和题目表行。
    ══════════════════════════════════════════════════════════════ */
+body.compact-mode { --sidebar-width: 210px; }
 body.compact-mode .main-content { padding: 16px 20px; }
 body.compact-mode .sidebar-link { padding: 3px 9px; font-size: .88rem; }
 body.compact-mode .updates-header { padding: 12px 16px; }

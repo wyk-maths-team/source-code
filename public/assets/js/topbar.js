@@ -238,12 +238,14 @@
       sidebar.classList.toggle('open');
       const isOpen = sidebar.classList.contains('open');
       if (isOpen) {
-        sidebar.style.transform = 'translateY(0)';
+        sidebar.style.transform = 'translateX(0)';
         document.body.classList.remove('sidebar-closed');
+        document.body.classList.add('sidebar-drawer-open');
         if (window.innerWidth <= 768) localStorage.setItem('sidebarOpen', 'true');
       } else {
-        sidebar.style.transform = 'translateY(-100%)';
+        sidebar.style.transform = 'translateX(-105%)';
         document.body.classList.add('sidebar-closed');
+        document.body.classList.remove('sidebar-drawer-open');
         if (window.innerWidth <= 768) localStorage.setItem('sidebarOpen', 'false');
       }
     }
