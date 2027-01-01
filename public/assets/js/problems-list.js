@@ -126,6 +126,7 @@
           { name: 'HKMHASC' },
           { name: 'HKMO' },
           { name: 'IMO Prelim' },
+          { name: 'ISMC' },
           { name: 'MathConceptition' },
         ],
       },
@@ -144,7 +145,7 @@
 
     // Contest filters are mutually exclusive; non-contest tags still support AND/OR.
     const CONTEST_TAGS = new Set([
-      'HKMHASC', 'HKMO', 'IMO Prelim', 'MathConceptition',
+      'HKMHASC', 'HKMO', 'IMO Prelim', 'ISMC', 'MathConceptition',
       'CHSML', 'CMO', 'CTST', 'IMO Shortlist', 'APMO',
       'AMC', 'AIME', 'IMO',
     ]);
