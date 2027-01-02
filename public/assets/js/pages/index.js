@@ -136,6 +136,7 @@
 
     function renderDay(day, isLatest) {
       const cards = day.items.map(({ u, hhmm }) => {
+        const badgeClass = ['new', 'info', 'warning'].includes(u.badge) ? u.badge : 'info';
         const versionHtml = u.title
           ? `<span class="update-version">${escapeHtml(u.title)}</span>`
           : '';
@@ -143,7 +144,7 @@
         return `
           <div class="update-card">
             <div class="update-card-header">
-              <span class="update-badge ${escapeHtml(u.badge)}">${escapeHtml(u.badgeText)}</span>
+              <span class="update-badge ${badgeClass}">${escapeHtml(u.badgeText)}</span>
               ${versionHtml}
               <span class="update-time">${escapeHtml(hhmm || u.time || '')}</span>
             </div>

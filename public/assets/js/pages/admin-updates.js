@@ -11,6 +11,7 @@
 
     // ===== 编辑器核心函数 (从 editproblem.html 移植) =====
     function escapeHtml(s) { return ((window.DSHUI && window.DSHUI.esc) || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); })(s); }
+    function safeBadgeClass(v) { return ['new', 'info', 'warning'].includes(v) ? v : 'info'; }
 
     function highlightHTML(code) {
       let escaped = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -164,7 +165,7 @@
           const tbody = document.getElementById('updatesList');
           tbody.innerHTML = data.updates.map(u => `
             <tr>
-              <td><span class="update-badge ${u.badge}">${escapeHtml(u.badgeText)}</span></td>
+              <td><span class="update-badge ${safeBadgeClass(u.badge)}">${escapeHtml(u.badgeText)}</span></td>
               <td>${escapeHtml(u.time)}</td>
               <td>${escapeHtml(u.title || '')}</td>
               <td>${escapeHtml(u.content).substring(0, 80)}...</td>

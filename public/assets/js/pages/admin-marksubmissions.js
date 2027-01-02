@@ -40,6 +40,8 @@
 
       const alreadyMarked = submission.marked === true;
       const markedNotice = alreadyMarked ? '<p style="color: var(--danger);">⚠️ This submission has already been marked. Editing is allowed.</p>' : '';
+      const rawImage = String(submission.image || '');
+      const safeImage = /^https?:\/\//i.test(rawImage) ? rawImage : '';
 
       const html = `
         <div class="marker-container">
@@ -53,13 +55,13 @@
 
           <div id="problemStatement" class="problem-statement" style="display:none;"></div>
 
-          ${submission.image ? `
+          ${safeImage ? `
             <div class="image-container">
               <button class="rotate-btn" id="rotateLeftBtn">↺ Rotate Left</button>
               <button class="rotate-btn" id="rotateRightBtn">↻ Rotate Right</button>
               <button class="rotate-btn" id="resetRotationBtn">↺ Reset</button>
             </div>
-            <img src="${submission.image}" alt="Submission image" class="image-preview" id="submissionImage" onerror="this.style.display='none'; this.parentElement.innerHTML+='<p style=color:var(--danger)>Image failed to load</p>'">
+            <img src="${escapeHtml(safeImage)}" alt="Submission image" class="image-preview" id="submissionImage" onerror="this.style.display='none'; this.parentElement.innerHTML+='<p style=color:var(--danger)>Image failed to load</p>'">
           ` : '<p>No image attached.</p>'}
 
           <form id="markForm">

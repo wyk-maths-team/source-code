@@ -1,4 +1,4 @@
-﻿// api/updates.js
+// api/updates.js
 import { connectToDatabase } from './_db.js';
 import { verifyToken } from '../lib/auth.js';
 import { applyRateLimit } from '../lib/rateLimit.js';
@@ -9,6 +9,8 @@ import { curatedUpdates } from '../lib/public-updates.js';
 
 let _updatesCache = { data: null, expireAt: 0 };
 const SERVER_CACHE_TTL = 30 * 60_000;
+const ALLOWED_BADGES = new Set(['new', 'info', 'warning']);
+function safeBadge(badge) { return ALLOWED_BADGES.has(badge) ? badge : 'info'; }
 
 function isAdminUser(user) {
   return !!user && (user.role === 'admin' || user.role === 'root');
@@ -19,7 +21,7 @@ function isAdminUser(user) {
 // Only public-safe fields are serialized — never expose storage ids or moderation flags.
 function toPublicUpdate(u) {
   return {
-    badge: u.badge || 'info',
+    badge: safeBadge(u.badge),
     badgeText: u.badgeText || '',
     time: u.time || '',
     title: u.title || '',
@@ -102,6 +104,9 @@ async function handler(req, res) {
     if (!badge || !badgeText || !time || !content) {
       return res.status(400).json({ success: false, message: 'Missing fields (badge, badgeText, time, content are required)' });
     }
+    if (!ALLOWED_BADGES.has(badge)) {
+      return res.status(400).json({ success: false, message: 'Invalid badge style' });
+    }
     const cleanedContent = sanitizeHTML(content);
     const newUpdate = {
       badge,
@@ -132,7 +137,12 @@ async function handler(req, res) {
     }
 
     const upd = {};
-    if (badge !== undefined) upd.badge = badge;
+    if (badge !== undefined) {
+      if (!ALLOWED_BADGES.has(badge)) {
+        return res.status(400).json({ success: false, message: 'Invalid badge style' });
+      }
+      upd.badge = badge;
+    }
     if (badgeText !== undefined) upd.badgeText = badgeText;
     if (title !== undefined) upd.title = sanitizeHTML(title);
     if (content !== undefined) upd.content = sanitizeHTML(content);

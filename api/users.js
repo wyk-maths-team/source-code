@@ -65,6 +65,9 @@ async function handler(req, res) {
       if (!username || !password) {
         return res.status(400).json({ success: false, message: 'Username and password are required' });
       }
+      if (username.length > 64 || !/^[A-Za-z0-9._-]+$/.test(username)) {
+        return res.status(400).json({ success: false, message: 'Username must be 1-64 characters: letters, numbers, dot, underscore or hyphen' });
+      }
       const existing = await db.collection('users').findOne({ username });
       if (existing) return res.status(400).json({ success: false, message: 'Username already exists' });
 
@@ -156,13 +159,23 @@ async function handler(req, res) {
       if (req.body.displayName !== undefined) {
         updateFields.displayName = req.body.displayName;
       }
-      if (req.body.newUsername !== undefined && req.body.newUsername !== username) {
-        const existingNew = await db.collection('users').findOne({ username: req.body.newUsername });
-        if (existingNew) return res.status(400).json({ success: false, message: 'New username already exists' });
-        updateFields.username = req.body.newUsername;
+      if (req.body.newUsername !== undefined) {
+        const newUsername = String(req.body.newUsername || '').trim();
+        if (newUsername !== username) {
+          if (!newUsername || newUsername.length > 64 || !/^[A-Za-z0-9._-]+$/.test(newUsername)) {
+            return res.status(400).json({ success: false, message: 'Username must be 1-64 characters: letters, numbers, dot, underscore or hyphen' });
+          }
+          const existingNew = await db.collection('users').findOne({ username: newUsername });
+          if (existingNew) return res.status(400).json({ success: false, message: 'New username already exists' });
+          updateFields.username = newUsername;
+        }
       }
-      if (req.body.password !== undefined && req.body.password.trim() !== '') {
-        updateFields.password = await bcrypt.hash(req.body.password, 10);
+      if (req.body.password !== undefined && String(req.body.password).trim() !== '') {
+        if (String(req.body.password).length > 128) {
+          return res.status(400).json({ success: false, message: 'Password too long (max 128 chars)' });
+        }
+        updateFields.password = await bcrypt.hash(String(req.body.password), 10);
+        updateFields.passwordChangedAt = new Date();
       }
       if (req.body.role !== undefined) {
         if (decoded.role === 'root') {
@@ -218,11 +231,14 @@ async function handler(req, res) {
         return res.status(400).json({ success: false, message: 'No fields to update' });
       }
 
+      const userUpdate = { $set: updateFields };
+      if (updateFields.password) userUpdate.$inc = { tokenVersion: 1 };
+
       if (updateFields.username && updateFields.username !== username) {
         const newName = updateFields.username;
 
         // 1) 用户主记录
-        await db.collection('users').updateOne({ username }, { $set: updateFields });
+        await db.collection('users').updateOne({ username }, userUpdate);
 
         // 2) 所有以 username 为键的集合 —— 漏一个就是孤儿数据：
         //    收不到旧消息、主题丢失、课程进度丢失、成就 log 对不上、
@@ -277,7 +293,7 @@ async function handler(req, res) {
           console.error('[rename] pk_bet_rooms.players failed:', e.message);
         }
       } else {
-        await db.collection('users').updateOne({ username }, { $set: updateFields });
+        await db.collection('users').updateOne({ username }, userUpdate);
       }
 
       //  依「改了什麼」決定通知級別
